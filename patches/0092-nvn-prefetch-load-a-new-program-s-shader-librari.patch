@@ -1,0 +1,72 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alex Heck <h3ckman@gmail.com>
+Date: Sat, 26 Dec 2026 23:44:23 -0500
+Subject: [PATCH] nvn/prefetch: load a new program's shader libraries on their
+ own queues again
+
+The iOS teardown patch wrapped this dispatch in bg_async and kept the old queue, pp_bg_queue (utility QoS, shared with
+pipeline compiles), when the upstream bump of 2026-11-29 brought progpf_queue (user-initiated, seedds/nxnative 28d41fc9d). progpf_queue was left without a caller,
+so a program's libraries waited behind every queued pipeline compile. bg_async stays: it is what lets teardown wait for the work.
+
+t_shmap_warm fills the compile queues and expects the load to finish. Before: "a program's libraries load while the pipeline-compile
+queues are busy expected 0 -> got 1 FAIL". After: 168 checks, 0 failed.
+
+Upstream-Status: fork-only
+Reason: Restore the dedicated prefetch queues that patch 0041 lost in an upstream bump
+
+Issue: none
+---
+ dm/gfx/nvn/nvn_mtl.m        |  2 +-
+ dm/gfx/tests/t_shmap_warm.m | 26 ++++++++++++++++++++++++++
+ 2 files changed, 27 insertions(+), 1 deletion(-)
+
+diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
+index e271053..fab6fd7 100644
+--- a/dm/gfx/nvn/nvn_mtl.m
++++ b/dm/gfx/nvn/nvn_mtl.m
+@@ -37335,7 +37335,7 @@ void mtl_prog_prefetch(const prog_t *cp) {
+         uint32_t gen = atomic_load(&g_depth_dev_gen);
+         NSString *pc = [k stringByAppendingString:@"_b"], *ck = shcache_key(pc, st, zero);
+         if (!progpf_first(ck)) continue;
+-        bg_async(pp_bg_queue(), ^{ @autoreleasepool {
++        bg_async(progpf_queue(), ^{ @autoreleasepool {
+             NvShader *sh = shader_load_z(pc, st, 0, zero, gen);
+             if (sh && st == 0 && sh->has_pull && !sh->layer_out && hybrid_on()) pull_load(sh);   // its pulling entry too, as the prewarm does (warm_shader)
+             if (!sh) return;
+diff --git a/dm/gfx/tests/t_shmap_warm.m b/dm/gfx/tests/t_shmap_warm.m
+index e6a8e45..6f82371 100644
+--- a/dm/gfx/tests/t_shmap_warm.m
++++ b/dm/gfx/tests/t_shmap_warm.m
+@@ -643,6 +643,32 @@ int main(void) { @autoreleasepool {
+     EXPECT_EQ("DM_NVN_PREFETCH=0 overrides borrow-mode default", 0, prefetch_on());
+     unsetenv("DM_MSL_LIB_COPY"); unsetenv("DM_NVN_PREFETCH"); atomic_store(&g_lib_copy_mode, -1); atomic_store(&g_progpf_on, -1);
+ 
++    // A new program's libraries load while every background pipeline-compile queue is busy: the prefetch has queues of its own (progpf_queue).
++    // The blockers are outside bg_group, so the group empties only once the prefetch has run. A geometry key with no library ends the load quietly.
++    {
++        setenv("DM_NVN_PREFETCH", "1", 1); atomic_store(&g_progpf_on, -1);
++        static uint8_t ctl[0x880]; ctl[0] = 0x5a;
++        prog_t pr = {0}; pr.nstage = 1; pr.sd[0].control = ctl;
++        uint8_t k[8]; EXPECT_EQ("the test program has a key", 1, prog_key(&pr, 0, k));
++        NSString *key = [NSString stringWithFormat:@"%02x%02x%02x%02x%02x%02x%02x%02x", k[0], k[1], k[2], k[3], k[4], k[5], k[6], k[7]];
++        g_shmap[key] = @"geometry";
++        id<MTLDevice> dev = g_dev; g_dev = dev ?: MTLCreateSystemDefaultDevice();
++        enum { BLOCKERS = 16 };   // pp_bg_queue hands out at most 8 queues in turn
++        dispatch_semaphore_t running = dispatch_semaphore_create(0), release = dispatch_semaphore_create(0);
++        dispatch_group_t blockers = dispatch_group_create();
++        for (int i = 0; i < BLOCKERS; i++) dispatch_group_async(blockers, pp_bg_queue(), ^{ dispatch_semaphore_signal(running); dispatch_semaphore_wait(release, DISPATCH_TIME_FOREVER); });
++        dispatch_semaphore_wait(running, DISPATCH_TIME_FOREVER);
++        long idle = dispatch_group_wait(bg_group(), dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
++        EXPECT_EQ("no background work is left over from the checks above", 0, idle);
++        mtl_prog_prefetch(&pr);
++        EXPECT_EQ("the program's library was taken by the prefetch", 1, [g_progpf_seen containsObject:[key stringByAppendingString:@"_b"]]);
++        long late = dispatch_group_wait(bg_group(), dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC));
++        EXPECT_EQ("a program's libraries load while the pipeline-compile queues are busy", 0, late != 0);
++        for (int i = 0; i < BLOCKERS; i++) dispatch_semaphore_signal(release);
++        dispatch_group_wait(blockers, DISPATCH_TIME_FOREVER); dispatch_group_wait(bg_group(), DISPATCH_TIME_FOREVER);
++        g_dev = dev; [g_shmap removeObjectForKey:key]; unsetenv("DM_NVN_PREFETCH"); atomic_store(&g_progpf_on, -1);
++    }
++
+     // Multi-program sibling NVN shader libraries (DM_PROGRAMS): primary keeps its own keys; sibling-only keys resolve from the sibling's
+     // folder or packed .img library, and sibling inputs.tsv / c1_full.tsv / cb_extent.tsv load lazily on first shader load without st_game false reds.
+     {

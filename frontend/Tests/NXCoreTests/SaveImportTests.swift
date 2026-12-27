@@ -60,7 +60,7 @@ final class SaveImportTests: XCTestCase {
         let save = root.appendingPathComponent("mac/save")
         try write(save.appendingPathComponent("OldFarm_111/OldFarm_111"), "<SaveGame>old</SaveGame>")
         try write(save.appendingPathComponent("OldFarm_111/SaveGameInfo"), "<Farmer>old</Farmer>")
-        XCTAssertTrue(CloudSaveCheck.writeBase(save: save, hash: "0123456789abcdef0123456789abcdef"))
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: save, hash: "0123456789abcdef0123456789abcdef", target: CloudSaveCheck.SyncTarget(cloudFile: root.appendingPathComponent("cloud/save.dmsync"), titleID: stardewTID, slot: 1)))
 
         let slotName = "Thiện Chương_335352527"
         let downloadRoot = root.appendingPathComponent("1RLtR8")
@@ -105,7 +105,7 @@ final class SaveImportTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: save.appendingPathComponent("OldFarm_111/OldFarm_111")), "<SaveGame>old</SaveGame>")
         XCTAssertEqual(try String(contentsOf: save.appendingPathComponent("\(slotName)/\(slotName)")), "<SaveGame>stardew</SaveGame>")
         XCTAssertEqual(try String(contentsOf: save.appendingPathComponent("\(slotName)/SaveGameInfo")), "<Farmer>stardew</Farmer>")
-        XCTAssertNil(CloudSaveCheck.base(save: save))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: save.path + ".sync"))
 
         // 5. Selecting the outer download folder `1RLtR8` ignores `.DS_Store` and preserves the slot folder structure.
         let outerPlan = try SaveImport.preview([downloadRoot], expectedTitleID: stardewTID, into: save)

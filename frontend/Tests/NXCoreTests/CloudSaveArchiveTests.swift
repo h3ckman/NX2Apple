@@ -150,7 +150,7 @@ final class CloudSaveArchiveTests: XCTestCase {
 
         // Write base matching local hash so cloud looks newer (onlyCloudChanged).
         let oldHash = try XCTUnwrap(CloudSaveCheck.localSave(save: localSave)?.hash)
-        XCTAssertTrue(CloudSaveCheck.writeBase(save: localSave, hash: oldHash))
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: localSave, hash: oldHash, target: plan.target))
         if case .onlyCloudChanged = CloudSaveNow.inspect(plan: plan, fetcher: fetcher) {} else {
             return XCTFail("Expected onlyCloudChanged")
         }
@@ -163,7 +163,7 @@ final class CloudSaveArchiveTests: XCTestCase {
         let backupURL = try XCTUnwrap(backup)
         XCTAssertEqual(try Data(contentsOf: backupURL.appendingPathComponent("save/old.bin")), Data("old-local".utf8))
         XCTAssertEqual(CloudSaveCheck.localSave(save: localSave)?.hash, packedRemote.save.hash)
-        XCTAssertEqual(CloudSaveCheck.base(save: localSave), packedRemote.save.hash)
+        XCTAssertEqual(CloudSaveCheck.base(save: localSave, target: plan.target), packedRemote.save.hash)
 
         // Modify local -> onlyLocalChanged -> SyncNow pushes atomically and updates .sync base.
         try Data("new-local-progress".utf8).write(to: localSave.appendingPathComponent("a"))
@@ -173,7 +173,7 @@ final class CloudSaveArchiveTests: XCTestCase {
             return XCTFail("Expected push success, got \(pushRes)")
         }
         XCTAssertEqual(CloudSaveArchive.readArchive(at: cloudFile, into: nil)?.save.hash, newLocalHash)
-        XCTAssertEqual(CloudSaveCheck.base(save: localSave), newLocalHash)
+        XCTAssertEqual(CloudSaveCheck.base(save: localSave, target: plan.target), newLocalHash)
     }
 
     func testSyncRefusesWhenRunningOrPendingPullJournalExists() throws {

@@ -41,7 +41,8 @@ import Testing
     @Test func defaultsPointIntoTheFramework() throws {
         let rig = try Rig()
         let env = rig.plan().environment
-        #expect(env["DM_PROFILE"] == rig.fw.path + "/profile.tsv")
+        #expect(env["DM_GAME_PROFILE"] == rig.fw.path + "/profile.tsv")
+        #expect(env["DM_PROFILE"] == env["DM_GAME_PROFILE"], "a game built before the engine took DM_GAME_PROFILE reads this name")
         #expect(env["DM_NVN_SHMAP"] == rig.fw.path + "/dm/shader_map.tsv")
         #expect(env["DM_MSL_DIR"] == rig.fw.path + "/msl")
         #expect(env["DM_PSO_BUNDLE"] == nil && env["DM_AOC_DIR"] == nil && env["DM_ROMFS"] == nil && env["DM_SAVE_SYNC"] == nil)
@@ -59,7 +60,8 @@ import Testing
         try rig.box.makeFolder(rig.gdir.appendingPathComponent("pso"))
         try rig.box.makeFolder(rig.fw.appendingPathComponent("pso"))
         let env = rig.plan().environment
-        #expect(env["DM_PROFILE"] == rig.gdir.path + "/profile.tsv")
+        #expect(env["DM_GAME_PROFILE"] == rig.gdir.path + "/profile.tsv")
+        #expect(env["DM_PROFILE"] == env["DM_GAME_PROFILE"])
         #expect(env["DM_MSL_DIR"] == rig.gdir.path + "/msl")
         #expect(env["DM_PSO_BUNDLE"] == rig.gdir.path + "/pso")
     }

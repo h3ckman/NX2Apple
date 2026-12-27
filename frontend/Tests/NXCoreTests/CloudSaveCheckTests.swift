@@ -109,13 +109,45 @@ final class CloudSaveCheckTests: XCTestCase {
 
     // ---- reading the three saves ----
 
-    func testTheBaseIsTheLastValidLine() throws {
+    private let synced = "0123456789abcdef0123456789abcdef"
+
+    /// `write_base` in save_sync.c: the hash, and the cloud file, title and player it was synced with.
+    func testTheRecordNamesWhatItWasSyncedWith() throws {
+        let s = root.appendingPathComponent("save"), folder = root.appendingPathComponent("My 100% saves")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let real = try XCTUnwrap(realpath(folder.path, nil).map { p in defer { free(p) }; return String(cString: p) })
+        let target = CloudSaveCheck.SyncTarget(cloudFile: folder.appendingPathComponent("0100ABCDEF000000/save_user3.dmsync"), titleID: "0100abcdef000000", slot: 3)
+        XCTAssertNil(CloudSaveCheck.base(save: s, target: target))
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: s, hash: synced, target: target))
+        XCTAssertEqual(try String(contentsOfFile: s.path + ".sync", encoding: .utf8), """
+            # save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud
+            base\t\(synced)
+            cloud\t\(real.replacingOccurrences(of: "%", with: "%25"))/0100ABCDEF000000/save_user3.dmsync
+            title\t0100ABCDEF000000
+            user\t2
+
+            """)
+        XCTAssertEqual(CloudSaveCheck.base(save: s, target: target), synced)
+    }
+
+    /// `read_base` in save_sync.c: a record of another cloud file, title or player, an older one that names none, and a damaged one
+    /// say nothing about this save, so the player is asked instead of losing the newer save.
+    func testARecordOfAnythingElseIsNoBase() throws {
         let s = root.appendingPathComponent("save")
-        XCTAssertNil(CloudSaveCheck.base(save: s))
-        try "# save sync\nbase\t0123456789abcdef0123456789abcdef\nbase\tnot a hash\n".write(toFile: s.path + ".sync", atomically: true, encoding: .utf8)
-        XCTAssertEqual(CloudSaveCheck.base(save: s), "0123456789abcdef0123456789abcdef")
-        try "base\tABCDEF0123456789abcdef0123456789\n".write(toFile: s.path + ".sync", atomically: true, encoding: .utf8)
-        XCTAssertNil(CloudSaveCheck.base(save: s), "save_sync.c writes lowercase hex only")
+        let target = CloudSaveCheck.SyncTarget(cloudFile: root.appendingPathComponent("A/save.dmsync"), titleID: "0100ABCDEF000000", slot: 1)
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: s, hash: synced, target: target))
+        let whole = try String(contentsOfFile: s.path + ".sync", encoding: .utf8)
+        for other in [CloudSaveCheck.SyncTarget(cloudFile: root.appendingPathComponent("B/save.dmsync"), titleID: target.titleID, slot: 1),
+                      CloudSaveCheck.SyncTarget(cloudFile: target.cloudFile, titleID: "0100ABCDEF002000", slot: 1),
+                      CloudSaveCheck.SyncTarget(cloudFile: target.cloudFile, titleID: target.titleID, slot: 2)] {
+            XCTAssertNil(CloudSaveCheck.base(save: s, target: other))
+        }
+        for damaged in ["# save sync\nbase\t\(synced)\n", whole + "base\t\(synced)\n", whole.replacingOccurrences(of: synced, with: synced.uppercased())] {
+            try damaged.write(toFile: s.path + ".sync", atomically: true, encoding: .utf8)
+            XCTAssertNil(CloudSaveCheck.base(save: s, target: target), damaged)
+        }
+        try whole.write(toFile: s.path + ".sync", atomically: true, encoding: .utf8)
+        XCTAssertEqual(CloudSaveCheck.base(save: s, target: target), synced)
     }
 
     /// The fixture's hash is what the engine's ss_scan gives for it (a small C program on dm/host/save_sync.c): folders, a guest name,

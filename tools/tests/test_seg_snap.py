@@ -29,6 +29,11 @@ class ShellProjectPolicyTests(unittest.TestCase):
             self.assertEqual(set(re.findall(r'- (\w+)', match[1])), expected)
         self.assertNotIn('UIRequiresFullScreen:', source)
 
+    def test_the_microphone_permission_text_is_declared(self):
+        # without it the engine leaves DM_MIC off, whatever the player chose (front_ios.m)
+        declared = re.search(r'^        NSMicrophoneUsageDescription: "\S', PROJECT_SHELL.read_text(encoding='utf-8'), re.MULTILINE)
+        self.assertIsNotNone(declared, 'Missing NSMicrophoneUsageDescription')
+
 
 @unittest.skipUnless(sys.platform == 'darwin' and shutil.which('clang'), 'needs macOS clang')
 class MachOSegSnapTests(unittest.TestCase):

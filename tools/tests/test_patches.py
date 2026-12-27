@@ -1,7 +1,7 @@
 """tools/patches.py, the library tools/engine.py is built on (LNPANDY/NX2Apple#123, #214): the headers of a patch, `status`, the
 chain rule read from the engine's AGENTS.md, and the engine sources that carry the fork's patch list. The series itself is
 applied and checked by tools/tests/test_engine.py. No game files, no network."""
-import importlib.util, os, shutil, subprocess, sys, tempfile, unittest
+import importlib.util, os, re, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -228,18 +228,16 @@ class SettingsDocMerge(unittest.TestCase):
 
 
 class HostTestRules(unittest.TestCase):
-    def test_sdk16_tests_keep_runtime_profile_linkage_after_refresh(self):
+    def test_language_test_links_the_runtime_profile_after_refresh(self):
         r = subprocess.run(
-            ['make', '-n', '-B', 'GAME=010015100B514000', 'build/t_language', 'build/t_shared_font'],
+            ['make', '-n', '-B', 'GAME=010015100B514000', 'build/t_language'],
             cwd=SRC / 'dm/host/tests', capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        for name in ('t_language', 't_shared_font'):
-            command = next(line for line in r.stdout.splitlines() if f'-o build/{name} ' in line)
-            self.assertIn(f'{name}.c ../hle_profile.c', command)
-            if name == 't_language':
-                self.assertIn('-fsanitize=address,undefined', command)
+        command = next(line for line in r.stdout.splitlines() if '-o build/t_language ' in line)
+        self.assertIn('t_language.c ../game_profile.c', command)
+        self.assertIn('-fsanitize=address,undefined', command)
         rules = (SRC / 'dm/host/tests/Makefile').read_text().splitlines()
-        prerequisites = ' '.join(line for line in rules if line.startswith('run:'))
+        prerequisites = ' '.join(line for line in rules if re.match(r'run[\w-]*:', line))
         for name in ('t_language', 't_input_map'):
             self.assertIn(f'$(B)/{name}', prerequisites)
             self.assertIn(f'\t$(B)/{name}', rules)

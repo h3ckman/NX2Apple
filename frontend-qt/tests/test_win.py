@@ -433,7 +433,6 @@ class HostSourcesTest(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = QT.parent / 'engine'   # tools/engine.py sync
         self.gen = Path(tempfile.mkdtemp())
-        (self.gen / 'game_profile.h').write_text('// x', encoding='utf-8')
 
     def tearDown(self) -> None:
         import shutil
@@ -443,7 +442,7 @@ class HostSourcesTest(unittest.TestCase):
         files, incs = build_app.host_sources(self.repo, self.gen)
         names = {p.name for p in files}
         # from SRC=
-        for must in ('loader.c', 'hle.c', 'crash.c', 'probe.c', 'thread.c',
+        for must in ('game_profile.c', 'audio_input_ios.m', 'loader.c', 'hle.c', 'crash.c', 'probe.c', 'thread.c',
                      'memstat.m', 'haptics_apple.m', 'hle_ssl_apple.m', 'entry.S', 'main.c'):
             self.assertIn(must, names, f'{must} missing from the host source list')
         # Mac-only sources are dropped
@@ -591,6 +590,13 @@ class InfoPlistTest(unittest.TestCase):
         self.assertTrue(p['NSLocalNetworkUsageDescription'])
         self.assertEqual(p['NSBonjourServices'], ['_http._tcp'])
         self.assertTrue(p['NSPhotoLibraryAddUsageDescription'])
+        self.assertNotIn('NSMicrophoneUsageDescription', p)
+
+    def test_a_game_that_takes_audio_input_says_what_the_microphone_is_for(self) -> None:
+        p = build_app.info_plist(bundle_id='b', name='Game', version='1', category='c',
+                                 show_fps='NO', lang='en-US', sdk_ver='26.0', sdk_build='',
+                                 icons=False, executable='DmIOS', deployment='26.0', microphone=True)
+        self.assertEqual(p['NSMicrophoneUsageDescription'], 'Game uses the microphone for in-game audio input.')
 
     def test_without_icons_no_icon_keys(self) -> None:
         p = build_app.info_plist(bundle_id='b', name='n', version='1', category='c',
@@ -4989,8 +4995,8 @@ class WindowsBuildFixesTest(unittest.TestCase):
 
             def fake_py(script, *args, **_kw):
                 sname = Path(script).name
-                if sname == 'game.py' and len(args) >= 3 and args[0] == 'header':
-                    Path(args[2]).write_text('#define DM_GAME_PSO_MTL4 0\n', encoding='utf-8')
+                if sname == 'game.py' and len(args) >= 3 and args[0] == 'profile':
+                    Path(args[2]).write_text('id\t0100000000010000\n', encoding='utf-8')
                     return ''
                 if sname == 'gen_embed.py':
                     Path(args[1]).write_text('.text\n', encoding='utf-8')
@@ -8246,9 +8252,7 @@ class RomfsTrailerAndManifestArgsTests(unittest.TestCase):
 
             def fake_py(*py_args, **_kw) -> str:
                 strs = [str(a) for a in py_args]
-                if strs[0].endswith('game.py') and strs[1] == 'header':
-                    Path(strs[3]).write_text('// profile\n', encoding='utf-8')
-                elif strs[0].endswith('gen_embed.py'):
+                if strs[0].endswith('gen_embed.py'):
                     Path(strs[-2]).write_text('// embed\n', encoding='utf-8')
                 elif strs[0].endswith('settings.py'):
                     Path(strs[4]).write_text('{"schema": 1, "settings": []}\n', encoding='utf-8')
@@ -8806,7 +8810,7 @@ class WindowsIosPackagerParityTest(unittest.TestCase):
                         sname = Path(script).name
                         if sname == 'dmsh_chain.py':
                             return 'abcdef012345'
-                        if sname == 'game.py' and args and args[0] in ('header', 'profile'):
+                        if sname == 'game.py' and args and args[0] == 'profile':
                             Path(args[2]).write_text('// stub\n', encoding='utf-8')
                             return ''
                         if sname == 'gen_embed.py':
@@ -8930,7 +8934,7 @@ class WindowsIosPackagerParityTest(unittest.TestCase):
                     sname = Path(script).name
                     if sname == 'dmsh_chain.py':
                         return 'abcdef012345'
-                    if sname == 'game.py' and args and args[0] in ('header', 'profile'):
+                    if sname == 'game.py' and args and args[0] == 'profile':
                         Path(args[2]).write_text('// stub\n', encoding='utf-8')
                         return ''
                     if sname == 'gen_embed.py':
@@ -9007,7 +9011,7 @@ class WindowsIosPackagerParityTest(unittest.TestCase):
                 if Path(script).name == 'gen_objc_namespace.py':
                     return real_py(script, *args, **kw)
                 sname = Path(script).name
-                if sname == 'game.py' and args and args[0] in ('header', 'profile'):
+                if sname == 'game.py' and args and args[0] == 'profile':
                     Path(args[2]).write_text('// stub\n', encoding='utf-8')
                 elif sname == 'gen_embed.py':
                     Path(args[-2]).write_text('.text\n', encoding='utf-8')
@@ -9122,8 +9126,8 @@ class WindowsIosPackagerParityTest(unittest.TestCase):
                     return 'Pokopia Base Title'
                 if sname == 'dmsh_chain.py':
                     return 'abcdef012345'
-                if sname == 'game.py' and args and args[0] == 'header':
-                    Path(args[2]).write_text('#define DM_GAME_PSO_MTL4 0\n', encoding='utf-8')
+                if sname == 'game.py' and args and args[0] == 'profile':
+                    Path(args[2]).write_text('id\t0100000000010000\n', encoding='utf-8')
                     return ''
                 if sname == 'gen_embed.py':
                     Path(args[-2]).write_text('.text\n', encoding='utf-8')
@@ -9353,7 +9357,6 @@ class WindowsIosPackagerParityTest(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as td:
             fake_gen = Path(td)
-            (fake_gen / 'game_profile.h').write_text('// stub\n', encoding='utf-8')
             host_files, _ = build_app.host_sources(engine_root, fake_gen)
         host_c_m = [p for p in host_files if p.suffix in ('.c', '.m', '.mm')]
 

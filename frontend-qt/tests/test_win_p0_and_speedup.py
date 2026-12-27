@@ -785,9 +785,6 @@ class WindowsP0AndSpeedupTests(unittest.TestCase):
             name = Path(str(args[0])).name
             if name == 'game.py':
                 cmd_kind = args[1]
-                if cmd_kind == 'header':
-                    Path(args[3]).write_text('#define DM_PROFILE 1\n')
-                    return ''
                 if cmd_kind == 'profile':
                     Path(args[3]).write_text('id\t0100000000010000\n')
                     return ''
@@ -827,6 +824,9 @@ class WindowsP0AndSpeedupTests(unittest.TestCase):
             gl_shmap = self.tmp / 'fw_out' / 'DmGame0100000000010000.framework' / 'dm' / 'shader_map.tsv'
             self.assertTrue(gl_shmap.is_file())
             self.assertIn('package\tindex\tstage\tdm_ctl_sha16\tsource', gl_shmap.read_text(encoding='utf-8'))
+            # the profile the engine loads: beside its tables, and at the framework's root for the shared iPhone app
+            for profile in (gl_shmap.with_name('game_profile.tsv'), gl_shmap.parents[1] / 'profile.tsv'):
+                self.assertEqual(profile.read_text(encoding='utf-8'), 'id\t0100000000010000\n')
 
         # NVN without shader_map.tsv must still fail strictly
         (w / 'msl_ios' / 'b-deadbeef0000').mkdir(parents=True)

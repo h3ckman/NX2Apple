@@ -51,8 +51,7 @@ private final class FakeFetch: CloudFileFetching, @unchecked Sendable {
         return try XCTUnwrap(CloudSaveCheck.localSave(save: save)?.hash)
     }
     private func synced(_ hash: String) throws {
-        try FileManager.default.createDirectory(at: save.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "base\t\(hash)\n".write(toFile: save.path + ".sync", atomically: true, encoding: .utf8) }
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: save, hash: hash, target: plan().target)) }
     /// The cloud's file: a packed save's header with this hash (the gate reads no more of it).
     private func cloud(_ hash: String, device: String = "iPhone17,1", saved: Int64 = 1_700_000_000, title: String? = nil) throws {
         try FileManager.default.createDirectory(at: cloudFile.deletingLastPathComponent(), withIntermediateDirectories: true)

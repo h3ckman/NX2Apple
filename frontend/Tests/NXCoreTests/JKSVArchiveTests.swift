@@ -80,7 +80,7 @@ final class JKSVArchiveTests: XCTestCase {
         let save = root.appendingPathComponent("local/save")
         try FileManager.default.createDirectory(at: save, withIntermediateDirectories: true)
         try Data("old-progress".utf8).write(to: save.appendingPathComponent("old.sav"))
-        XCTAssertTrue(CloudSaveCheck.writeBase(save: save, hash: "0123456789abcdef0123456789abcdef"))
+        XCTAssertTrue(CloudSaveCheck.writeBase(save: save, hash: "0123456789abcdef0123456789abcdef", target: CloudSaveCheck.SyncTarget(cloudFile: root.appendingPathComponent("cloud/save.dmsync"), titleID: titleID, slot: 1)))
 
         let tidNum = try XCTUnwrap(UInt64(titleID, radix: 16))
         let meta = JKSVArchive.Meta(titleID: tidNum, saveType: 1).encode()
@@ -107,7 +107,7 @@ final class JKSVArchiveTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: save.appendingPathComponent("empty.bin")), Data())
         XCTAssertEqual(try Data(contentsOf: save.appendingPathComponent("info/名.txt")), Data("utf8-save".utf8))
         // .sync base MUST be cleared so next cloud sync pushes the imported Switch save.
-        XCTAssertNil(CloudSaveCheck.base(save: save))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: save.path + ".sync"))
 
         // Export back to JKSV .zip and validate with Python's zipfile.ZipFile.testzip().
         let exportedZip = root.appendingPathComponent("jksv-out.zip")

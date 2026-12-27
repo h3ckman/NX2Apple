@@ -612,6 +612,38 @@ private final class JoinGate: @unchecked Sendable {
         #expect(report.outcome == .unreadable)
     }
 
+    /// `write_base` and `read_base` in save_sync.c: the record names the cloud file, title and player it was synced with, and one of
+    /// anything else, or an older one that names none, is no base.
+    @Test func theSyncRecordNamesWhatItWasSyncedWith() throws {
+        let box = try Sandbox()
+        let save = box.root.appendingPathComponent("save"), folder = box.root.appendingPathComponent("My 100% saves", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let real = try #require(realpath(folder.path, nil).map { p in defer { free(p) }; return String(cString: p) })
+        let hash = "0123456789abcdef0123456789abcdef"
+        let target = CloudSaveSyncCheck.SyncTarget(cloudFile: CloudSaveSyncCheck.cloudFileURL(folder: folder, titleID: Fixtures.orbit, slot: 3),
+                                                   titleID: Fixtures.orbit.lowercased(), slot: 3)
+        #expect(CloudSaveSyncCheck.writeBase(save: save, hash: hash, target: target))
+        let written = try String(contentsOfFile: save.path + ".sync", encoding: .utf8)
+        #expect(written == """
+            # save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud
+            base\t\(hash)
+            cloud\t\(real.replacingOccurrences(of: "%", with: "%25"))/\(Fixtures.orbit.uppercased())/save_user3.dmsync
+            title\t\(Fixtures.orbit.uppercased())
+            user\t2
+
+            """)
+        #expect(CloudSaveSyncCheck.base(save: save, target: target) == hash)
+        for other in [CloudSaveSyncCheck.SyncTarget(cloudFile: box.root.appendingPathComponent("B/save.dmsync"), titleID: target.titleID, slot: 3),
+                      CloudSaveSyncCheck.SyncTarget(cloudFile: target.cloudFile, titleID: Fixtures.chain, slot: 3),
+                      CloudSaveSyncCheck.SyncTarget(cloudFile: target.cloudFile, titleID: target.titleID, slot: 1)] {
+            #expect(CloudSaveSyncCheck.base(save: save, target: other) == nil)
+        }
+        for damaged in ["# save sync\nbase\t\(hash)\n", written + "base\t\(hash)\n", written.replacingOccurrences(of: hash, with: hash.uppercased())] {
+            try damaged.write(toFile: save.path + ".sync", atomically: true, encoding: .utf8)
+            #expect(CloudSaveSyncCheck.base(save: save, target: target) == nil)
+        }
+    }
+
     @Test func conflictBlocksPlayBacksUpUnchosenSaveAndSupportsRestoringFromSaveBackups() async throws {
         let box = try Sandbox()
         let appFolder = try box.giveAppData(Fixtures.orbit)
@@ -652,7 +684,8 @@ private final class JoinGate: @unchecked Sendable {
         #expect(launcher.launched.count == 1)
         #expect(launcher.launched.last?.environment["DM_SAVE_SYNC_CHOICE"] == "cloud:\(cloudPacked.hash)")
         #expect(try String(contentsOf: appFolder.appendingPathComponent("save/slot1.sav"), encoding: .utf8) == "mac-progress")
-        #expect(CloudSaveSyncCheck.base(save: appFolder.appendingPathComponent("save")) == cloudPacked.hash)
+        let synced = CloudSaveSyncCheck.SyncTarget(cloudFile: cloudGameDir.appendingPathComponent("save.dmsync"), titleID: Fixtures.orbit, slot: 1)
+        #expect(CloudSaveSyncCheck.base(save: appFolder.appendingPathComponent("save"), target: synced) == cloudPacked.hash)
 
         let orbitAfterSync = try #require(model.details.first { $0.id == Fixtures.orbit })
         let backupLabel = try #require(orbitAfterSync.latestSaveBackup)
@@ -670,7 +703,7 @@ private final class JoinGate: @unchecked Sendable {
         clock.date = clock.date.addingTimeInterval(120)
         await model.restoreLatestSaveBackupNow(Fixtures.orbit)
         #expect(try String(contentsOf: appFolder.appendingPathComponent("save/slot1.sav"), encoding: .utf8) == "iphone-progress")
-        #expect(CloudSaveSyncCheck.base(save: appFolder.appendingPathComponent("save")) == nil)
+        #expect(!FileManager.default.fileExists(atPath: appFolder.appendingPathComponent("save.sync").path))
         #expect(model.notice?.contains("Restored the save backup") == true)
         #expect(CloudSaveSyncCheck.listBackups(in: appFolder).count == 2)
     }

@@ -31,15 +31,13 @@ class RunHostTestsCITests(unittest.TestCase):
 
     def test_extract_external_prereqs_discovers_parent_make_artifacts_dynamically(self):
         dry = '\n'.join([
-            '/usr/bin/make -C .. game_profile GAME=010015100B514000',
             '/usr/bin/make -C .. GAME=010015100B514000 gen/vpx/libvpx.a',
             '/usr/bin/make -C .. GAME=010015100B514000 gen/dav1d/libdav1d.a',
             'make -C .. GAME=010015100B514000 gen/future/libfuture.a',
         ])
         self.assertEqual(
-            H.extract_external_prereqs(dry, '010015100B514000'),
+            H.extract_external_prereqs(dry),
             [
-                '../gen/010015100B514000/game_profile.h',
                 '../gen/vpx/libvpx.a',
                 '../gen/dav1d/libdav1d.a',
                 '../gen/future/libfuture.a',
@@ -52,18 +50,21 @@ class RunHostTestsCITests(unittest.TestCase):
         with self.assertRaises(AssertionError):
             H.extract_run_commands('mkdir -p build\nbuild/t_foo\n')
 
-    def test_extract_run_commands_skips_guest_file_dir_mkdir(self):
+    def test_extract_run_commands_skips_the_mkdir_of_folders_isolate_command_replaces(self):
         dry = '\n'.join([
             'mkdir -p "/tmp/build/gf-single"',
             'DM_GUEST_FILE=1 DM_GUEST_FILE_DIR="/tmp/build/gf-single" build/t_svc_memory',
             'mkdir -p "/tmp/build/gf-64m"',
             'DM_GUEST_FILE=1 DM_GUEST_FILE_DIR="/tmp/build/gf-64m" DM_GUEST_FILE_CHUNK=64M build/t_svc_memory',
+            'mkdir -p "/tmp/build/tmp-save-sync-0"',
+            'TMPDIR="/tmp/build/tmp-save-sync-0" build/t_save_sync --shard 0',
         ])
         self.assertEqual(
             H.extract_run_commands(dry),
             [
                 'DM_GUEST_FILE=1 DM_GUEST_FILE_DIR="/tmp/build/gf-single" build/t_svc_memory',
                 'DM_GUEST_FILE=1 DM_GUEST_FILE_DIR="/tmp/build/gf-64m" DM_GUEST_FILE_CHUNK=64M build/t_svc_memory',
+                'TMPDIR="/tmp/build/tmp-save-sync-0" build/t_save_sync --shard 0',
             ],
         )
 

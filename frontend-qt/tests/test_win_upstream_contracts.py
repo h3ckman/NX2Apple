@@ -557,9 +557,6 @@ class WinP0P1HardeningBehaviorTests(unittest.TestCase):
                     script = Path(str(a[0])).name
                     if script == 'dmsh_chain.py':
                         return 'deadbeef'
-                    if script == 'game.py' and len(a) > 1 and a[1] == 'header':
-                        Path(a[3]).write_text('// h\n', encoding='utf-8')
-                        return ''
                     if script == 'game.py' and len(a) > 1 and a[1] == 'profile':
                         Path(a[3]).write_text('k\tv\n', encoding='utf-8')
                         return ''

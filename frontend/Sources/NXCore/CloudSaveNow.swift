@@ -13,6 +13,8 @@ package enum CloudSaveNow {
         package var isDefaultPlayer: Bool
         /// User 1 syncs account + device saves (`save` + `save_device`); users 2...8 sync account save only (`save_sync.c`).
         package var includeDevice: Bool
+        /// The player (1...8) whose save this is.
+        package var slot: Int
 
         package init(
             titleID: String,
@@ -21,7 +23,8 @@ package enum CloudSaveNow {
             legacySave: URL? = nil,
             cloudFile: URL,
             isDefaultPlayer: Bool = true,
-            includeDevice: Bool = true
+            includeDevice: Bool = true,
+            slot: Int = 1
         ) {
             self.titleID = titleID
             self.gameName = gameName
@@ -30,7 +33,10 @@ package enum CloudSaveNow {
             self.cloudFile = cloudFile
             self.isDefaultPlayer = isDefaultPlayer
             self.includeDevice = includeDevice
+            self.slot = slot
         }
+
+        package var target: CloudSaveCheck.SyncTarget { .init(cloudFile: cloudFile, titleID: titleID, slot: slot) }
     }
 
     package enum SyncOutcome: Equatable, Sendable {
@@ -94,7 +100,7 @@ package enum CloudSaveNow {
         guard let local = CloudSaveCheck.localSave(save: scanSave, includeDevice: plan.includeDevice) else {
             return .failed(.unpackFailed)
         }
-        let baseHash = CloudSaveCheck.base(save: plan.save)
+        let baseHash = CloudSaveCheck.base(save: plan.save, target: plan.target)
 
         let cloudState = fetchAndVerifyCloud(plan: plan, fetcher: fetcher, cancelled: cancelled)
         switch cloudState {
@@ -134,7 +140,7 @@ package enum CloudSaveNow {
 
         let scanSave = sourceSave(for: plan)
         guard let local = CloudSaveCheck.localSave(save: scanSave, includeDevice: plan.includeDevice) else { return .failure(.unpackFailed) }
-        let baseHash = CloudSaveCheck.base(save: plan.save)
+        let baseHash = CloudSaveCheck.base(save: plan.save, target: plan.target)
 
         switch fetchAndVerifyCloud(plan: plan, fetcher: fetcher, cancelled: cancelled) {
         case .failure(let failure):
@@ -144,7 +150,7 @@ package enum CloudSaveNow {
             switch outcome {
             case .same:
                 if let hash = local.hash, baseHash != hash {
-                    _ = CloudSaveCheck.writeBase(save: plan.save, hash: hash)
+                    _ = CloudSaveCheck.writeBase(save: plan.save, hash: hash, target: plan.target)
                 }
                 return .success(.alreadyInStep)
             case .onlyCloudChanged:
@@ -315,7 +321,7 @@ package enum CloudSaveNow {
                 fileManager: fm
             )
         }
-        guard CloudSaveCheck.writeBase(save: plan.save, hash: cloudHash) else {
+        guard CloudSaveCheck.writeBase(save: plan.save, hash: cloudHash, target: plan.target) else {
             return .failure(.writeFailed)
         }
         return .success(.pulled(backup: backupURL))
@@ -362,7 +368,7 @@ package enum CloudSaveNow {
             return .failure(.packFailed)
         }
 
-        guard CloudSaveCheck.writeBase(save: plan.save, hash: packedHash) else {
+        guard CloudSaveCheck.writeBase(save: plan.save, hash: packedHash, target: plan.target) else {
             return .failure(.writeFailed)
         }
         return .success(.pushed(backup: backupURL))

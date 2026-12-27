@@ -217,7 +217,8 @@ struct CloudSavesCard: View {
             legacySave: legacy,
             cloudFile: cloudFile,
             isDefaultPlayer: supportsCloudForPlayer,
-            includeDevice: slot == 1
+            includeDevice: slot == 1,
+            slot: slot
         )
     }
 

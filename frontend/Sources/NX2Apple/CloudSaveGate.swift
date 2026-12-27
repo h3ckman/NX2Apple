@@ -24,7 +24,10 @@ struct CloudSaveStart: Equatable {
     var syncsInLauncher: Bool = false
     /// User 1 syncs account + device saves; users 2...8 sync account save only (`save_sync.c`).
     var includeDevice: Bool = true
+    /// The player (1...8) whose save this is.
+    var slot: Int = 1
 
+    var target: CloudSaveCheck.SyncTarget { .init(cloudFile: cloudFile, titleID: titleID, slot: slot) }
     var backups: URL { URL(fileURLWithPath: save.path + "-backups") }
     var unasked: [String: String] { unaskedChoice.map { [choiceKey: $0] } ?? [:] }
     var syncNowPlan: CloudSaveNow.SyncPlan {
@@ -35,7 +38,8 @@ struct CloudSaveStart: Equatable {
             legacySave: scanned == save ? nil : save,
             cloudFile: cloudFile,
             isDefaultPlayer: true,
-            includeDevice: includeDevice
+            includeDevice: includeDevice,
+            slot: slot
         )
     }
 
@@ -82,6 +86,7 @@ struct CloudSaveStart: Equatable {
                                    cloudFile: URL(fileURLWithPath: CloudSaveSync.saveFile(folder: folder, titleID: game.titleID, slot: slot)),
                                    save: save, scanned: scanned, takesChoice: engine.takesChoice(app: game.appPath))
             start.includeDevice = includeDevice
+            start.slot = slot
         }
         start.choiceKey = engine.choiceKey
         start.unaskedChoice = engine.unaskedChoice
@@ -196,7 +201,7 @@ enum CloudSaveStep: Equatable {
             else if CloudSaveCheck.cloudTitle(file: start.cloudFile).uppercased() != start.titleID.uppercased() { cloud = nil; reason = "The file in the cloud is another game’s save." }
         }
         let local = CloudSaveCheck.localSave(save: start.scanned, includeDevice: start.includeDevice)
-        return (CloudSaveCheck.decide(local: local ?? .empty, base: CloudSaveCheck.base(save: start.save), cloud: cloud), local, cloud, reason)
+        return (CloudSaveCheck.decide(local: local ?? .empty, base: CloudSaveCheck.base(save: start.save, target: start.target), cloud: cloud), local, cloud, reason)
     }
 
     private func finish(_ found: (outcome: CloudSaveCheck.Outcome, local: CloudSaveCheck.Save?, cloud: CloudSaveCheck.Save?, reason: String?)?) {

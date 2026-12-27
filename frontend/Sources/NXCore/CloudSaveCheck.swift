@@ -10,7 +10,7 @@ import Foundation
 ///   (not its date), its path (`save/…`, `save_device/…`), its guest name (the `org.d2rmobile.guest-name` attribute) and its
 ///   contents. The first 16 bytes of the SHA-256, in hex. No files: no save, no hash.
 /// - The cloud's is the header of `save.dmsync` (`ss_pack`): its hash, save time, title ID and device.
-/// - The last synced is the `base` line of `<DM_SAVE>.sync` (`read_base`).
+/// - The last synced is the `base` line of `<DM_SAVE>.sync`, when the record is of the same cloud file, title and player (`read_base`).
 package enum CloudSaveCheck {
     /// One side's save: nil hash for no save.
     package struct Save: Equatable, Sendable {
@@ -114,26 +114,76 @@ package enum CloudSaveCheck {
 
     // MARK: - Reading the three saves
 
-    /// The hash last synced, from `<save>.sync`: nil when there is none.
-    package static func base(save: URL) -> String? {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: save.path + ".sync")) else { return nil }
-        var found: String?
-        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") where line.hasPrefix("base\t") {
-            let hash = line.dropFirst(5).prefix(hashDigits)
-            if hash.count == hashDigits, isLowerHexString(hash) { found = String(hash) }
+    /// What a `.sync` record was synced with (`sync_target_fields` in `save_sync.c`): the cloud file, the title and the player.
+    package struct SyncTarget: Equatable, Sendable {
+        package var cloudFile: URL
+        package var titleID: String
+        /// 1...8; the record counts players from 0.
+        package var slot: Int
+
+        package init(cloudFile: URL, titleID: String, slot: Int) {
+            self.cloudFile = cloudFile
+            self.titleID = titleID
+            self.slot = slot
         }
-        return found
+
+        /// The record's fields: nil when no folder of the cloud file's path can be read.
+        fileprivate var fields: [String: String]? {
+            guard let path = Self.canonicalPath(cloudFile.path) else { return nil }
+            return ["cloud": Self.encoded(path), "title": titleID.uppercased(), "user": String(slot - 1)]
+        }
+
+        /// `canonicalize_cloud_path`: links resolved in the part of the path that exists, the rest as it is.
+        private static func canonicalPath(_ path: String) -> String? {
+            var existing = URL(fileURLWithPath: path), missing: [String] = []
+            while true {
+                if let resolved = realpath(existing.path, nil) {
+                    defer { free(resolved) }
+                    let head = String(cString: resolved)
+                    return ([head == "/" ? "" : head] + missing.reversed()).joined(separator: "/")
+                }
+                guard existing.pathComponents.count > 1 else { return nil }
+                missing.append(existing.lastPathComponent)
+                existing.deleteLastPathComponent()
+            }
+        }
+
+        /// `encode_sync_field`: only what would end a field or a line is escaped.
+        private static func encoded(_ field: String) -> String {
+            [("%", "%25"), ("\t", "%09"), ("\n", "%0A"), ("\r", "%0D")].reduce(field) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        }
     }
 
-    /// Atomically updates `<save>.sync` to `hash` (`write_base` in `save_sync.c`).
+    /// The hash last synced with `target`, from `<save>.sync` (`read_base`). nil when there is none, and when the record is of another
+    /// target, damaged, or an older one that names no target: whether this save is the newer one is then unknown.
+    package static func base(save: URL, target: SyncTarget) -> String? {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: save.path + ".sync")), var expected = target.fields else { return nil }
+        var found: String?
+        for line in data.split(separator: UInt8(ascii: "\n")) {
+            let parts = String(decoding: line, as: UTF8.self).split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 2 else { continue }
+            switch parts[0] {
+            case "base":
+                guard found == nil, parts[1].count == hashDigits, isLowerHexString(parts[1]) else { return nil }
+                found = parts[1]
+            case "cloud", "title", "user":
+                guard expected.removeValue(forKey: parts[0]) == parts[1] else { return nil }
+            default: continue
+            }
+        }
+        return expected.isEmpty ? found : nil
+    }
+
+    /// Atomically updates `<save>.sync`: `hash` is the same here and at `target` (`write_base` in `save_sync.c`).
     @discardableResult
-    package static func writeBase(save: URL, hash: String) -> Bool {
-        guard hash.count == hashDigits, isLowerHexString(hash) else { return false }
+    package static func writeBase(save: URL, hash: String, target: SyncTarget) -> Bool {
+        guard hash.count == hashDigits, isLowerHexString(hash), let fields = target.fields,
+              let cloud = fields["cloud"], let title = fields["title"], let user = fields["user"] else { return false }
         let syncPath = save.path + ".sync"
         let tmpPath = "\(syncPath).\(getpid()).tmp"
         let parent = save.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-        let content = "# save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud\nbase\t\(hash)\n"
+        let content = "# save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud\nbase\t\(hash)\ncloud\t\(cloud)\ntitle\t\(title)\nuser\t\(user)\n"
         do {
             try Data(content.utf8).write(to: URL(fileURLWithPath: tmpPath), options: [])
             if rename(tmpPath, syncPath) != 0 {

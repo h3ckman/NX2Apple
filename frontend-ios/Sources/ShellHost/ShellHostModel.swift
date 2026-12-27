@@ -2140,9 +2140,10 @@ public struct ShellHostConfig: Sendable {
         let now = config.now()
         let report = pending.report
         let folder = pending.game.appFolder
+        let titleID = pending.game.titleID
         let slot = pending.playerSlot
         let choiceResult = await Task.detached(priority: .userInitiated) { () -> Result<[String: String], Error> in
-            Result { try CloudSaveSyncCheck.applyChoice(syncChoice, report: report, appFolder: folder, slot: slot, now: now) }
+            Result { try CloudSaveSyncCheck.applyChoice(syncChoice, report: report, titleID: titleID, appFolder: folder, slot: slot, now: now) }
         }.value
 
         guard cloudCheckGeneration == pending.generation,

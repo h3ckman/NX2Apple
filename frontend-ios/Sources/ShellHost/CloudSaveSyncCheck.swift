@@ -146,26 +146,75 @@ public enum CloudSaveSyncCheck {
             .appendingPathComponent(fileName, isDirectory: false)
     }
 
-    public static func base(save: URL) -> String? {
-        guard let data = try? Data(contentsOf: URL(fileURLWithPath: save.path + ".sync")) else { return nil }
-        var found: String?
-        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") where line.hasPrefix("base\t") {
-            let hash = line.dropFirst(5).prefix(hashDigits)
-            if hash.count == hashDigits, hash.allSatisfy({ isLowerHex($0) }) {
-                found = String(hash)
+    /// What a `.sync` record was synced with (`sync_target_fields` in `save_sync.c`): the cloud file, the title and the player.
+    public struct SyncTarget: Equatable, Sendable {
+        public var cloudFile: URL
+        public var titleID: String
+        /// 1...8; the record counts players from 0.
+        public var slot: Int
+
+        public init(cloudFile: URL, titleID: String, slot: Int) {
+            self.cloudFile = cloudFile
+            self.titleID = titleID
+            self.slot = slot
+        }
+
+        /// The record's fields: nil when no folder of the cloud file's path can be read.
+        fileprivate var fields: [String: String]? {
+            guard let path = Self.canonicalPath(cloudFile.path) else { return nil }
+            return ["cloud": Self.encoded(path), "title": titleID.uppercased(), "user": String(slot - 1)]
+        }
+
+        /// `canonicalize_cloud_path`: links resolved in the part of the path that exists, the rest as it is.
+        private static func canonicalPath(_ path: String) -> String? {
+            var existing = URL(fileURLWithPath: path), missing: [String] = []
+            while true {
+                if let resolved = realpath(existing.path, nil) {
+                    defer { free(resolved) }
+                    let head = String(cString: resolved)
+                    return ([head == "/" ? "" : head] + missing.reversed()).joined(separator: "/")
+                }
+                guard existing.pathComponents.count > 1 else { return nil }
+                missing.append(existing.lastPathComponent)
+                existing.deleteLastPathComponent()
             }
         }
-        return found
+
+        /// `encode_sync_field`: only what would end a field or a line is escaped.
+        private static func encoded(_ field: String) -> String {
+            [("%", "%25"), ("\t", "%09"), ("\n", "%0A"), ("\r", "%0D")].reduce(field) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
+        }
+    }
+
+    /// The hash last synced with `target`, from `<save>.sync` (`read_base`). nil when there is none, and when the record is of another
+    /// target, damaged, or an older one that names no target: whether this save is the newer one is then unknown.
+    public static func base(save: URL, target: SyncTarget) -> String? {
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: save.path + ".sync")), var expected = target.fields else { return nil }
+        var found: String?
+        for line in data.split(separator: UInt8(ascii: "\n")) {
+            let parts = String(decoding: line, as: UTF8.self).split(separator: "\t", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+            guard parts.count == 2 else { continue }
+            switch parts[0] {
+            case "base":
+                guard found == nil, parts[1].count == hashDigits, parts[1].allSatisfy({ isLowerHex($0) }) else { return nil }
+                found = parts[1]
+            case "cloud", "title", "user":
+                guard expected.removeValue(forKey: parts[0]) == parts[1] else { return nil }
+            default: continue
+            }
+        }
+        return expected.isEmpty ? found : nil
     }
 
     @discardableResult
-    public static func writeBase(save: URL, hash: String) -> Bool {
-        guard hash.count == hashDigits, hash.allSatisfy({ isLowerHex($0) }) else { return false }
+    public static func writeBase(save: URL, hash: String, target: SyncTarget) -> Bool {
+        guard hash.count == hashDigits, hash.allSatisfy({ isLowerHex($0) }), let fields = target.fields,
+              let cloud = fields["cloud"], let title = fields["title"], let user = fields["user"] else { return false }
         let syncPath = save.path + ".sync"
         let tmpPath = syncPath + ".tmp"
         let parent = save.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
-        let content = "# save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud\nbase\t\(hash)\n"
+        let content = "# save sync (dm/host/save_sync.h): the save last known to be the same here and in the cloud\nbase\t\(hash)\ncloud\t\(cloud)\ntitle\t\(title)\nuser\t\(user)\n"
         do {
             try Data(content.utf8).write(to: URL(fileURLWithPath: tmpPath), options: [])
             if rename(tmpPath, syncPath) != 0 {
@@ -193,8 +242,8 @@ public enum CloudSaveSyncCheck {
                                fileManager fm: FileManager = .default) -> Report {
         let save = saveURL(in: appFolder, slot: slot)
         let local = localSave(save: save, includeDevice: slot == 1) ?? .empty
-        let baseHash = base(save: save)
         let cloudFile = cloudFileURL(folder: cloudFolder, titleID: titleID, slot: slot)
+        let baseHash = base(save: save, target: SyncTarget(cloudFile: cloudFile, titleID: titleID, slot: slot))
 
         var isDir: ObjCBool = false
         guard fm.fileExists(atPath: cloudFolder.path, isDirectory: &isDir), isDir.boolValue else {
@@ -245,11 +294,12 @@ public enum CloudSaveSyncCheck {
     /// - `.local`: unpacks the verified cloud archive into `save-backups/<timestamp> cloud` so it is never lost, updates `save.sync`
     ///   to the cloud hash so `save_sync.c` pushes local without duplicating the backup, and returns `DM_SAVE_SYNC_CHOICE=local:<hash>`.
     /// - `.offline`: leaves local and cloud untouched and returns `DM_SAVE_SYNC_CHOICE=offline`.
-    public static func applyChoice(_ choice: Choice, report: Report, appFolder: URL, slot: Int = 1, now: Date = Date(),
+    public static func applyChoice(_ choice: Choice, report: Report, titleID: String, appFolder: URL, slot: Int = 1, now: Date = Date(),
                                    fileManager fm: FileManager = .default) throws -> [String: String] {
         let save = saveURL(in: appFolder, slot: slot)
         let includeDevice = slot == 1
         let folders = includeDevice ? saveFolders : ["save"]
+        let target = SyncTarget(cloudFile: report.cloudFileURL, titleID: titleID, slot: slot)
         switch choice {
         case .offline:
             return choiceEnvironment(.offline, cloud: nil)
@@ -269,7 +319,7 @@ public enum CloudSaveSyncCheck {
                 _ = try backupLocalSave(in: appFolder, slot: slot, now: now, fileManager: fm)
             }
             try replaceSaveFolders(in: appFolder, from: staging, slot: slot, fileManager: fm)
-            _ = writeBase(save: save, hash: cloudHash)
+            _ = writeBase(save: save, hash: cloudHash, target: target)
             return choiceEnvironment(.cloud, cloud: cloud)
 
         case .local:
@@ -294,7 +344,7 @@ public enum CloudSaveSyncCheck {
                     try? fm.removeItem(at: backupDir)
                     throw error
                 }
-                _ = writeBase(save: save, hash: cloudHash)
+                _ = writeBase(save: save, hash: cloudHash, target: target)
             }
             return choiceEnvironment(.local, cloud: report.cloud)
         }

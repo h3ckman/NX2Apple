@@ -73,7 +73,8 @@ public struct EngineLaunchPlan: Equatable, Sendable {
             .union(game.environment.keys.filter { !game.shellFallbackKeys.contains($0) && !game.builtInDefaultKeys.contains($0) })
 
         let perGameProfile = gdir.appendingPathComponent("profile.tsv")
-        env["DM_PROFILE"] = (fm.fileExists(atPath: perGameProfile.path) ? perGameProfile : fw.appendingPathComponent(manifest.profile)).path
+        env["DM_GAME_PROFILE"] = (fm.fileExists(atPath: perGameProfile.path) ? perGameProfile : fw.appendingPathComponent(manifest.profile)).path
+        env["DM_PROFILE"] = env["DM_GAME_PROFILE"]   // the name an engine built before DM_GAME_PROFILE reads it under
         if let romfs = game.romfsURL ?? DataLocator.romfs(in: game.dataURL, manifest: manifest, fm)?.romfs {
             env["DM_ROMFS"] = romfs.path
         }

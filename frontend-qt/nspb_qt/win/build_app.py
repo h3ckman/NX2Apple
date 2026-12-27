@@ -164,9 +164,9 @@ def py(*args, env=None, capture=True) -> str:
 #: Makefile's wildcards are the only place the source list is maintained: if upstream adds a
 #: file to either line, silently missing it here would produce a link error or a subtly
 #: incomplete host.
-WANT_SRC = ('SRC=main.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
+WANT_SRC = ('SRC=main.c game_profile.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
             'session_events.c memstat.m '
-            'haptics_apple.m audio_input.c audio_input_mac.m audio_input_dualsense_mac.m '
+            'haptics_apple.m audio_input.c audio_input_mac.m audio_input_ios.m audio_input_dualsense_mac.m '
             'dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m hle_ssl_apple.m '
             '$(sort $(wildcard hle_*.c)) front_mac.m controllers_mac.m web_apple.m entry.S arm32_entry.S')
 WANT_GFX = ('GFX=$(sort $(wildcard ../gfx/*.c ../gfx/nvn/*.c ../gfx/nvn/*.m ../gfx/nvn/*.S '
@@ -185,7 +185,7 @@ OPUS_DEFS = (
 )
 
 
-def host_sources(repo: Path, game_h_dir: Path) -> tuple[list[Path], list[Path]]:
+def host_sources(repo: Path, gen_h_dir: Path) -> tuple[list[Path], list[Path]]:
     """(sources, include dirs) for the iOS host, as `make -n -B dmhost` would list them.
 
     The iOS build differs from the Mac host in three ways, all handled here and all visible in
@@ -206,9 +206,9 @@ def host_sources(repo: Path, game_h_dir: Path) -> tuple[list[Path], list[Path]]:
             die(f'dm/host/Makefile changed ({what}= line): update host_sources() in '
                 f'frontend-qt/nspb_qt/win/build_app.py to match')
 
-    src = [host / n for n in 'main.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
+    src = [host / n for n in 'main.c game_profile.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
                             'session_events.c memstat.m haptics_apple.m audio_input.c audio_input_mac.m '
-                            'audio_input_dualsense_mac.m dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m '
+                            'audio_input_ios.m audio_input_dualsense_mac.m dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m '
                             'hle_ssl_apple.m'.split()]
     src += sorted(host.glob('hle_*.c'), key=lambda p: p.name)
     src += [host / 'front_mac.m', host / 'controllers_mac.m', host / 'web_apple.m', host / 'entry.S',
@@ -247,7 +247,7 @@ def host_sources(repo: Path, game_h_dir: Path) -> tuple[list[Path], list[Path]]:
 
     incs = [repo / 'dm' / 'gfx' / 'nvn' / 'include',
             repo / 'dm' / 'third_party' / 'vulkan-headers' / 'include',
-            game_h_dir, vpx, repo / 'dm' / 'third_party' / 'stb_vorbis', vpx / 'config']
+            gen_h_dir, vpx, repo / 'dm' / 'third_party' / 'stb_vorbis', vpx / 'config']
     if dav1d.is_dir():
         incs += [dav1d / 'include', dav1d, dav1d / 'config']
     if opus.is_dir():
@@ -732,7 +732,7 @@ def _read_source_commit(repo: Path) -> str:
 def info_plist(*, bundle_id: str, name: str, version: str, category: str, show_fps: str,
                lang: str, sdk_ver: str, sdk_build: str, icons: bool, executable: str,
                deployment: str, fork_patches: str = '', commit: str = '',
-               chain: str = '', title_id: str = '') -> dict:
+               chain: str = '', title_id: str = '', microphone: bool = False) -> dict:
     """`Info.plist` with the keys `dm/ios/project.yml` declares, in the same shape.
 
     Every key here has a reader in the app: `DMShowFPS`, `DMLanguage` and `DMForkPatches` in
@@ -798,6 +798,8 @@ def info_plist(*, bundle_id: str, name: str, version: str, category: str, show_f
             },
         },
     }
+    if microphone:   # as build_ipa.sh stamps it: without the text the engine leaves DM_MIC off
+        p['NSMicrophoneUsageDescription'] = f'{name} uses the microphone for in-game audio input.'
     if title_id:
         p['DMTitleID'] = title_id
     if commit:
@@ -1450,12 +1452,7 @@ def main(argv: list[str] | None = None) -> int:
         ag.safe_replace(tmp_p, dst_p)
 
     # --- generate Gen/ (the same generators build_ipa.sh calls, preserving mtime when unchanged)
-    t('generate Gen/ (profile header, embedded modules, tables)')
-    gp_h = gen / 'profile/game_profile.h'
-    gp_h_tmp = gen / 'profile/game_profile.h.tmp'
-    py(repo / 'dm/games/game.py', 'header', gd, gp_h_tmp)
-    _replace_if_changed(gp_h_tmp, gp_h)
-
+    t('generate Gen/ (embedded modules, tables)')
     msl_srcs = sorted((repo / 'dm/gfx/msl').glob('*.metal'))
     if msl_srcs:
         msl_min = tc.setting('metal_ios_target', '18.0')
@@ -1493,6 +1490,7 @@ def main(argv: list[str] | None = None) -> int:
 
     dmres = app / 'dm'
     dmres.mkdir()
+    py(repo / 'dm/games/game.py', 'profile', gd, dmres / 'game_profile.tsv')
     _copy_patched_tables(patched, dmres)
     # the tables the host reads at run time (c1_full is only for the NVN chain, pso_manifest is optional)
     if gfx in ('vulkan', 'gl'):
@@ -1531,13 +1529,14 @@ def main(argv: list[str] | None = None) -> int:
     launcher = py(repo / 'dm/games/settings.py', gd, patched, vnacp,
                   gen / 'launcher.json', env=dict(env, GFXAPI=gfx))
     shutil.copy2(gen / 'launcher.json', dmres / 'launcher.json')
+    microphone = any(row.get('env') == 'DM_MIC' for row in
+                     json.loads((gen / 'launcher.json').read_text(encoding='utf-8'))['settings'])   # the row of a game that takes audio input
     if vnacp.is_file():
         shutil.copy2(vnacp, dmres / 'control.nacp')
     else:
         t(f'[RED] no control data at {vnacp}: fs::GetCacheStorageMax fails in the app')
     if not env.get('DM_LANG'):
         try:
-            import json
             lang = extract_default_lang(
                 json.loads((gen / 'launcher.json').read_text(encoding='utf-8')),
                 fallback=lang,
@@ -1771,7 +1770,7 @@ def main(argv: list[str] | None = None) -> int:
                                  lang=lang, sdk_ver=sdk_ver, sdk_build=sdk_build, icons=icons,
                                  executable='DmIOS', deployment=deployment,
                                  fork_patches=fork_patches, commit=commit, chain=chain_meta,
-                                 title_id=game),
+                                 title_id=game, microphone=microphone),
                       f, fmt=plistlib.FMT_BINARY)
     (app / 'PkgInfo').write_bytes(b'APPL????')
 

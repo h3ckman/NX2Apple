@@ -26,9 +26,10 @@ import NXModel
 
     func testEveryEngineStringIsTranslated() {
         let failures: [EngineUpdate.Failure] = [.network, .noManifest, .unsigned(.absent), .badManifest(.notJSON),
-                                                .wrongChannel("x"), .download, .digest, .install(.move)]
-        for key in failures.map(EngineUpdate.key) + ["engine.switch.toExperimental", "engine.switch.toStable"] {
-            for lang: Lang in [.zh, .en, .sv, .de] { XCTAssertNotEqual(L10n.string(key, lang), key, key) }
+                                                .wrongChannel("x"), .needsNewerApp, .download, .digest, .install(.move)]
+        for key in failures.map(EngineUpdate.key) + ["engine.switch.toExperimental", "engine.switch.toStable", "engine.switch.toCustom", "engine.switch.fromCustom",
+                                                    "engine.customNote"] {
+            for code in ["en", "zh", "de", "es", "fr", "it", "ja", "ko", "pt-br", "sv"] { XCTAssertNotEqual(L10n.string(key, Lang(code)), key, "\(key) \(code)") }
         }
         for c in EngineChannel.allCases { XCTAssertNotNil(L10n.table[c.labelKey], c.labelKey) }
         XCTAssertEqual(L10n.string("engine.channel.experimental", .zh), "实验版")

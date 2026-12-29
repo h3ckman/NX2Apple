@@ -2309,7 +2309,7 @@
   "launch.set.DM_MENU_BUTTON": "菜单按钮",
   "launch.set.DM_METAL_HUD": "性能 HUD",
   "launch.set.DM_MIC": "麦克风",
-  "launch.set.DM_MIC.note": "让游戏使用你的麦克风。开启后启动游戏时，macOS 会请求访问权限。",
+  "launch.set.DM_MIC.note": "让游戏使用你的麦克风。开启后启动游戏时，系统会请求访问权限。",
   "launch.set.DM_MIC_GAIN": "麦克风增益",
   "launch.set.DM_NETWORK": "局域网联机",
   "launch.set.DM_NETWORK.note": "自动发现同一 Wi-Fi 下的其他玩家。使用有线网络时可手动输入对方地址。开启后系统会请求本地网络权限。若未看到对方，请手动添加地址。",

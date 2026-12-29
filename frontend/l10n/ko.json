@@ -2309,7 +2309,7 @@
   "launch.set.DM_MENU_BUTTON": "메뉴 버튼",
   "launch.set.DM_METAL_HUD": "성능 HUD",
   "launch.set.DM_MIC": "마이크",
-  "launch.set.DM_MIC.note": "게임이 마이크 소리를 듣습니다. 켜고 실행하면 macOS가 접근 권한을 요청합니다.",
+  "launch.set.DM_MIC.note": "게임이 마이크 소리를 듣습니다. 켜고 실행하면 시스템이 접근 권한을 요청합니다.",
   "launch.set.DM_MIC_GAIN": "마이크 게인",
   "launch.set.DM_NETWORK": "LAN 플레이",
   "launch.set.DM_NETWORK.note": "같은 Wi-Fi의 다른 플레이어를 찾습니다. 이더넷에서는 상대 주소를 입력하세요. 켜면 시스템이 로컬 네트워크 접근 권한을 요청합니다. 플레이어가 보이지 않으면 주소를 직접 추가하세요.",

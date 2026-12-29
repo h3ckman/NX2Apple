@@ -2308,7 +2308,7 @@
   "launch.set.DM_MENU_BUTTON": "メニューボタン",
   "launch.set.DM_METAL_HUD": "パフォーマンス HUD",
   "launch.set.DM_MIC": "マイク",
-  "launch.set.DM_MIC.note": "ゲームがマイクの音を使えるようにします。オンで起動すると macOS がアクセスを求めます。",
+  "launch.set.DM_MIC.note": "ゲームがマイクの音を使えるようにします。オンで起動するとシステムがアクセスを求めます。",
   "launch.set.DM_MIC_GAIN": "マイクのゲイン",
   "launch.set.DM_NETWORK": "LAN プレイ",
   "launch.set.DM_NETWORK.note": "同じ Wi-Fi 上の他のプレイヤーを探します。有線接続の場合は相手のアドレスを入力してください。オンにするとローカルネットワークへのアクセス許可を求められます。相手が見つからない場合はアドレスを追加してください。",

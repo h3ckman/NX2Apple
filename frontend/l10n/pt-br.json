@@ -2309,7 +2309,7 @@
   "launch.set.DM_MENU_BUTTON": "Botão de menu",
   "launch.set.DM_METAL_HUD": "HUD de desempenho",
   "launch.set.DM_MIC": "Microfone",
-  "launch.set.DM_MIC.note": "O jogo ouve seu microfone. O macOS pede acesso ao iniciar com isto ativado.",
+  "launch.set.DM_MIC.note": "O jogo ouve seu microfone. O sistema pede acesso ao iniciar com isto ativado.",
   "launch.set.DM_MIC_GAIN": "Ganho do microfone",
   "launch.set.DM_NETWORK": "Jogo em LAN",
   "launch.set.DM_NETWORK.note": "Encontra outros jogadores no mesmo Wi-Fi. No Ethernet, informe os endereços dos pares. O sistema solicita acesso à rede local quando esta opção é ativada. Se um jogador não aparecer, adicione o endereço dele.",

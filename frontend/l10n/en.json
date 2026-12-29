@@ -2308,7 +2308,7 @@
   "launch.set.DM_MENU_BUTTON": "Menu button",
   "launch.set.DM_METAL_HUD": "Performance HUD",
   "launch.set.DM_MIC": "Microphone",
-  "launch.set.DM_MIC.note": "Lets the game hear your microphone. macOS asks for access when you launch with this enabled.",
+  "launch.set.DM_MIC.note": "Lets the game hear your microphone. The system asks for access when you launch with this enabled.",
   "launch.set.DM_MIC_GAIN": "Microphone gain",
   "launch.set.DM_NETWORK": "LAN play",
   "launch.set.DM_NETWORK.note": "Finds other players on the same Wi-Fi. For Ethernet, enter peer addresses. The system asks for local network access when this is turned on. If a player does not appear, add their address.",

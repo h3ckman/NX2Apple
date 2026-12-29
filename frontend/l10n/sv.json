@@ -2309,7 +2309,7 @@
   "launch.set.DM_MENU_BUTTON": "Menyknapp",
   "launch.set.DM_METAL_HUD": "Prestandaöversikt",
   "launch.set.DM_MIC": "Mikrofon",
-  "launch.set.DM_MIC.note": "Spelet hör din mikrofon. macOS ber om åtkomst när du startar med detta på.",
+  "launch.set.DM_MIC.note": "Spelet hör din mikrofon. Systemet ber om åtkomst när du startar med detta på.",
   "launch.set.DM_MIC_GAIN": "Mikrofonförstärkning",
   "launch.set.DM_NETWORK": "LAN-spel",
   "launch.set.DM_NETWORK.note": "Hittar andra spelare på samma Wi-Fi. För Ethernet anger du motpartens adresser. Systemet ber om åtkomst till det lokala nätverket när detta slås på. Om en spelare inte dyker upp lägger du till deras adress.",

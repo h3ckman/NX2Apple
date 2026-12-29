@@ -73,8 +73,8 @@ def extract_build_binaries(dry_run_output: str) -> list[str]:
     return bins
 
 
-def extract_external_prereqs(dry_run_output: str, game: str) -> list[str]:
-    """Dynamically discover parent-Makefile FORCE prerequisites (gen/* archives and game_profile.h)."""
+def extract_external_prereqs(dry_run_output: str) -> list[str]:
+    """Dynamically discover parent-Makefile FORCE prerequisites (gen/* archives)."""
     prereqs: list[str] = []
     seen: set[str] = set()
     for raw in dry_run_output.splitlines():
@@ -84,7 +84,7 @@ def extract_external_prereqs(dry_run_output: str, game: str) -> list[str]:
         for tok in m.group(1).split():
             if '=' in tok or tok.startswith('-'):
                 continue
-            rel = f'../gen/{game}/game_profile.h' if tok == 'game_profile' else f'../{tok}'
+            rel = f'../{tok}'
             if rel not in seen:
                 seen.add(rel)
                 prereqs.append(rel)
@@ -98,13 +98,11 @@ def extract_run_commands(dry_run_output: str) -> list[str]:
         line = raw.strip()
         if not line or line.startswith('#'):
             continue
-        if re.match(r'^mkdir\s+-p\s+"?[^"]+/gf-[^"/]+"?$', line):
+        if re.match(r'^mkdir\s+-p\s+"?[^"]+/(?:gf|tmp)-[^"/]+"?$', line):   # the folders isolate_command replaces
             continue
         if line.startswith(('clang ', 'cc ', 'mkdir ', 'rm ', 'ar ')):
             raise AssertionError(f'Unexpected build command left in post-build `make -n run`: {line}')
         if re.match(r'^(/[^\s]*/)?make\s+-C\s+\.\.', line):
-            continue
-        if 'games/game.py header ' in line:
             continue
         commands.append(line)
     if not commands:
@@ -199,7 +197,7 @@ def run_host_tests(tests_dir: Path, game: str, jobs: int) -> int:
 
     # Step 2: Query exact runtime commands with freshly built parent-Makefile prerequisites treated as current.
     old_args: list[str] = []
-    for rel in extract_external_prereqs(pre_dry.stdout, game):
+    for rel in extract_external_prereqs(pre_dry.stdout):
         if (tests_dir / rel).exists():
             old_args.extend(['-o', rel])
     post_dry = subprocess.run(

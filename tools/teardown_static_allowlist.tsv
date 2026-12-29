@@ -1018,6 +1018,7 @@ dm/gfx/nvn/nvn_mtl.m	t_defer_in	process_lifetime	thread-local reentrancy depth g
 dm/gfx/nvn/nvn_mtl.m	t_pc_tl	process_lifetime	thread-local scratch state scoped to active worker or call stack
 dm/gfx/nvn/nvn_mtl.m	t_present_vi	process_lifetime	thread-local scratch state scoped to active worker or call stack
 dm/gfx/nvn/nvn_mtl.m	t_tex_upload_lookup	process_lifetime	thread-local scratch state scoped to active worker or call stack
+dm/gfx/nvn/nvn_dirty.c	g_ahead	readonly	DM_NVN_DIRTY_AHEAD read once in dirty_init when the host loads
 dm/gfx/nvn/nvn_dirty.c	g_adds_total	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_dirty.c	g_faults	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_dirty.c	g_mp_calls	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state

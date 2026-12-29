@@ -1,0 +1,11 @@
+{
+  "accent" : {
+    "palette" : "ocean"
+  },
+  "background" : "tinted",
+  "icon" : {
+    "builtIn" : "DPad"
+  },
+  "name" : "My games",
+  "version" : 1
+}

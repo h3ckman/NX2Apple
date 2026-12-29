@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Theme options",
+  "description": "One side's own choices of how NX2Apple looks. The Mac writes .theme-from-mac.json and the iPhone app writes .theme-from-device.json, both in the iPhone app's Documents folder. An option that was never customized is left out. Readers ignore fields they do not know. A change that older readers would get wrong raises the version.",
+  "type": "object",
+  "required": ["version"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "accent": {
+      "description": "A built-in palette by its name, or one color of the player's own",
+      "type": "object",
+      "oneOf": [
+        { "type": "object", "required": ["palette"], "properties": { "palette": { "type": "string", "enum": ["cream", "arcade", "ocean", "violet", "lagoon", "emerald", "blush", "ice", "orchid"] } } },
+        { "type": "object", "required": ["custom"], "properties": { "custom": { "type": "string", "pattern": "^#[0-9A-F]{6}$", "description": "An sRGB color" } } }
+      ]
+    },
+    "background": { "type": "string", "enum": ["gray", "black", "tinted"] },
+    "icon": {
+      "description": "A built-in icon by its name, or the player's own picture by the first 16 hexadecimal digits of the PNG file's SHA-256. The iPhone's picture is .theme-picture.png, beside this file",
+      "type": "object",
+      "oneOf": [
+        { "type": "object", "required": ["builtIn"], "properties": { "builtIn": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9]*$" } } },
+        { "type": "object", "required": ["picture"], "properties": { "picture": { "type": "string", "pattern": "^[0-9a-f]{16}$" } } }
+      ]
+    },
+    "name": {
+      "description": "The iPhone app's name on the Home Screen: 1 to 30 characters as a person counts them, with no space at either end and no line break or control character",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[^\\u0000-\\u001F\\u007F-\\u009F\\u2028\\u2029]+$"
+    }
+  }
+}

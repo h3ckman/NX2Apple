@@ -12,7 +12,7 @@ let package = Package(
         .library(name: "ShellHost", targets: ["ShellHost"]),
         .executable(name: "ShellDemo", targets: ["ShellDemo"])
     ],
-    dependencies: [.package(path: "PadDiagram")],
+    dependencies: [.package(path: "PadDiagram"), .package(path: "LauncherTheme")],
     targets: [
         .target(name: "ShellUI", dependencies: ["PadDiagram"], resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI", .product(name: "PadHardware", package: "PadDiagram")]),
@@ -20,6 +20,7 @@ let package = Package(
         .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
         .testTarget(name: "ShellUITests", dependencies: ["ShellUI", "PadDiagram"]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers"], resources: [.copy("Fixtures")]),
+        .testTarget(name: "LauncherThemeTests", dependencies: ["LauncherTheme"]),
         .testTarget(name: "ShellControllersTests", dependencies: ["ShellControllers", "ShellUI"])
     ]
 )

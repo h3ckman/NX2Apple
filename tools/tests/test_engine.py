@@ -1,7 +1,7 @@
 """tools/engine.py on fixture repositories (LNPANDY/NX2Apple#214): sync builds engine/ from the pin and the series, one commit per
 patch, and is a no-op while nothing changed; work made in engine/ is never thrown away; export turns it into a patch; offline and
 broken cases name the fix; check and bump work on engine/; ripgrep still searches engine/. No network: upstream is a local
-repository, reached through NX2APPLE_ENGINE_URL."""
+repository, reached through .engine-source or NX2APPLE_ENGINE_URL."""
 import importlib
 import os
 import shutil
@@ -54,6 +54,7 @@ class Fixture(unittest.TestCase):
         shutil.copy(REPO / '.ignore', self.r / '.ignore')
         (self.r / '.gitignore').write_text('/engine/\n__pycache__/\n')
         (self.r / '.upstream-ref').write_text(self.up1 + '\n')
+        (self.r / '.engine-source').write_text('https://github.com/seedds/nxnative.git\n')
         (self.r / 'patches').mkdir()
         self.add_patch('0001-line-2.patch', 'dm/a.c', 'line1\nline2 fork\nline3\nline4\nline5\nline6\nline7\n', 'Make line 2 the fork\'s')
         git(self.r, 'add', '-A'); git(self.r, 'commit', '-q', '-m', 'fork')
@@ -491,6 +492,69 @@ class Relink(Fixture):
         up2 = self.up_commit('dm/b.c', 'b1\nb2\nb3\n', 'upstream moves')
         self.assertIn('README.md', self.tool('bump', '--to', up2))
         self.assertIn(f'blob/{up2}/docs/a.md', (self.r / 'README.md').read_text())
+
+
+class EngineSource(Fixture):
+    """.engine-source is the one place that says which nxnative repository the engine comes from."""
+
+    def setUp(self):
+        super().setUp()
+        self.source = self.r / '.engine-source'
+        self.source.write_text(f'{self.up}\n')
+        del self.env['NX2APPLE_ENGINE_URL']
+
+    def test_sync_fetches_from_the_address_in_the_file(self):
+        self.assertIn(f'from {self.up}', self.tool('sync'))
+        self.assertEqual((self.eng / 'dm/a.c').read_text().splitlines()[1], 'line2 fork')
+
+    def test_the_engine_can_come_from_another_repository(self):
+        self.tool('sync')
+        other = self.tmp / 'other'
+        git(self.tmp, 'clone', '-q', str(self.up), str(other))
+        git(other, 'switch', '-q', '-c', 'custom')
+        self.wu('dm/b.c', 'b1\nb2\nours\n', other)
+        git(other, 'commit', '-q', '-am', 'our change')
+        self.source.write_text(f'{other}\n')
+        self.tool('bump', '--to', 'custom')
+        self.assertEqual((self.r / '.upstream-ref').read_text().strip(), git(other, 'rev-parse', 'HEAD'))
+        self.tool('sync')
+        self.assertEqual((self.eng / 'dm/b.c').read_text(), 'b1\nb2\nours\n')
+
+    def test_a_missing_file_is_an_error_that_says_what_to_write(self):
+        self.source.unlink()
+        for command in (['sync'], ['check'], ['bump', '--to', 'main']):
+            with self.subTest(command=command):
+                out = self.tool(*command, expect=2)
+                self.assertIn('.engine-source is missing', out)
+                self.assertIn('https://github.com/', out)
+
+    def test_anything_but_one_address_is_an_error(self):
+        for text in ('', '\n', 'https://a.example/x.git\nhttps://b.example/x.git\n', 'two words\n'):
+            with self.subTest(text=text):
+                self.source.write_text(text)
+                self.assertIn('.engine-source must hold one address', self.tool('sync', expect=2))
+
+    def test_the_override_is_named_when_it_is_used(self):
+        self.source.write_text(f'{self.tmp / "nowhere"}\n')
+        out = self.tool('sync', env=dict(self.env, NX2APPLE_ENGINE_URL=str(self.up)))
+        self.assertIn('NX2APPLE_ENGINE_URL', out)
+        self.assertIn('engine: ready', out)
+
+    def test_links_into_another_repository_are_left_alone(self):
+        self.source.write_text('https://github.com/someone/nxnative.git\n')
+        old = 'b' * 40
+        page = f'https://github.com/seedds/nxnative/blob/{old}/docs/a.md https://github.com/someone/nxnative/blob/{old}/docs/a.md\n'
+        (self.r / 'README.md').write_text(page)
+        self.assertEqual([p.name for p in E.stale_links(self.r)], ['README.md'])
+        E.relink(self.r)
+        self.assertEqual((self.r / 'README.md').read_text(), page.replace(f'someone/nxnative/blob/{old}', f'someone/nxnative/blob/{self.up1}'))
+        self.assertEqual(E.stale_links(self.r), [])
+
+    def test_the_github_repository_of_an_address(self):
+        for url in ('https://github.com/someone/nxnative.git', 'https://github.com/someone/nxnative', 'git@github.com:someone/nxnative.git'):
+            self.assertEqual(E.P.github_repo(url), 'someone/nxnative', url)
+        for url in ('/a/local/clone', 'https://example.com/someone/nxnative.git'):
+            self.assertIsNone(E.P.github_repo(url), url)
 
 
 class Search(unittest.TestCase):

@@ -43,6 +43,7 @@ class ChecksFor(unittest.TestCase):
     def test_patches_and_pin_run_the_patch_queue(self):
         self.assertEqual(names(['patches/0036-x.patch']), ['patch queue'])
         self.assertEqual(names(['.upstream-ref']), ['patch queue'])
+        self.assertEqual(names(['.engine-source']), ['patch queue'])
         self.assertEqual(H.CHECKS[0].command, 'python3 tools/engine.py check')
 
     def test_each_area_runs_its_own_check(self):
@@ -412,6 +413,15 @@ class PushedPaths(unittest.TestCase):
         with mock.patch.object(H, 'sh', side_effect=AssertionError('no check may run')), contextlib.redirect_stderr(err):
             self.assertEqual(H.pre_push(lines), 1)
         self.assertIn('.upstream-ref', err.getvalue())
+
+    def test_stack_rejects_a_changed_engine_source(self):
+        _, l2, _ = self._make_three_layer_stack()
+        git(self.repo, 'checkout', '-q', 'l2')
+        l3 = self.commit('.engine-source', 'https://github.com/someone/nxnative.git\n')
+        err = io.StringIO()
+        with mock.patch.object(H, 'sh', side_effect=AssertionError('no check may run')), contextlib.redirect_stderr(err):
+            self.assertEqual(H.pre_push([f'refs/heads/l2 {l2} refs/heads/l2 {H.ZERO}', f'refs/heads/l3 {l3} refs/heads/l3 {H.ZERO}']), 1)
+        self.assertIn('.engine-source', err.getvalue())
 
     def test_stack_rejects_missing_lower_series_or_symlink_mode(self):
         self.commit('.upstream-ref', 'abc123\n')

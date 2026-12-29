@@ -112,7 +112,7 @@ class V101Range(unittest.TestCase):
         self.assertEqual(shas, sorted(shas, key=order.index))
 
     def test_the_tables(self):
-        t = B.format_tables(self.all, FIX['old'], FIX['new'], 53)
+        t = B.format_tables(self.all, FIX['old'], FIX['new'], 53, 'someone/nxnative')
         self.assertIn('not a verdict', t)
         self.assertIn('### Likely matters to the front ends (11 rows, 17 commits)', t)
         self.assertIn('| Commit | Title | Files | Why | Handled |', t)
@@ -125,7 +125,7 @@ class V101Range(unittest.TestCase):
         self.assertTrue(second.rstrip().endswith('</details>'))
         for sha in self.t1_shas: self.assertNotIn(f'`{sha}`', second)   # not repeated
         self.assertIn('| `c87bb116` | Drain GPU completion temporaries on guest waiters (#818) | nvn_mtl.m (0008, 0053) |', second)
-        self.assertIn('https://github.com/seedds/nxnative/compare/bbc3b7378475...cd859c38a8f8', t)
+        self.assertIn('https://github.com/someone/nxnative/compare/bbc3b7378475...cd859c38a8f8', t)
 
 
 class Rules(unittest.TestCase):
@@ -260,13 +260,13 @@ class Sources(unittest.TestCase):
             if '/compare/' in path:
                 return {'total_commits': 1, 'commits': [{'sha': 'a' * 40, 'commit': {'message': 'T\n\nbody'}}]}
             return {'files': [{'filename': 'docs/frontends.md', 'patch': '@@\n+x'}, {'filename': 'big.bin'}]}
-        got = B.fetch_commits('o' * 40, 'n' * 40, eng=None, api=api)
+        got = B.fetch_commits('someone/nxnative', 'o' * 40, 'n' * 40, eng=None, api=api)
         self.assertEqual(got, [{'sha': 'a' * 40, 'message': 'T\n\nbody', 'files': [{'filename': 'docs/frontends.md', 'patch': '@@\n+x'}, {'filename': 'big.bin', 'patch': ''}]}])
-        self.assertEqual(calls, [f'repos/seedds/nxnative/compare/{"o" * 40}...{"n" * 40}?per_page=100', f'repos/seedds/nxnative/commits/{"a" * 40}?per_page=100'])
+        self.assertEqual(calls, [f'repos/someone/nxnative/compare/{"o" * 40}...{"n" * 40}?per_page=100', f'repos/someone/nxnative/commits/{"a" * 40}?per_page=100'])
 
     def test_a_truncated_compare_is_an_error(self):
         api = lambda p: {'total_commits': 300, 'commits': [{'sha': 'a' * 40, 'commit': {'message': 'm'}}]}
-        with self.assertRaises(RuntimeError): B.api_commits('o', 'n', api)
+        with self.assertRaises(RuntimeError): B.api_commits('someone/nxnative', 'o', 'n', api)
 
     def test_local_git_is_used_when_it_holds_both_pins(self):
         with tempfile.TemporaryDirectory() as t:
@@ -282,7 +282,7 @@ class Sources(unittest.TestCase):
             g('add', '-A'); g('commit', '-q', '-m', 'two\n\nBreaking: yes')
             new = g('rev-parse', 'HEAD')
             def no_api(p): raise AssertionError('the network was used')
-            got = B.fetch_commits(old, new, eng=t, api=no_api)
+            got = B.fetch_commits('someone/nxnative', old, new, eng=t, api=no_api)
             self.assertEqual([c['files'][0]['filename'] for c in got], ['docs/frontends.md'])
             self.assertEqual(len(B.find_candidates(got, ctx())), 1)
             self.assertIsNone(B.local_commits(t, 'f' * 40, new))   # a pin it does not have: the API takes over
@@ -290,6 +290,7 @@ class Sources(unittest.TestCase):
     def test_report_survives_no_network(self):
         def api(p): raise RuntimeError('no gh')
         with tempfile.TemporaryDirectory() as t:
+            Path(t, '.engine-source').write_text('https://github.com/someone/nxnative.git\n')
             out = B.report(t, 'o' * 40, 'n' * 40, eng=None, api=api)
         self.assertIn('Not made: no gh', out)
 

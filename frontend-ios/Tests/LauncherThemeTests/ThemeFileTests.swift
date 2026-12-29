@@ -17,7 +17,7 @@ import Testing
     @Test func theExamplesFitTheSchemaAndReadBack() throws {
         for (file, options) in Self.examples {
             let data = try Self.data(file)
-            #expect(SchemaCheck.problems(try JSONSerialization.jsonObject(with: data), Self.schema()) == [], "\(file)")
+            #expect(SchemaCheck.problems(try JSONSerialization.jsonObject(with: data), try Self.schema()) == [], "\(file)")
             let read = try ThemeFile.decode(data)
             #expect(read.options == options && read.unreadable == [], "\(file)")
             #expect(String(decoding: try ThemeFile.encode(options), as: UTF8.self) + "\n" == String(decoding: data, as: UTF8.self), "\(file)")

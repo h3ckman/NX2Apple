@@ -72,10 +72,10 @@ extension TouchLayoutEditorView {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .foregroundStyle(selected ? .black : .white.opacity(0.86))
+            .foregroundStyle(selected ? ShellPalette.onFill : .white.opacity(0.86))
             .background {
                 if selected {
-                    Capsule().fill(ShellPalette.cream)
+                    Capsule().fill(ShellPalette.fill)
                 }
             }
             .contentShape(Capsule())
@@ -117,10 +117,10 @@ extension TouchLayoutEditorView {
                     } label: {
                         Text(ShellStrings.text("Rotate to expand"))
                             .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(ShellPalette.onFill)
                             .padding(.horizontal, 9)
                             .padding(.vertical, 4)
-                            .background(ShellPalette.cream, in: Capsule())
+                            .background(ShellPalette.fill, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("touchLayout.rotateToExpand")
@@ -332,12 +332,12 @@ extension TouchLayoutEditorView {
         } label: {
             Text(title)
                 .font(.system(size: 12, weight: selected ? .semibold : .medium))
-                .foregroundStyle(selected ? .black : .white.opacity(0.82))
+                .foregroundStyle(selected ? ShellPalette.onFill : .white.opacity(0.82))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background {
                     if selected {
-                        Capsule().fill(ShellPalette.cream)
+                        Capsule().fill(ShellPalette.fill)
                     }
                 }
                 .contentShape(Capsule())

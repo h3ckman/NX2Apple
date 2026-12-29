@@ -193,8 +193,8 @@ struct TouchLayoutEditorView: View {
         .buttonStyle(.glassProminent)
         .labelStyle(.iconOnly)
         .buttonBorderShape(.circle)
-        .tint(ShellPalette.cream)
-        .foregroundStyle(.black)
+        .tint(ShellPalette.fill)
+        .foregroundStyle(ShellPalette.onFill)
         .disabled(model.invalidPlacement || !exactGeometryReady)
         .accessibilityLabel(ShellStrings.text("Save"))
         .accessibilityIdentifier("touchLayout.done")
@@ -398,12 +398,12 @@ struct TouchLayoutEditorView: View {
             if selected == .face || selected.isFaceKey {
                 Toggle(isOn: Binding(get: { model.together }, set: { if !ignoresPress() { model.setTogether($0) } })) {
                     Image(systemName: "square.on.square.squareshape.controlhandles")
-                        .foregroundStyle(model.together ? Color.black : Color.white)
+                        .foregroundStyle(model.together ? ShellPalette.onFill : Color.white)
                 }
                 .toggleStyle(.button)
                 .buttonStyle(.glass)
                 .frame(width: 44, height: 44)
-                .tint(ShellPalette.cream)
+                .tint(ShellPalette.fill)
                 .accessibilityLabel(ShellStrings.text("Move A B X Y together"))
                 .accessibilityIdentifier("touchLayout.together")
                 .shellTarget("lay.row.\(Self.togetherRow)") { model.setTogether(!model.together) }

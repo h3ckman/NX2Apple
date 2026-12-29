@@ -49,8 +49,8 @@ import Testing
     /// Text on a filled button follows the accent: white on a dark color, black on a light one.
     @Test func textOnTheAccentFollowsIt() {
         defer { LiveTheme.shared.colors = .standard }
-        LiveTheme.shared.colors = ThemeColors(accent: .custom(ThemeColor(hex: "#1E3A8A")!), background: .gray)
-        #expect(ShellPalette.fill == ThemeColor(hex: "#1E3A8A")!.color && ShellPalette.onFill == ThemeColor(hex: "#FFFFFF")!.color)
+        LiveTheme.shared.colors = ThemeColors(accent: .custom(ThemeColor(hex: "#2563EB")!), background: .gray)
+        #expect(ShellPalette.fill == ThemeColor(hex: "#2563EB")!.color && ShellPalette.onFill == ThemeColor(hex: "#FFFFFF")!.color)
         #expect(ShellPalette.cream != ShellPalette.fill, "too dark for text, so text uses a lighter shade")
         LiveTheme.shared.colors = .standard
         #expect(ShellPalette.onFill == ThemeColor(hex: "#000000")!.color)

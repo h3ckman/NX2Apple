@@ -125,9 +125,9 @@ public struct CloudSaveConflictView: View {
             HStack(spacing: 14) {
                 Image(systemName: symbol)
                     .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(ShellPalette.onFill)
                     .frame(width: 38, height: 38)
-                    .background(ShellPalette.cream, in: RoundedRectangle(cornerRadius: 10))
+                    .background(ShellPalette.fill, in: RoundedRectangle(cornerRadius: 10))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)

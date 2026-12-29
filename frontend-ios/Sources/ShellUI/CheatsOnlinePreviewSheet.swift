@@ -224,10 +224,10 @@ public struct CheatsOnlinePreviewSheet: View {
         Button(action: action) {
             Text(title)
                 .shellText(13.5, .semibold, relativeTo: .subheadline)
-                .foregroundStyle(selected ? .black : .white.opacity(0.84))
+                .foregroundStyle(selected ? ShellPalette.onFill : .white.opacity(0.84))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
-                .background(selected ? ShellPalette.cream : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .background(selected ? ShellPalette.fill : .clear, in: RoundedRectangle(cornerRadius: 9))
                 .contentShape(RoundedRectangle(cornerRadius: 9))
         }
         .buttonStyle(.plain)
@@ -425,7 +425,7 @@ public struct CheatsOnlinePreviewSheet: View {
         } label: {
             HStack(spacing: 6) {
                 if applying {
-                    ProgressView().controlSize(.small).tint(.black)
+                    ProgressView().controlSize(.small).tint(ShellPalette.onFill)
                 }
                 Text(ShellStrings.text("Merge new (+\(preview.addedCount))"))
                     .lineLimit(1)

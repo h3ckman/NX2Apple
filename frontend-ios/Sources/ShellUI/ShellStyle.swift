@@ -1,13 +1,22 @@
-import SwiftUI
 import CoreText
+import LauncherTheme
+import SwiftUI
 #if os(iOS)
 import UIKit
 #endif
 
 public enum ShellPalette {
-    public static let background = Color(red: 0.055, green: 0.055, blue: 0.06)
-    public static let surface = Color(red: 0.10, green: 0.10, blue: 0.11)
-    public static let cream = Color(red: 1, green: 0.94, blue: 0.84)
+    // What the theme changes. Read them while drawing, never keep one in a `let`: a view that reads one follows the theme.
+    public static var background: Color { LiveTheme.shared.colors.page.color }
+    public static var surface: Color { LiveTheme.shared.colors.surface.color }
+    /// The accent for text, symbols and outlines on the background. Cream unless the player picked another color.
+    public static var cream: Color { LiveTheme.shared.colors.accentText.color }
+    /// The accent as the fill of a button or a selection, with `onFill` for what is written on it.
+    public static var fill: Color { LiveTheme.shared.colors.accent.color }
+    public static var onFill: Color { LiveTheme.shared.colors.onAccent.color }
+    /// The accent's matching second color, for section headings.
+    public static var highlight: Color { LiveTheme.shared.colors.highlight.color }
+    // The same in every theme.
     public static let ready = Color(red: 0.25, green: 0.84, blue: 0.47)
     public static let attention = Color(red: 1, green: 0.78, blue: 0.24)
     public static let muted = Color(red: 0.57, green: 0.58, blue: 0.61)
@@ -16,17 +25,11 @@ public enum ShellPalette {
 
     @MainActor static func configureNativeAppearance() {
         #if os(iOS)
-        _ = nativeAppearance
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = UIColor(fill)
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(onFill)], for: .selected)
         #endif
     }
-
-    #if os(iOS)
-    @MainActor private static let nativeAppearance: Void = {
-        let segments = UISegmentedControl.appearance()
-        segments.selectedSegmentTintColor = UIColor(cream)
-        segments.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .selected)
-    }()
-    #endif
 
 }
 
@@ -132,7 +135,7 @@ struct SectionHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title.uppercased()).shellType(ShellType.sectionCaps)
-                .foregroundStyle(ShellPalette.cream.opacity(0.72)).accessibilityAddTraits(.isHeader)
+                .foregroundStyle(ShellPalette.highlight.opacity(0.72)).accessibilityAddTraits(.isHeader)
             if let trailing {
                 Spacer(minLength: 8)
                 Text(trailing).shellText(12, .medium, relativeTo: .caption).monospacedDigit().foregroundStyle(.white.opacity(0.60))
@@ -159,7 +162,7 @@ struct ShellButtonStyle: ButtonStyle {
     }
 }
 
-/// The one primary action of a screen: a cream capsule with black type, as the Mac hero's Play.
+/// The one primary action of a screen: a capsule in the accent, as the Mac hero's Play.
 struct PrimaryPillStyle: ButtonStyle {
     var expands = false
     var allowsMultiline = false
@@ -172,8 +175,8 @@ struct PrimaryPillStyle: ButtonStyle {
             .padding(.vertical, allowsMultiline ? 8 : 0)
             .frame(minHeight: 50)
             .frame(maxWidth: expands ? .infinity : nil)
-            .foregroundStyle(.black)
-            .background(ShellPalette.cream, in: Capsule())
+            .foregroundStyle(ShellPalette.onFill)
+            .background(ShellPalette.fill, in: Capsule())
             .opacity(configuration.isPressed ? 0.78 : 1)
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .contentShape(Capsule())
@@ -187,8 +190,8 @@ struct RoundIconButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.font(.system(size: 17, weight: .medium))
             .frame(width: size, height: size)
-            .foregroundStyle(active ? .black : .white)
-            .background(active ? ShellPalette.cream : .white.opacity(configuration.isPressed ? 0.2 : 0.10), in: Circle())
+            .foregroundStyle(active ? ShellPalette.onFill : .white)
+            .background(active ? ShellPalette.fill : .white.opacity(configuration.isPressed ? 0.2 : 0.10), in: Circle())
             .overlay(Circle().strokeBorder(.white.opacity(active ? 0 : 0.14)))
             .contentShape(Circle())
     }

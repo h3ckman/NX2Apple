@@ -65,11 +65,13 @@ public enum ThemeBackground: String, CaseIterable, Codable, Sendable {
 
 /// Every color a theme changes, worked out so that text stays readable whatever accent is chosen.
 public struct ThemeColors: Hashable, Sendable {
-    /// WCAG's minimum for normal text.
-    public static let minimumContrast = 4.5
+    /// For text. The screens draw some of it at three-quarter strength, which then still has WCAG's 4.5 for normal text.
+    public static let minimumTextContrast = 7.3
+    /// For a filled button or a selection against what is behind it: WCAG's minimum for controls.
+    public static let minimumFillContrast = 3.0
 
     public let page, surface, surfaceRaised: ThemeColor
-    /// A button's or a selection's fill: the exact color chosen.
+    /// A button's or a selection's fill: the exact color chosen, or a lighter shade of one too dark to see on the background.
     public let accent: ThemeColor
     /// Text and symbols on the accent: black or white, whichever reads better.
     public let onAccent: ThemeColor
@@ -83,18 +85,19 @@ public struct ThemeColors: Hashable, Sendable {
     public static let standard = ThemeColors(accent: .standard, background: .standard)
 
     public init(accent choice: ThemeAccent, background: ThemeBackground) {
-        let accent = choice.color
-        self.accent = accent
-        (page, surface, surfaceRaised) = Self.backgrounds(background, accent: accent)
+        let chosen = choice.color
+        (page, surface, surfaceRaised) = Self.backgrounds(background, accent: chosen)
+        let behind = [page, surface, surfaceRaised]
+        accent = Self.readable(chosen.oklch, unchanged: chosen, on: behind, contrast: Self.minimumFillContrast)
         let black = ThemeColor(red: 0, green: 0, blue: 0), white = ThemeColor(red: 255, green: 255, blue: 255)
         onAccent = accent.contrast(with: black) >= accent.contrast(with: white) ? black : white
-        accentText = Self.readable(accent.oklch, unchanged: accent, on: [page, surface, surfaceRaised])
+        accentText = Self.readable(chosen.oklch, unchanged: chosen, on: behind, contrast: Self.minimumTextContrast)
         highlight = switch choice {
         case .palette(let palette): palette.highlight
-        case .custom: Self.matching(accentText, on: [page, surface, surfaceRaised])
+        case .custom: Self.matching(accentText, on: behind)
         }
-        resembles = ThemeStatus.allCases.filter { accent.distance(to: $0.color) < ThemeStatus.nearDistance }
-            .min { accent.distance(to: $0.color) < accent.distance(to: $1.color) }
+        resembles = ThemeStatus.allCases.filter { chosen.distance(to: $0.color) < ThemeStatus.nearDistance }
+            .min { chosen.distance(to: $0.color) < chosen.distance(to: $1.color) }
     }
 
     private static func backgrounds(_ background: ThemeBackground, accent: ThemeColor) -> (ThemeColor, ThemeColor, ThemeColor) {
@@ -111,8 +114,8 @@ public struct ThemeColors: Hashable, Sendable {
     }
 
     /// The color, or the first lighter shade of it that reads on all of `backgrounds`.
-    private static func readable(_ color: OKLCHColor, unchanged: ThemeColor, on backgrounds: [ThemeColor]) -> ThemeColor {
-        func reads(_ c: ThemeColor) -> Bool { backgrounds.allSatisfy { c.contrast(with: $0) >= minimumContrast } }
+    private static func readable(_ color: OKLCHColor, unchanged: ThemeColor, on backgrounds: [ThemeColor], contrast: Double) -> ThemeColor {
+        func reads(_ c: ThemeColor) -> Bool { backgrounds.allSatisfy { c.contrast(with: $0) >= contrast } }
         if reads(unchanged) { return unchanged }
         for lightness in stride(from: color.l, through: 1, by: 0.01) {
             let lighter = ThemeColor(fitting: OKLCHColor(l: lightness, c: color.c, h: color.h))
@@ -131,7 +134,7 @@ public struct ThemeColors: Hashable, Sendable {
         for away in stride(from: 0.0, through: 120, by: 10) {
             for turn in [180 - away, 180 + away] {
                 let turned = OKLCHColor(l: lightness, c: chroma, h: base.h + turn)
-                let candidate = readable(turned, unchanged: ThemeColor(fitting: turned), on: backgrounds)
+                let candidate = readable(turned, unchanged: ThemeColor(fitting: turned), on: backgrounds, contrast: minimumTextContrast)
                 if ThemeStatus.allCases.allSatisfy({ candidate.distance(to: $0.color) >= ThemeStatus.nearDistance }) { return candidate }
             }
         }

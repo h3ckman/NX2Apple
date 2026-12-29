@@ -30,6 +30,10 @@ public struct ThemeColor: Hashable, Sendable {
 
     public var color: Color { Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255) }
 
+    public func cgColor(alpha: Double = 1) -> CGColor {
+        CGColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: alpha)
+    }
+
     /// WCAG 2 contrast, 1 to 21.
     public func contrast(with other: ThemeColor) -> Double { Double(rgb.contrastRatio(to: other.rgb)) }
 

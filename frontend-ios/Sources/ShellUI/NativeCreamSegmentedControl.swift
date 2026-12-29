@@ -1,3 +1,4 @@
+import LauncherTheme
 import SwiftUI
 #if os(iOS)
 import UIKit
@@ -36,6 +37,7 @@ struct NativeCreamSegmentedControl: View {
             accessibilityLabel: accessibilityLabel,
             accessibilityIdentifier: accessibilityIdentifier,
             isEnabled: isEnabled,
+            colors: LiveTheme.shared.colors,
             ignoresPress: ignoresPress,
             change: change
         )
@@ -50,7 +52,7 @@ struct NativeCreamSegmentedControl: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .tint(ShellPalette.cream)
+        .tint(ShellPalette.fill)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityIdentifier(accessibilityIdentifier)
         #endif
@@ -85,15 +87,16 @@ enum NativeCreamSegmentedAppearance {
         options.firstIndex(where: { $0.id == value }) ?? UISegmentedControl.noSegment
     }
 
-    static func configureColors(_ control: UISegmentedControl) {
+    static func configureColors(_ control: UISegmentedControl, _ colors: ThemeColors = LiveTheme.shared.colors) {
+        let ink = UIColor(colors.onAccent.color)
         control.overrideUserInterfaceStyle = .dark
-        control.selectedSegmentTintColor = UIColor(ShellPalette.cream)
+        control.selectedSegmentTintColor = UIColor(colors.accent.color)
         control.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .normal)
         control.setTitleTextAttributes([.foregroundColor: UIColor.white], for: .highlighted)
-        control.setTitleTextAttributes([.foregroundColor: UIColor.black], for: .selected)
-        control.setTitleTextAttributes([.foregroundColor: UIColor.black], for: [.selected, .highlighted])
+        control.setTitleTextAttributes([.foregroundColor: ink], for: .selected)
+        control.setTitleTextAttributes([.foregroundColor: ink], for: [.selected, .highlighted])
         control.setTitleTextAttributes([.foregroundColor: UIColor.white.withAlphaComponent(0.45)], for: .disabled)
-        control.setTitleTextAttributes([.foregroundColor: UIColor.black.withAlphaComponent(0.65)], for: [.selected, .disabled])
+        control.setTitleTextAttributes([.foregroundColor: ink.withAlphaComponent(0.65)], for: [.selected, .disabled])
     }
 
     /// Applies option titles only when they change, and updates `selectedSegmentIndex` only when it differs from
@@ -176,6 +179,8 @@ private struct NativeCreamSegmentedRepresentable: UIViewRepresentable {
     let accessibilityLabel: String
     let accessibilityIdentifier: String
     let isEnabled: Bool
+    /// An input, so a new theme updates the control.
+    let colors: ThemeColors
     let ignoresPress: () -> Bool
     let change: (String) -> Void
 
@@ -187,7 +192,8 @@ private struct NativeCreamSegmentedRepresentable: UIViewRepresentable {
         let control = UISegmentedControl()
         control.setContentHuggingPriority(.required, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
-        NativeCreamSegmentedAppearance.configureColors(control)
+        NativeCreamSegmentedAppearance.configureColors(control, colors)
+        context.coordinator.colors = colors
         NativeCreamSegmentedAppearance.synchronize(
             control,
             options: options,
@@ -207,6 +213,10 @@ private struct NativeCreamSegmentedRepresentable: UIViewRepresentable {
         context.coordinator.value = value
         context.coordinator.ignoresPress = ignoresPress
         context.coordinator.change = change
+        if context.coordinator.colors != colors {
+            NativeCreamSegmentedAppearance.configureColors(control, colors)
+            context.coordinator.colors = colors
+        }
         NativeCreamSegmentedAppearance.synchronize(
             control,
             options: options,
@@ -232,6 +242,7 @@ private struct NativeCreamSegmentedRepresentable: UIViewRepresentable {
     @MainActor final class Coordinator: NSObject {
         var options: [SettingOption]
         var appliedLabels: [String] = []
+        var colors: ThemeColors?
         var value: String
         var ignoresPress: () -> Bool
         var change: (String) -> Void

@@ -190,10 +190,10 @@ struct KeyMappingCard: View {
                 }
                 Text(KeyMap.keyLabel(current))
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(changed ? .black : .secondary)
+                    .foregroundStyle(changed ? ShellPalette.onFill : .secondary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
-                    .background(changed ? ShellPalette.cream : Color.white.opacity(0.08), in: Capsule())
+                    .background(changed ? ShellPalette.fill : Color.white.opacity(0.08), in: Capsule())
                 Image(systemName: "chevron.right")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.tertiary)
@@ -259,13 +259,13 @@ struct KeyMappingCard: View {
                                                 .minimumScaleFactor(0.75)
                                                 .frame(maxWidth: .infinity, minHeight: 46)
                                                 .padding(.horizontal, 6)
-                                                .foregroundStyle(chosen ? .black : .white.opacity(0.9))
-                                                .background(chosen ? ShellPalette.cream : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+                                                .foregroundStyle(chosen ? ShellPalette.onFill : .white.opacity(0.9))
+                                                .background(chosen ? ShellPalette.fill : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                                                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.09)))
                                                 .overlay(alignment: .topTrailing) {
                                                     if isDefault {
                                                         Circle()
-                                                            .fill(chosen ? .black.opacity(0.5) : .white.opacity(0.35))
+                                                            .fill(chosen ? ShellPalette.onFill.opacity(0.5) : .white.opacity(0.35))
                                                             .frame(width: 5, height: 5)
                                                             .padding(6)
                                                     }
@@ -323,15 +323,15 @@ struct KeyMappingCard: View {
                 Spacer(minLength: 8)
                 Text(badge)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(chosen ? .black.opacity(0.75) : .secondary)
+                    .foregroundStyle(chosen ? ShellPalette.onFill.opacity(0.75) : .secondary)
                 if chosen {
                     Image(systemName: "checkmark").font(.footnote.weight(.bold)).accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 50)
-            .foregroundStyle(chosen ? .black : .white.opacity(0.9))
-            .background(chosen ? ShellPalette.cream : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(chosen ? ShellPalette.onFill : .white.opacity(0.9))
+            .background(chosen ? ShellPalette.fill : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.09)))
         }
         .buttonStyle(.plain)

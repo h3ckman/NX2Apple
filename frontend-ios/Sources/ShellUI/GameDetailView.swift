@@ -747,8 +747,8 @@ struct SegmentedChoice: View {
                         Button { if !ignoresPress() { change(option.id) } } label: {
                             Text(option.label).shellText(13.5, chosen ? .bold : .medium).lineLimit(1)
                                 .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
-                                .foregroundStyle(chosen ? .black : .white.opacity(0.78))
-                                .background(chosen ? ShellPalette.cream : .clear, in: RoundedRectangle(cornerRadius: 8))
+                                .foregroundStyle(chosen ? ShellPalette.onFill : .white.opacity(0.78))
+                                .background(chosen ? ShellPalette.fill : .clear, in: RoundedRectangle(cornerRadius: 8))
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)

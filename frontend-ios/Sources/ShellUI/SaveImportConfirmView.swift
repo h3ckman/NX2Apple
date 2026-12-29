@@ -165,13 +165,13 @@ public struct SaveImportConfirmView: View {
             HStack(alignment: .top, spacing: 12) {
                 ZStack {
                     Circle()
-                        .fill(selected ? ShellPalette.cream : .clear)
+                        .fill(selected ? ShellPalette.fill : .clear)
                     Circle()
-                        .strokeBorder(selected ? ShellPalette.cream : .white.opacity(0.45), lineWidth: 1.5)
+                        .strokeBorder(selected ? ShellPalette.fill : .white.opacity(0.45), lineWidth: 1.5)
                     if selected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(.black)
+                            .foregroundStyle(ShellPalette.onFill)
                     }
                 }
                 .frame(width: 22, height: 22)
@@ -214,7 +214,7 @@ public struct SaveImportConfirmView: View {
             } label: {
                 HStack(spacing: 8) {
                     if committing {
-                        ProgressView().controlSize(.small).tint(.black)
+                        ProgressView().controlSize(.small).tint(ShellPalette.onFill)
                     }
                     Text(confirmTitle)
                 }

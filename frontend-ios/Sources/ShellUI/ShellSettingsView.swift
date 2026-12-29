@@ -697,9 +697,9 @@ struct SettingsRowLabelStyle: LabelStyle {
         HStack(spacing: 12) {
             configuration.icon
                 .font(.body.weight(.semibold))
-                .foregroundStyle(.black)
+                .foregroundStyle(ShellPalette.onFill)
                 .frame(width: iconSize, height: iconSize)
-                .background(ShellPalette.cream, in: RoundedRectangle(cornerRadius: iconSize * 0.23))
+                .background(ShellPalette.fill, in: RoundedRectangle(cornerRadius: iconSize * 0.23))
                 .accessibilityHidden(true)
             configuration.title
                 .foregroundStyle(.primary)

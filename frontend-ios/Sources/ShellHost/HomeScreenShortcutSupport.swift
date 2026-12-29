@@ -2,6 +2,7 @@ import CoreGraphics
 import CoreText
 import CoreVideo
 import Foundation
+import LauncherTheme
 import ImageIO
 import UniformTypeIdentifiers
 #if os(iOS)
@@ -229,10 +230,10 @@ public enum HomeScreenShortcutSupport {
 
         let initials = placeholderInitials(from: title)
         let font = CTFontCreateWithName("HelveticaNeue-Bold" as CFString, side * 0.28, nil)
-        let cream = CGColor(srgbRed: 1.0, green: 0.94, blue: 0.84, alpha: 0.94)
+        let ink = LiveTheme.shared.colors.accentText.cgColor(alpha: 0.94)
         let attrs: [NSAttributedString.Key: Any] = [
             NSAttributedString.Key(kCTFontAttributeName as String): font,
-            NSAttributedString.Key(kCTForegroundColorAttributeName as String): cream
+            NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink
         ]
         let line = CTLineCreateWithAttributedString(NSAttributedString(string: initials, attributes: attrs))
         var ascent: CGFloat = 0
@@ -349,7 +350,7 @@ public enum HomeScreenGuideCardRenderer {
         let margin: CGFloat = 44
         let headerY = h - 98
         let iconSide: CGFloat = 56
-        let cream = CGColor(srgbRed: 0.96, green: 0.91, blue: 0.80, alpha: 1)
+        let accent = LiveTheme.shared.colors.accentText.cgColor()
         let darkInk = CGColor(srgbRed: 0.08, green: 0.09, blue: 0.12, alpha: 1)
 
         if let space = CGColorSpace(name: CGColorSpace.sRGB),
@@ -376,7 +377,7 @@ public enum HomeScreenGuideCardRenderer {
         let badgeH: CGFloat = 42
         let badgeRect = CGRect(x: w - margin - badgeW, y: headerY + (iconSide - badgeH) * 0.5, width: badgeW, height: badgeH)
         ctx.addPath(CGPath(roundedRect: badgeRect, cornerWidth: badgeH * 0.5, cornerHeight: badgeH * 0.5, transform: nil))
-        ctx.setFillColor(cream)
+        ctx.setFillColor(accent)
         ctx.fillPath()
         drawCenteredLine(badgeLine, in: badgeRect, ctx: ctx)
 
@@ -400,7 +401,7 @@ public enum HomeScreenGuideCardRenderer {
             for idx in 0..<segments {
                 let segRect = CGRect(x: margin + CGFloat(idx) * (segW + gap), y: barY, width: segW, height: 6)
                 ctx.addPath(CGPath(roundedRect: segRect, cornerWidth: 3, cornerHeight: 3, transform: nil))
-                ctx.setFillColor(idx <= stepper.currentIndex ? cream : CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.16))
+                ctx.setFillColor(idx <= stepper.currentIndex ? accent : CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.16))
                 ctx.fillPath()
             }
         }

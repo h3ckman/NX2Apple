@@ -602,11 +602,11 @@ struct PadMappingCard: View {
         return Button { pick(row.id, option) } label: {
             PadGlyph(button: option, inverted: chosen)
                 .frame(maxWidth: .infinity, minHeight: 52)
-                .background(chosen ? ShellPalette.cream : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+                .background(chosen ? ShellPalette.fill : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
                 .overlay(alignment: .topTrailing) {
                     // The button's own place: what it sends when nothing is changed.
-                    if isDefault { Circle().fill(chosen ? .black.opacity(0.5) : .white.opacity(0.35)).frame(width: 5, height: 5).padding(7) }
+                    if isDefault { Circle().fill(chosen ? ShellPalette.onFill.opacity(0.5) : .white.opacity(0.35)).frame(width: 5, height: 5).padding(7) }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -629,8 +629,8 @@ struct PadMappingCard: View {
                 if chosen { Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).accessibilityHidden(true) }
             }
             .padding(.horizontal, 16).frame(minHeight: 52)
-            .foregroundStyle(chosen ? .black : .white.opacity(0.85))
-            .background(chosen ? ShellPalette.cream : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(chosen ? ShellPalette.onFill : .white.opacity(0.85))
+            .background(chosen ? ShellPalette.fill : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
             .contentShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -651,15 +651,15 @@ private struct ChangedDot: View {
 
 /// A controller button drawn as it looks on a Switch controller: the face buttons and + and − round, the shoulders and
 /// triggers as a rounded bar, the D-pad as its arrow, the stick presses as a stick. `lit` draws it in cream (a changed value),
-/// `inverted` in black for a cream background (the chosen chip), `dim` quieter (an unchanged value).
+/// `inverted` for the filled background (the chosen chip), `dim` quieter (an unchanged value).
 struct PadGlyph: View {
     let button: String
     var lit = false
     var inverted = false
     var dim = false
     var body: some View {
-        let ink: Color = inverted ? .black : lit ? ShellPalette.cream : .white.opacity(dim ? 0.45 : 0.9)
-        let line: Color = inverted ? .black.opacity(0.55) : lit ? ShellPalette.cream.opacity(0.9) : .white.opacity(dim ? 0.2 : 0.4)
+        let ink: Color = inverted ? ShellPalette.onFill : lit ? ShellPalette.cream : .white.opacity(dim ? 0.45 : 0.9)
+        let line: Color = inverted ? ShellPalette.onFill.opacity(0.55) : lit ? ShellPalette.cream.opacity(0.9) : .white.opacity(dim ? 0.2 : 0.4)
         Group {
             switch button {
             case "A", "B", "X", "Y":

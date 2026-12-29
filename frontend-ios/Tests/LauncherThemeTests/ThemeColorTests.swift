@@ -65,9 +65,11 @@ import Testing
     func anyCustomColorStaysReadable(background: ThemeBackground) {
         for color in Self.customColors {
             let c = ThemeColors(accent: .custom(color), background: background)
-            #expect(c.accent == color, "a button keeps the exact color")
+            let visible = Self.surfaces(c).allSatisfy { color.contrast(with: $0) >= 3 }
+            #expect((c.accent == color) == visible, "a button keeps the exact color, unless nobody could see it: \(color.hex) gives \(c.accent.hex)")
             #expect(c.onAccent.contrast(with: c.accent) >= 4.5, "\(color.hex)")
             for surface in Self.surfaces(c) {
+                #expect(c.accent.contrast(with: surface) >= 3, "a filled button shows: \(c.accent.hex) on \(surface.hex)")
                 // The screens draw some accent text at three-quarter strength, and it must still reach 4.5 there.
                 #expect(Self.blend(c.accentText, 0.75, over: surface).contrast(with: surface) >= 4.5, "text \(color.hex) \(c.accentText.hex) on \(surface.hex)")
                 #expect(c.highlight.contrast(with: surface) >= 4.5, "highlight \(color.hex) \(c.highlight.hex) on \(surface.hex)")

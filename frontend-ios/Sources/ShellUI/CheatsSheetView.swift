@@ -215,7 +215,7 @@ public struct CheatsSheetView: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(ShellStrings.text("Build ID"))
                         .shellType(ShellType.sectionCaps)
-                        .foregroundStyle(ShellPalette.cream.opacity(0.72))
+                        .foregroundStyle(ShellPalette.highlight.opacity(0.72))
                     Text(snapshot.buildID ?? ShellStrings.text("Unknown"))
                         .font(.system(size: 15, weight: .semibold, design: snapshot.buildID == nil ? .default : .monospaced))
                         .foregroundStyle(snapshot.buildID == nil ? Color.white.opacity(0.55) : Color.white)
@@ -493,7 +493,7 @@ public struct CheatsSheetView: View {
         VStack(alignment: .center, spacing: 12) {
             Image(systemName: "doc.text.magnifyingglass")
                 .font(.system(size: 30, weight: .light))
-                .foregroundStyle(ShellPalette.cream.opacity(0.72))
+                .foregroundStyle(ShellPalette.highlight.opacity(0.72))
                 .accessibilityHidden(true)
             Text(ShellStrings.text("No cheats imported yet"))
                 .shellType(ShellType.cardTitle)
@@ -530,7 +530,7 @@ public struct CheatsSheetView: View {
                 if startsSection {
                     Text(entry.section.uppercased())
                         .shellType(ShellType.sectionCaps)
-                        .foregroundStyle(ShellPalette.cream.opacity(0.72))
+                        .foregroundStyle(ShellPalette.highlight.opacity(0.72))
                         .padding(.top, index == 0 ? 0 : 14)
                         .padding(.bottom, 6)
                         .accessibilityIdentifier("cheats.section.\(entry.section)")

@@ -273,7 +273,7 @@ public struct CoverCropView: View {
                 HStack(spacing: 8) {
                     if exporting {
                         ProgressView()
-                            .tint(.black)
+                            .tint(ShellPalette.onFill)
                             .scaleEffect(0.85)
                     }
                     Text(ShellStrings.text("Done"))
@@ -281,10 +281,10 @@ public struct CoverCropView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                .foregroundStyle(.black)
+                .foregroundStyle(ShellPalette.onFill)
                 .padding(.horizontal, compactHeight ? 18 : 22)
                 .frame(minHeight: 44)
-                .background(ShellPalette.cream, in: Capsule())
+                .background(ShellPalette.fill, in: Capsule())
                 .opacity(exporting ? 0.7 : 1)
             }
             .buttonStyle(.plain)

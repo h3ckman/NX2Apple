@@ -200,10 +200,10 @@ public struct AddToHomeScreenView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text("\(number)")
                 .shellText(12, .bold)
-                .foregroundStyle(.black.opacity(0.88))
+                .foregroundStyle(ShellPalette.onFill.opacity(0.88))
                 .monospacedDigit()
                 .frame(width: 20, height: 20)
-                .background(ShellPalette.cream, in: Circle())
+                .background(ShellPalette.fill, in: Circle())
             Text(text)
                 .shellText(14)
                 .foregroundStyle(.white.opacity(0.88))

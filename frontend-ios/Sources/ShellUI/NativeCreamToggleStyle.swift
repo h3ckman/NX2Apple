@@ -9,7 +9,7 @@ struct NativeCreamToggleStyle: ToggleStyle {
         #if os(iOS)
         HStack(spacing: 16) {
             configuration.label.frame(maxWidth: .infinity, alignment: .leading)
-            NativeCreamSwitch(isOn: configuration.$isOn).fixedSize()
+            NativeCreamSwitch(isOn: configuration.$isOn, tint: ShellPalette.cream).fixedSize()
         }
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch)
@@ -24,12 +24,14 @@ struct NativeCreamToggleStyle: ToggleStyle {
 #if os(iOS)
 private struct NativeCreamSwitch: UIViewRepresentable {
     @Binding var isOn: Bool
+    /// An input, so a new theme updates the switch.
+    let tint: Color
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.shellIgnoresPress) private var ignoresPress
 
     func makeUIView(context: Context) -> UISwitch {
         let control = UISwitch()
-        control.onTintColor = UIColor(ShellPalette.cream)
+        control.onTintColor = UIColor(tint)
         control.isOn = isOn
         control.thumbTintColor = isOn ? .black : nil
         control.isEnabled = isEnabled
@@ -40,6 +42,7 @@ private struct NativeCreamSwitch: UIViewRepresentable {
     func updateUIView(_ control: UISwitch, context: Context) {
         context.coordinator.isOn = $isOn
         context.coordinator.ignoresPress = ignoresPress
+        if control.onTintColor != UIColor(tint) { control.onTintColor = UIColor(tint) }
         if control.isOn != isOn {
             control.setOn(isOn, animated: control.window != nil && !UIAccessibility.isReduceMotionEnabled)
         }

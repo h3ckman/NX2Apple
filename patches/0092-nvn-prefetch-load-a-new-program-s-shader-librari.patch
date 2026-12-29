@@ -21,10 +21,10 @@ Issue: none
  2 files changed, 27 insertions(+), 1 deletion(-)
 
 diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
-index e271053..fab6fd7 100644
+index ae51d85..257dc06 100644
 --- a/dm/gfx/nvn/nvn_mtl.m
 +++ b/dm/gfx/nvn/nvn_mtl.m
-@@ -37335,7 +37335,7 @@ void mtl_prog_prefetch(const prog_t *cp) {
+@@ -38678,7 +38678,7 @@ void mtl_prog_prefetch(const prog_t *cp) {
          uint32_t gen = atomic_load(&g_depth_dev_gen);
          NSString *pc = [k stringByAppendingString:@"_b"], *ck = shcache_key(pc, st, zero);
          if (!progpf_first(ck)) continue;

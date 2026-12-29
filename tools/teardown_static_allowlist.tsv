@@ -134,6 +134,7 @@ dm/gfx/nvn/nvn_mtl.m	g_arch_kinds_tag	readonly	Objective-C associated object add
 dm/gfx/nvn/nvn_mtl.m	g_arch_period_max	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_arch_pkg_max_retries	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_arch_sweep_lock	lock	process-wide synchronization primitive kept initialized across game switches
+dm/gfx/nvn/nvn_mtl.m	g_arch_trim	process_lifetime	whether pipeline archives are trimmed: asked once a run, before it writes a marker of its own (macOS only)
 dm/gfx/nvn/nvn_mtl.m	g_arch_use_tag	readonly	Objective-C associated object address key never written
 dm/gfx/nvn/nvn_mtl.m	g_arena_epoch	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/gfx/nvn/nvn_mtl.m	g_arena_freed	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
@@ -1030,6 +1031,7 @@ dm/gfx/nvn/nvn_dirty.c	g_preps	process_lifetime	diagnostic counter, monotonic se
 dm/gfx/nvn/nvn_dirty.c	g_shift	readonly	host page-size shift initialized once in dirty_init
 dm/gfx/nvn/nvn_dirty.c	g_tb	readonly	Mach timebase info initialized once in dirty_init
 dm/gfx/nvn/nvn_dirty.c	g_touches	process_lifetime	monotonic touch counter folded into span generation
+dm/gfx/nvn/nvn_owner.m	g_direct_view_key	readonly	its address is an associated-object key; never written
 dm/gfx/nvn/nvn_owner.m	t_own_notes	process_lifetime	thread-local monotonic self-note counter
 dm/gfx/vk/hle_vk.m	g_device	process_lifetime	process-singleton Vulkan device placeholder struct
 dm/gfx/vk/hle_vk.m	g_done	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
@@ -1047,6 +1049,7 @@ dm/gfx/vk/hle_vk.m	g_n_submit	process_lifetime	diagnostic counter, monotonic seq
 dm/gfx/vk/hle_vk.m	g_pdev	process_lifetime	process-singleton Vulkan physical device placeholder struct
 dm/gfx/vk/hle_vk.m	g_qmu	lock	process-wide synchronization primitive kept initialized across game switches
 dm/gfx/vk/hle_vk.m	g_queue	process_lifetime	process-singleton Vulkan queue placeholder struct
+dm/gfx/vk/hle_vk.m	g_vk_link_silent	readonly	function pointer set at load; only a test replaces it
 dm/host/hle_audio.c	g_os_seen	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/host/hle_audio.c	g_os_seen_n	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state
 dm/host/hle_audio.c	g_render_calls	process_lifetime	diagnostic counter, monotonic sequence, or process-scoped state

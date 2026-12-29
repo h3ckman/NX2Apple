@@ -316,10 +316,10 @@ index 513914b..84c716e 100644
                      )
                  }
 diff --git a/dm/ios/Sources/front_ios.m b/dm/ios/Sources/front_ios.m
-index 60718c0..25aa186 100644
+index 1da69f6..05672f6 100644
 --- a/dm/ios/Sources/front_ios.m
 +++ b/dm/ios/Sources/front_ios.m
-@@ -41,6 +41,7 @@ const char *front_ios_device_check(void);   // main.m: why this device cannot ru
+@@ -42,6 +42,7 @@ const char *front_ios_device_check(void);   // main.m: why this device cannot ru
  bool front_ios_hud_enabled_from_saved_choice(void);   // main.m: the saved choice enabled Metal's HUD at launch
  bool dm_show_launcher(void *view_controller, void (*done)(void));   // Launcher.swift: false = no launcher (no dm/launcher.json, or DM_LAUNCHER=0)
  void dm_prewarm_upload_schedule(void);
@@ -327,7 +327,7 @@ index 60718c0..25aa186 100644
  
  static CAMetalLayer *g_layer;
  static void front_ios_notify_setup(void);
-@@ -115,6 +116,7 @@ static void tv_attach(void);
+@@ -116,6 +117,7 @@ static void tv_attach(void);
  #if __has_include(<UIKit/UIHingeInteraction.h>)
  - (void)hingeChanged:(UIHinge *)hinge API_AVAILABLE(ios(27.1));
  #endif
@@ -335,7 +335,7 @@ index 60718c0..25aa186 100644
  - (void)startGame;
  - (void)showFPS:(BOOL)on;
  @end
-@@ -207,6 +209,15 @@ static void launcher_done(void) { [g_root startGame]; }
+@@ -208,6 +210,15 @@ static void launcher_done(void) { [g_root startGame]; }
  }
  - (void)finishStartGame {
      if (self.game) return;
@@ -351,7 +351,7 @@ index 60718c0..25aa186 100644
      const char *net = getenv("DM_NETWORK");
      if (net && !strcmp(net, "lan")) {
          dm_lan_apply_saved_peers();
-@@ -297,7 +308,8 @@ static void launcher_done(void) { [g_root startGame]; }
+@@ -298,7 +309,8 @@ static void launcher_done(void) { [g_root startGame]; }
      }
      if (self.launched || !front_ios_boot_ok()) return;
      self.launched = YES; g_root = self;

@@ -232,7 +232,7 @@ index 0000000..bb199d5
 +if __name__ == '__main__':
 +    unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index d50eda3..5d1cf6c 100755
+index 88eb72c..5688ab7 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -105,6 +105,7 @@ PROFILE_OUT = ''                        # where a provisional profile goes (empt
@@ -243,7 +243,7 @@ index d50eda3..5d1cf6c 100755
  ALLOW_DAMAGED = False                   # a damaged NSP (files failing the NCA's hash check: an incomplete copy or a broken download), or files whose bytes do not start as their names promise (a .zs that is no zstd stream: a NUP or a dump has no hashes), stop the build; True writes those files as read and goes on
  ALLOW_SHADER_REGRESSIONS = False        # shaders that translated in this game's previous build and fail with the current translation chain stop the build (logs/shader_regressions.log lists them);
                                          #   True packs the app without them
-@@ -1903,6 +1904,89 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
+@@ -1953,6 +1954,89 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
      return (sum(int(n) for n, _ in rows), int(sum(float(mb) for _, mb in rows) * 2**20)) if rows else None
  
  
@@ -333,7 +333,7 @@ index d50eda3..5d1cf6c 100755
  def extract(nx, keys, ex, name, base, upd, logs, app, repo, marker=None, nsz=None):
      """One version of the packages (base, and upd when it has an update) → <ex>/<name>/: ExeFS/ and RomFS.img. The build IDs are checked by the caller (build_mismatch); app: the application
      read from the packages (--app). Reused while its key (<name>/extract.key, extraction_key: nx_extract, the source packages, the options) is that of the extraction that made it; a folder with no
-@@ -1924,12 +2008,14 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, marker=None, nsz=Non
+@@ -1974,12 +2058,14 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, marker=None, nsz=Non
      def poll():
          n, b_sz = tree_size(tmp); return {'done': b_sz, 'note': f'{n:,} files'}
      PROG.stage(f'extract {name}', poll=poll, unit='B', total=last[1] if last else b.stat().st_size + (u.stat().st_size if u and u != b else 0), est=not last)
@@ -350,7 +350,7 @@ index d50eda3..5d1cf6c 100755
      return dst
  
  
-@@ -4884,6 +4970,8 @@ def parse_args(argv):
+@@ -5011,6 +5097,8 @@ def parse_args(argv):
      ap.add_argument('--xcode-workspace', help='workspace collecting prepared games (default: NxNative.xcworkspace beside the NSP folder; use with --prepare-xcode)')
      ap.add_argument('-l', '--language', help='game language, a code or a name: ja, fr, de, es, it, nl, pt, ru, ko, zh-Hans, zh-Hant, en-GB, fr-CA, es-419, pt-BR, pl, th, Japanese, ... (default: the LANGUAGE setting, else English); '
                      'it must be one the game supports, which the console lists')
@@ -359,7 +359,7 @@ index d50eda3..5d1cf6c 100755
      ap.add_argument('--keep-extracted', action=argparse.BooleanOptionalAction, help='keep the extracted game files after the IPA is built, for the next build (default: the KEEP_EXTRACTED setting, on)')
      ap.add_argument('--work-dir', help='the game\'s build folder, used as it is (default: the WORK_DIR setting, else <title ID>_build in the NSP folder); the extracted files, shader cache and temporary files live there, and the IPA or Mac app defaults to the folder holding it')
      ap.add_argument('--build-root', metavar='DIR', help='one folder for every game\'s build folders, in place of the NSP folder: DIR/<title ID>_build '
-@@ -5111,6 +5199,7 @@ def _main(args, cleanup):
+@@ -5242,6 +5330,7 @@ def _main(args, cleanup):
      global PROGRAM_INDEX; PROGRAM_INDEX = args.program if args.program is not None else PROGRAM_INDEX
      if PROGRAM_INDEX < 0: raise BuildError(f'--program / PROGRAM_INDEX must be a non-negative integer: {PROGRAM_INDEX}')
      explicit_program = PROGRAM_INDEX if args.program is not None or PROGRAM_INDEX else None

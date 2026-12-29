@@ -12,7 +12,7 @@ Issue: https://github.com/LNPANDY/NX2Apple/issues/1808
  1 file changed, 3 insertions(+), 1 deletion(-)
 
 diff --git a/dm/host/Makefile b/dm/host/Makefile
-index da58276..69b3503 100644
+index 4294358..1a7adb3 100644
 --- a/dm/host/Makefile
 +++ b/dm/host/Makefile
 @@ -107,6 +107,8 @@ FORCE:

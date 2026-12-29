@@ -29,7 +29,7 @@ Issue: none
  create mode 100644 dm/mac/mac_menu_l10n.json
 
 diff --git a/dm/host/controllers_mac.m b/dm/host/controllers_mac.m
-index 6ec6f1f..e4d36e7 100644
+index eb2f7f3..a4076b8 100644
 --- a/dm/host/controllers_mac.m
 +++ b/dm/host/controllers_mac.m
 @@ -20,6 +20,7 @@
@@ -40,7 +40,7 @@ index 6ec6f1f..e4d36e7 100644
  #include <math.h>
  
  enum { PAD_OFF, PAD_DPAD, PAD_LEFT_STICK, PAD_RIGHT_STICK, PAD_TOUCH };
-@@ -1159,6 +1160,7 @@ static DMControllerPanel *g_panel;
+@@ -1168,6 +1169,7 @@ static DMControllerPanel *g_panel;
              preset.frame=NSMakeRect(20+i*245,18,235,32); preset.tag=i; [v addSubview:preset]; [self.presets addObject:preset];
          }
          [self.panel center];
@@ -48,7 +48,7 @@ index 6ec6f1f..e4d36e7 100644
      }
      [self refresh]; [self.panel makeKeyAndOrderFront:nil];
  }
-@@ -1183,11 +1185,12 @@ static DMControllerPanel *g_panel;
+@@ -1192,11 +1194,12 @@ static DMControllerPanel *g_panel;
          int n=self.selected ? self.selected->map[i] : -1;
          [self.buttons[i] selectItemAtIndex:n==63 ? 17 : n+1]; self.buttons[i].enabled=self.selected && (i>=IM_BUTTONS || !g_map_fixed);
      }
@@ -62,7 +62,7 @@ index 6ec6f1f..e4d36e7 100644
      }
      for (DMController *d in g_devices) {
          controller_publish(d);
-@@ -1227,7 +1230,7 @@ NSMenu *front_controllers_menu(void) {
+@@ -1236,7 +1239,7 @@ NSMenu *front_controllers_menu(void) {
      if (!g_panel) g_panel=[DMControllerPanel new];
      NSMenu *menu=[[NSMenu alloc] initWithTitle:@"Controllers"];
      NSMenuItem *item=[menu addItemWithTitle:@"Button Mapping…" action:@selector(show:) keyEquivalent:@""];
@@ -72,10 +72,10 @@ index 6ec6f1f..e4d36e7 100644
  int front_controllers_kbd_slot_of(const void *owner) {
      return g_merge ? 0 : pad_slot_of(&g_slots, owner);
 diff --git a/dm/host/front_mac.m b/dm/host/front_mac.m
-index 038dfba..c804603 100644
+index 3cb2a50..920aa5b 100644
 --- a/dm/host/front_mac.m
 +++ b/dm/host/front_mac.m
-@@ -18,12 +18,17 @@
+@@ -18,6 +18,7 @@
  #import <Metal/Metal.h>
  #import <IOKit/graphics/IOGraphicsTypes.h>
  #import <GameController/GameController.h>
@@ -83,8 +83,9 @@ index 038dfba..c804603 100644
  #include "dm.h"
  #include "front_role.h"
  #include "front_mac_present.h"
- #include "front_mac_input.h"
+@@ -25,6 +26,10 @@
  #import "front_hdr_apple.h"
+ #import "front_text_apple.h"
  #import "front_mac_prefs.h"
 +#import "mac_menu_l10n.h"
 +#import "front_mac_settings.h"
@@ -93,7 +94,7 @@ index 038dfba..c804603 100644
  #include "dm_input.h"
  #include "front.h"
  #include "hle.h"
-@@ -236,19 +241,8 @@ static void mute_save_choice(int muted) {
+@@ -237,19 +242,8 @@ static void mute_save_choice(int muted) {
          LOG("front end: sound %s kept as the saved choice; the next start still takes DM_AUDIO_MUTE from env.txt or its launch environment", state);
      else LOG("front end: sound %s kept as the saved choice for the next start", state);
  }
@@ -123,7 +124,7 @@ index 038dfba..c804603 100644
      LOG("front end: hold the Home button to quit %s", !g_hq.no_hold ? "is on" : "is off (DM_HOME_QUIT=0)");
      LOG("front end: a short press of Home opens the Home menu %s%s", g_hq.menu ? "(on)" : "is off (DM_HOME_MENU=0)",
          g_hq.menu ? (g_hq.launcher ? ", with Back to console mode (DM_HOME_MENU_LAUNCHER=1)" : ", without Back to console mode") : "");
-@@ -1164,7 +1159,7 @@ static void *guest_tramp(void *p) {
+@@ -1177,7 +1172,7 @@ static void *guest_tramp(void *p) {
  }
  
  // Metal reads MTL_HUD_ENABLED when the process makes its first device, which can be before the window: set from DM_METAL_HUD before main (set in front_run, the HUD did not show)
@@ -132,7 +133,7 @@ index 038dfba..c804603 100644
  
  // ---------- Cheats: the menu and the panel (hle_cheats.c holds every state; these only show it and call it) ----------
  
-@@ -1372,6 +1367,7 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
+@@ -1385,6 +1380,7 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
      NSMenuItem *op = [menu addItemWithTitle:@"Open cheats folder" action:dir && *dir ? @selector(openCheatsFolder:) : nil keyEquivalent:@""];
      op.target = self;
      op.enabled = dir && *dir != 0;
@@ -140,7 +141,7 @@ index 038dfba..c804603 100644
  }
  // A cheat row: toggle it (a "set" cheat runs one pass)
  - (void)toggleCheat:(NSMenuItem *)it {
-@@ -1408,21 +1404,64 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
+@@ -1421,21 +1417,64 @@ static DmCheatsPanel *g_cheats_panel;   // created on the first Show Cheats Wind
      char name[128]; int have = dm_amiibo_name(name, sizeof name);
      NSMenuItem *rm = [menu addItemWithTitle:have ? [NSString stringWithFormat:@"Remove %@", @(name)] : @"No amiibo on the reader" action:have ? @selector(removeAmiibo:) : nil keyEquivalent:@""];
      rm.target = self; rm.enabled = have != 0;
@@ -219,7 +220,7 @@ index 038dfba..c804603 100644
  }
  - (void)removeAmiibo:(NSMenuItem *)it { (void)it; dm_amiibo_remove(); }
  @end
-@@ -1693,6 +1732,7 @@ static NSTextField *panel_note(NSString *text) {
+@@ -1706,6 +1745,7 @@ static NSTextField *panel_note(NSString *text) {
          NSRect g = g_win.frame, f = _panel.frame;
          [_panel setFrameOrigin:NSMakePoint(NSMaxX(g) + 8, NSMaxY(g) - f.size.height)];
      }
@@ -227,7 +228,7 @@ index 038dfba..c804603 100644
  }
  
  // The panel became key: keep it only while one of its fields is being edited (a click elsewhere, Full Keyboard Access
-@@ -1856,6 +1896,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -1869,6 +1909,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
      _finding = YES;
      NSString *title = b.title;
      b.title = @"Looking…"; b.enabled = NO;
@@ -235,7 +236,7 @@ index 038dfba..c804603 100644
      NSString *build = engine_str(dm_cheats_build());   // the engine's state is read here, on the main thread, not by the scan
      dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
          NSArray<NSURL *> *found = found_cheat_files(build);
-@@ -1875,6 +1916,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -1888,6 +1929,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
          NSMenuItem *it = [m addItemWithTitle:[NSString stringWithFormat:@"%@ — %@", u.lastPathComponent, parent] action:@selector(importFound:) keyEquivalent:@""];
          it.target = self; it.representedObject = u;
      }
@@ -243,7 +244,7 @@ index 038dfba..c804603 100644
      [m popUpMenuPositioningItem:nil atLocation:NSMakePoint(0, b.bounds.size.height) inView:b];
  }
  // A file picked in Find Cheats…: import it
-@@ -1886,6 +1928,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -1899,6 +1941,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
      NSAlert *a = [NSAlert new];
      a.messageText = text; a.informativeText = info ?: @"";
      [a addButtonWithTitle:yes]; [a addButtonWithTitle:@"Cancel"];
@@ -251,7 +252,7 @@ index 038dfba..c804603 100644
      BOOL r = modal_alert_run(a, _panel ?: g_win) == NSAlertFirstButtonReturn;   // above the panel, which is above the game window
      [self giveKeyBack];
      return r;
-@@ -2060,6 +2103,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -2073,6 +2116,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
              NSButton *copy = panel_button(@"Copy Command", self, @selector(copyCompile:)); copy.tag = i; copy.controlSize = NSControlSizeSmall;
              [_stack addArrangedSubview:panel_hrow(@[panel_note([NSString stringWithFormat:@"%@: anchored cheats, not compiled for this build yet", engine_str(dm_cheats_source(i))]), copy])];
          }
@@ -259,7 +260,7 @@ index 038dfba..c804603 100644
      _rows_sig = [self rowsSig];
      if (keepY <= 0) return;   // at the top already: the new rows start at the top too
      __weak DmCheatsPanel *wself = self;   // one main-queue tick later: the panel may be hidden by then
-@@ -2082,6 +2126,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -2095,6 +2139,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
      [NSPasteboard.generalPasteboard setString:cmd forType:NSPasteboardTypeString];
      _detailsFor = -2;   // the timer leaves this text alone
      _details.stringValue = [@"Copied (run it in the nxnative folder): " stringByAppendingString:cmd];
@@ -267,7 +268,7 @@ index 038dfba..c804603 100644
  }
  
  // Update the rows in place (a click, a timer tick, a menu toggle): each control's state, enabled flag and title; a value
-@@ -2093,12 +2138,12 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -2106,12 +2151,12 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
          b.enabled = dm_cheat_kind_at(i) == 0 && (!once || (dm_cheats_master() && !dm_cheat_on_at(i)));   // Apply: not while one waits
          if (once) {
              NSTextField *l = self->_labels[k];
@@ -284,7 +285,7 @@ index 038dfba..c804603 100644
          }
      }];
      [_values enumerateKeysAndObjectsUsingBlock:^(NSNumber *k, NSTextField *v, BOOL *stop) {
-@@ -2154,6 +2199,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
+@@ -2167,6 +2212,7 @@ static NSArray<NSURL *> *found_cheat_files(NSString *build) {
      _header.toolTip = engine_str(dm_cheats_report());
      _copyBuild.hidden = !(bid && *bid);
      if (bid && *bid) _copyBuild.toolTip = [NSString stringWithFormat:@"Copy %@", engine_str(bid)];
@@ -292,7 +293,7 @@ index 038dfba..c804603 100644
      _master.state = dm_cheats_master() ? NSControlStateValueOn : NSControlStateValueOff;
      _safeRow.hidden = !dm_cheats_safe();
  }
-@@ -2350,7 +2396,7 @@ void front_run(void (*guest)(void)) {
+@@ -2363,7 +2409,7 @@ void front_run(void (*guest)(void)) {
          layer_opaque_sync(win.screen ?: NSScreen.mainScreen, want_fs);
          // Apple's HUD over the game (frame rate, frame and GPU time, memory): front_hud_env turns it on before the first device. The layer's developerHUDProperties
          // stay unset: mode=default forces this layer's HUD on, so the Metal HUD menu's Hide HUD left it on screen
@@ -301,7 +302,7 @@ index 038dfba..c804603 100644
          v.layer = g_layer; [(DmGameView *)v fitDrawable];
          [win center];
          // DM_SCREEN: the screen the window opens on (and goes fullscreen on), by CGDirectDisplayID (NSScreenNumber), #<n> for its 0-based index in
-@@ -2388,6 +2434,7 @@ void front_run(void (*guest)(void)) {
+@@ -2401,6 +2447,7 @@ void front_run(void (*guest)(void)) {
          layer_opaque_sync(win.screen ?: NSScreen.mainScreen, want_fs);
          g_win = win;
          atomic_store(&g_has_window, 1);
@@ -309,7 +310,7 @@ index 038dfba..c804603 100644
          // Activated once the run loop below runs, not here: an app that takes the front while its main thread is still busy with the setup below can show
          // the pointer for a frame although it hid it (DM_CURSOR_HIDDEN, issue #380)
          dispatch_async(dispatch_get_main_queue(), ^{ [NSApp activateIgnoringOtherApps:YES]; });
-@@ -2471,6 +2518,7 @@ void front_run(void (*guest)(void)) {
+@@ -2484,6 +2531,7 @@ void front_run(void (*guest)(void)) {
          ts.keyEquivalentModifierMask = NSEventModifierFlagCommand | NSEventModifierFlagShift; ts.target = g_shot_target;
          [wm addItemWithTitle:@"Show Screenshots" action:@selector(showScreenshots:) keyEquivalent:@""].target = g_shot_target;
          [[bar addItemWithTitle:@"Controllers" action:nil keyEquivalent:@""] setSubmenu:front_controllers_menu()];
@@ -317,7 +318,7 @@ index 038dfba..c804603 100644
          NSApp.mainMenu = bar;
          if (want_fs) {
              g_fs_asked = CACurrentMediaTime(); g_fs_starting = 1;   // front_screen_settling: the display link waits for fullscreen
-@@ -2794,3 +2842,5 @@ void front_before_exec(void) {
+@@ -2807,3 +2855,5 @@ void front_before_exec(void) {
          });
      }
  }
@@ -1673,7 +1674,7 @@ index 0000000..4e80b4c
 +}
 +#endif
 diff --git a/dm/host/tests/Makefile b/dm/host/tests/Makefile
-index a616679..7053db5 100644
+index 5f93ab0..e0d57cd 100644
 --- a/dm/host/tests/Makefile
 +++ b/dm/host/tests/Makefile
 @@ -108,7 +108,7 @@ run-media: $(B)/t_vorbis $(B)/t_vorbis_divides $(B)/t_movie_vpx $(B)/t_codec_opu
@@ -1706,7 +1707,7 @@ index a616679..7053db5 100644
  $(B)/t_haptics: t_haptics.c ../hle_haptics.c ../hle_haptics.h ../dm_input.h | $(B)
  	$(CLANG) -O1 -g -Wall -Werror -I.. -o $@ t_haptics.c ../hle_haptics.c
  $(B)/t_haptics_apple: t_haptics_apple.m ../haptics_apple.m ../haptics_apple.h ../hle_haptics.c ../hle_haptics.h ../pad_jc1.h ../pad_pro.h | $(B)
-@@ -787,5 +790,5 @@ $(B)/t_pad_motion: t_pad_motion.c ../pad_motion.h ../dm_input.h | $(B)
+@@ -788,5 +791,5 @@ $(B)/t_pad_motion: t_pad_motion.c ../pad_motion.h ../dm_input.h | $(B)
  	$(CLANG) -O1 -Wall -Werror -o $@ t_pad_motion.c
  $(B)/t_pad_map: t_pad_map.c ../pad_map.h ../steam_input.h ../dm_input.h | $(B)
  	$(CLANG) -O1 -Wall -Werror -o $@ t_pad_map.c

@@ -32,8 +32,8 @@ Reason: the launcher's opt-in experimental builder (nxbuild) runs the extraction
 Issue: LNPANDY/NX2Apple#749
 ---
  .../tests/test_nsp_experimental_builder.py    | 211 +++++++++++++++++
- scripts/build_ipa_from_nsp.py                 | 215 ++++++++++++++++--
- 2 files changed, 412 insertions(+), 14 deletions(-)
+ scripts/build_ipa_from_nsp.py                 | 219 ++++++++++++++++--
+ 2 files changed, 414 insertions(+), 16 deletions(-)
  create mode 100644 dm/tools/tests/test_nsp_experimental_builder.py
 
 diff --git a/dm/tools/tests/test_nsp_experimental_builder.py b/dm/tools/tests/test_nsp_experimental_builder.py
@@ -254,7 +254,7 @@ index 0000000..444e186
 +if __name__ == '__main__':
 +    unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index c0439a3..d50eda3 100755
+index 8b0100c..88eb72c 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -34,6 +34,7 @@
@@ -443,7 +443,7 @@ index c0439a3..d50eda3 100755
  def is_package(path):   # what nx_extract's OpenNsp opens: an XCI / XCZ by the card header's magic at 0x100, else a PFS0 (NSP, NSZ)
      with open(path, 'rb') as f: h = f.read(0x104)
      return h[:4] == b'PFS0' or h[0x100:] == b'HEAD'
-@@ -1732,7 +1903,7 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
+@@ -1782,7 +1953,7 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
      return (sum(int(n) for n, _ in rows), int(sum(float(mb) for _, mb in rows) * 2**20)) if rows else None
  
  
@@ -452,7 +452,7 @@ index c0439a3..d50eda3 100755
      """One version of the packages (base, and upd when it has an update) → <ex>/<name>/: ExeFS/ and RomFS.img. The build IDs are checked by the caller (build_mismatch); app: the application
      read from the packages (--app). Reused while its key (<name>/extract.key, extraction_key: nx_extract, the source packages, the options) is that of the extraction that made it; a folder with no
      key, from a build before the key, a NUP or a dump folder, is extracted again once. The image must be a valid one (its index checked), not hold the profile's RomFS marker: the
-@@ -1753,7 +1924,8 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, nsz=None):
+@@ -1803,7 +1974,8 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, nsz=None):
      def poll():
          n, b_sz = tree_size(tmp); return {'done': b_sz, 'note': f'{n:,} files'}
      PROG.stage(f'extract {name}', poll=poll, unit='B', total=last[1] if last else b.stat().st_size + (u.stat().st_size if u and u != b else 0), est=not last)
@@ -462,7 +462,7 @@ index c0439a3..d50eda3 100755
      swap_in(tmp, dst)   # the old folder goes whole, its key and offline pages with it
      n, b_sz = extracted(log) or (0, 0)
      kf.write_text(f'{key}\n{n:,} files, {amount(b_sz, "B")}\n')
-@@ -1862,13 +2034,15 @@ def scan_nup(path, want=None, program=None, packed_with=None):
+@@ -1915,13 +2087,15 @@ def scan_nup(paths, want=None, program=None, packed_with=None):
      return app, {'base': base, 'updates': sorted(vers.items()), 'dlc': [(tid, None, k) for tid, k in sorted(dlc.items())], 'nup': n}
  
  
@@ -479,7 +479,7 @@ index c0439a3..d50eda3 100755
          how = pack_nup.pack_version(n, k, base, app, dst, say=lambda s: None, step=lambda s: PROG.set(step=s), note=say)
      except pack_nup.Error as e: raise BuildError(str(e)) from e
      PROG.end(amount((dst / 'RomFS.img').stat().st_size, 'B') + {'kept': ', reused (inputs unchanged)', 'verified': ', reused (image checked)'}.get(how, ''))
-@@ -2309,6 +2483,11 @@ def extract_aoc(nx, keys, repo, work, app, fam, logs, nsz=None):
+@@ -2362,6 +2536,11 @@ def extract_aoc(nx, keys, repo, work, app, fam, logs, nsz=None):
      if fam.get('nup'):
          rmtree(work / 'aoc.key')
          PROG.stage('unpack DLC', step='unpacking')
@@ -491,7 +491,7 @@ index c0439a3..d50eda3 100755
          try: pack_nup.pack_dlc(fam['nup'], app, {tid: k for tid, _, k in fam['dlc']}, work / 'aoc', say=lambda s: None)
          except pack_nup.Error as e: raise BuildError(str(e)) from e
          PROG.end(f'{len(fam["dlc"])} DLC')
-@@ -3648,15 +3827,23 @@ def split_shaders(py, repo, roms, mains, pkg, env, logs, g, provisional=False, o
+@@ -3750,17 +3929,25 @@ def split_shaders(py, repo, roms, mains, pkg, env, logs, g, provisional=False, o
      tmp = pkg.with_name(pkg.name + '.partial'); rmtree(tmp); (tmp / 'tables').mkdir(parents=True)
      def counted(ln):   # shader_split.py's 'progress: <done>/<total>'
          if m := re.fullmatch(r'progress: (\d+)/(\d+)', ln): PROG.set(done=int(m[1]), total=int(m[2]), unit='files')
@@ -500,16 +500,18 @@ index c0439a3..d50eda3 100755
 -        manifest = tmp / 'glslc_play.json'
 -        manifest.write_text(json.dumps([str(p) for p in play_files]))
 -        extra.append(str(manifest))
--    flags = ['--json-paths'] + (['--sibling-roms', json.dumps(list(map(str, sib_roms)))] if sib_roms else [])
+-    flags = (['--json-paths']
+-             + (['--sibling-roms', json.dumps(list(map(str, sib_roms)))] if sib_roms else [])
+-             + (['--mods', json.dumps(list(map(str, mods)))] if mod_digest else []))
 -    run([py, repo / 'dm/gfx/tools/shader_split.py', *flags, json.dumps(list(map(str, roms))), json.dumps(list(map(str, mains))), tmp / 'pkg'] + [tmp / 'tables' / n for n in names + ('pso_pairs.tsv',)] + extra,
 -        logs / 'shader_split.log', env=dict(env, DM_SPLIT_REGISTERED_MAP=registered_map), on_line=counted)
 -    text = (logs / 'shader_split.log').read_text(errors='replace')
-+    # the experimental builder takes a registered profile's split of the game files alone, DLC, sibling roms, run-time captures, NROs and a game decoder stay with shader_split.py
++    # the experimental builder takes a registered profile's split of the game files alone, DLC, sibling roms, mod folders, run-time captures, NROs and a game decoder stay with shader_split.py
 +    captured = env.get('DM_NRO_DIR') or any(env.get(s) or next((Path(r).parent / f).glob(p), None) for r in roms for s, f, p in
 +                                             (('DM_GLSLC_CAPTURE', 'glslc_capture', '*.glslc'), ('DM_UE_SHADERS', 'ue_shaders', '*.ushaderbytecode')))
-+    plain = not (provisional or oodle or dlc_roms or sib_roms or captured or play_files)
++    plain = not (provisional or oodle or dlc_roms or sib_roms or captured or play_files or mod_digest)
 +    if not plain and os.environ.get('DM_EXPERIMENTAL_BUILDER') == '1':
-+        nxb_note('shader split: a provisional or derived profile, DLC, sibling RomFS, run-time captures or a game decoder is not supported yet, the standard builder runs it')
++        nxb_note('shader split: a provisional or derived profile, DLC, sibling RomFS, mod folders, run-time captures or a game decoder is not supported yet, the standard builder runs it')
 +    text = nxb_split(roms, mains, tmp, names, logs, g) if plain else None
 +    if text is None:
 +        extra = [json.dumps(list(map(str, dlc_roms)))] if dlc_roms or play_files else []
@@ -517,14 +519,16 @@ index c0439a3..d50eda3 100755
 +            manifest = tmp / 'glslc_play.json'
 +            manifest.write_text(json.dumps([str(p) for p in play_files]))
 +            extra.append(str(manifest))
-+        flags = ['--json-paths'] + (['--sibling-roms', json.dumps(list(map(str, sib_roms)))] if sib_roms else [])
++        flags = (['--json-paths']
++                 + (['--sibling-roms', json.dumps(list(map(str, sib_roms)))] if sib_roms else [])
++                 + (['--mods', json.dumps(list(map(str, mods)))] if mod_digest else []))
 +        run([py, repo / 'dm/gfx/tools/shader_split.py', *flags, json.dumps(list(map(str, roms))), json.dumps(list(map(str, mains))), tmp / 'pkg'] + [tmp / 'tables' / n for n in names + ('pso_pairs.tsv',)] + extra,
 +            logs / 'shader_split.log', env=dict(env, DM_SPLIT_REGISTERED_MAP=registered_map), on_line=counted)
 +        text = (logs / 'shader_split.log').read_text(errors='replace')
      m = re.search(r'shaders: (\d+) \(', text)
      bad = re.search(r'^\[RED\] (\d+) file\(s\) could not be read.*$', text, re.M)   # the split leaves out a file no reader reads (its own red line per file in the log) and goes on
      if bad and not provisional and not ALLOW_DAMAGED:   # --allow-damaged still has to pass every registered shader-table comparison below
-@@ -5164,9 +5351,9 @@ def _main(args, cleanup):
+@@ -5300,9 +5487,9 @@ def _main(args, cleanup):
      dump_extra = {**({'under': dump_under} if dump_under is not None else {}), **({'siblings': dump_sibs} if dump_sibs else {})}
      for ver in versions:   # each merged version streams directly into its own image
          b, u = picks[ver]

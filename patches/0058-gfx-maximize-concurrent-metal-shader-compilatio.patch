@@ -18,10 +18,10 @@ Issue: none
  create mode 100644 dm/gfx/tests/t_mtl_concurrent_compile.m
 
 diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
-index 83ba6e8..e271053 100644
+index 35c8c43..ae51d85 100644
 --- a/dm/gfx/nvn/nvn_mtl.m
 +++ b/dm/gfx/nvn/nvn_mtl.m
-@@ -1549,6 +1549,14 @@ static void mtl_init_once(void) {
+@@ -1607,6 +1607,14 @@ static void mtl_init_once(void) {
      g_dev = MTLCreateSystemDefaultDevice();
      if (!g_dev) MDIE("no Metal device");
      if (!g_dev.hasUnifiedMemory) MDIE("needs a unified-memory device (zero-copy memory pools)");
@@ -37,10 +37,10 @@ index 83ba6e8..e271053 100644
      g_q = [g_dev newCommandQueue];
      g_present_readbacks = dispatch_group_create();
 diff --git a/dm/gfx/tests/Makefile b/dm/gfx/tests/Makefile
-index 2c5e8ee..8040c49 100644
+index 2a9cc67..8f4b25e 100644
 --- a/dm/gfx/tests/Makefile
 +++ b/dm/gfx/tests/Makefile
-@@ -220,6 +220,12 @@ check_t_mtl_init: t_mtl_init
+@@ -222,6 +222,12 @@ check_t_mtl_init: t_mtl_init
  	DM_PRESENT_QUEUE=0 ./t_mtl_init
  	DM_PRESENT_QUEUE=1 ./t_mtl_init
  	DM_TEST_NO_METAL4=1 ./t_mtl_init

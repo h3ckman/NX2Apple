@@ -165,7 +165,7 @@ def py(*args, env=None, capture=True) -> str:
 #: file to either line, silently missing it here would produce a link error or a subtly
 #: incomplete host.
 WANT_SRC = ('SRC=main.c game_profile.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
-            'session_events.c memstat.m '
+            'session_events.c memstat.m sysprof.m '
             'haptics_apple.m audio_input.c audio_input_mac.m audio_input_ios.m audio_input_dualsense_mac.m '
             'dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m hle_ssl_apple.m '
             '$(sort $(wildcard hle_*.c)) front_mac.m controllers_mac.m web_apple.m entry.S arm32_entry.S')
@@ -207,7 +207,7 @@ def host_sources(repo: Path, gen_h_dir: Path) -> tuple[list[Path], list[Path]]:
                 f'frontend-qt/nspb_qt/win/build_app.py to match')
 
     src = [host / n for n in 'main.c game_profile.c loader.c hle.c crash.c probe.c thread.c save_sync.c save_sync_apple.m '
-                            'session_events.c memstat.m haptics_apple.m audio_input.c audio_input_mac.m '
+                            'session_events.c memstat.m sysprof.m haptics_apple.m audio_input.c audio_input_mac.m '
                             'audio_input_ios.m audio_input_dualsense_mac.m dualsense_mic_mac.c pad_switch2_apple.m lan_discovery.m '
                             'hle_ssl_apple.m'.split()]
     src += sorted(host.glob('hle_*.c'), key=lambda p: p.name)

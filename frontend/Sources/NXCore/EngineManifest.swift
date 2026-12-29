@@ -11,8 +11,14 @@ import Foundation
 /// keep working unchanged.
 ///
 /// Two channels, one manifest shape: `stable` is the engine that shipped with this release, `experimental` is the
-/// newest one the nightly sync built from main, opt-in in Settings (EngineChannel).
+/// newest one the nightly sync built from main, opt-in in Settings (EngineChannel). An app built with the engine of another
+/// repository follows a third one, `custom`, there (CustomEngine).
 package enum EngineManifest {
+    /// What the launcher and an engine agree on: the scripts it runs, their options and the files they exchange. Raise it by one in the
+    /// change that makes the launcher follow an engine an older launcher cannot build with. `tools/release_manifest.py` reads this line
+    /// and writes the number into every manifest, and a launcher with a lower one refuses that engine. Keep it in this form.
+    package static let appInterface = 1
+
     /// One downloadable file: the release asset's name and the SHA-256 we verify before using it.
     package struct Asset: Decodable, Equatable {
         package init(asset: String, sha256: String, size: Int?) { self.asset = asset; self.sha256 = sha256; self.size = size }
@@ -38,16 +44,18 @@ package enum EngineManifest {
         package var sources: [String] = []
         /// When the engine was built ("2026-10-31T02:00:00Z").
         package var built: String?
-        /// "stable" or "experimental".
+        /// "stable", "experimental" or "custom".
         package var channel: String?
         /// The commit date of `pin` in seedds/nxnative ("2026-10-30T18:12:44Z"), when the release workflow could read it.
         /// Older manifests have none. What tells the launcher whether one engine is built on newer upstream code than another.
         package var upstreamDate: String?
+        /// The `appInterface` a launcher needs to work with this engine. nil in a manifest from before the field.
+        package var interface: Int?
 
         // Written out because a default value does not make a key optional to the synthesized decoder:
         // a manifest without `sources` is valid and means "the release page".
         private enum CodingKeys: String, CodingKey {
-            case version, pin, engine, app, sources, built, channel
+            case version, pin, engine, app, sources, built, channel, interface
             case engineID = "engine_id"
             case upstreamDate = "upstream_date"
         }
@@ -63,12 +71,14 @@ package enum EngineManifest {
             built = try c.decodeIfPresent(String.self, forKey: .built)
             channel = try c.decodeIfPresent(String.self, forKey: .channel)
             upstreamDate = try c.decodeIfPresent(String.self, forKey: .upstreamDate)
+            interface = try c.decodeIfPresent(Int.self, forKey: .interface)
         }
 
         package init(version: String, pin: String, engineID: String, engine: Asset, app: Asset?, sources: [String] = [],
-             built: String? = nil, channel: String? = nil, upstreamDate: String? = nil) {
+             built: String? = nil, channel: String? = nil, upstreamDate: String? = nil, interface: Int? = nil) {
             self.version = version; self.pin = pin; self.engineID = engineID; self.engine = engine; self.app = app
             self.sources = sources; self.built = built; self.channel = channel; self.upstreamDate = upstreamDate
+            self.interface = interface
         }
     }
 
@@ -80,6 +90,7 @@ package enum EngineManifest {
         case badDigest(String)          // not 64 lowercase hex characters
         case badAsset(String)           // not a plain file name
         case badSource(String)          // not an https URL
+        case badBuilt                   // a Custom engine without a time it was built at
     }
 
     /// Decode and validate. A manifest the launcher cannot act on fails here rather than half-way

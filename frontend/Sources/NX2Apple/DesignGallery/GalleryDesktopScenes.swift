@@ -41,7 +41,7 @@ enum GalleryDesktopScene: String, CaseIterable {
     case queueEveryState, queueRunning, transfersEveryState, logOpen
     case footerVerifying, footerExporting, footerInstalling, footerRenewing, footerSending
     // Settings
-    case appChecking, appDownloading, appPreparing, appAvailable, engineExperimental, missingTool, players, libraryFolders
+    case appChecking, appDownloading, appPreparing, appAvailable, engineExperimental, engineCustom, missingTool, players, libraryFolders
     case nxkitIdle, nxkitChecking, nxkitWaiting, nxkitUnreachable, nxkitAppleSilicon
     case nxkitBadSignature, nxkitChecksum, nxkitIncompatible, nxkitIncomplete, nxkitDownload, nxkitUnpack, nxkitCancelled
     // sheets
@@ -109,6 +109,7 @@ enum GalleryDesktopScene: String, CaseIterable {
         case .appPreparing: return "App update: preparing"
         case .appAvailable: return "App update: available"
         case .engineExperimental: return "Engine: Experimental channel"
+        case .engineCustom: return "Engine: Custom channel"
         case .missingTool: return "General: a tool is missing"
         case .players: return "Library: players"
         case .libraryFolders: return "Library: folders, one missing"
@@ -158,7 +159,7 @@ enum GalleryDesktopScene: String, CaseIterable {
         case .completionExported, .completionNeedsData, .sendSending, .sendSent, .sendAppNotFound, .sendChooseApp, .sendRefused, .sendFailed,
              .sendCopying, .sendCopied, .queueEveryState, .queueRunning, .transfersEveryState, .logOpen,
              .footerVerifying, .footerExporting, .footerInstalling, .footerRenewing, .footerSending, .mngRecommend, .mngRecommendInstalled, .engineDropdown, .macSeenShaders: return .builds
-        case .appChecking, .appDownloading, .appPreparing, .appAvailable, .engineExperimental, .missingTool, .players, .libraryFolders,
+        case .appChecking, .appDownloading, .appPreparing, .appAvailable, .engineExperimental, .engineCustom, .missingTool, .players, .libraryFolders,
              .mngBlocked, .mngUpdateAvailable, .mngDropdownDisabled, .mngDownloadOffered, .mngDownloadingSettings, .seedCompressionStorage: return .settings
         case .nxkitIdle, .nxkitChecking, .nxkitWaiting, .nxkitUnreachable, .nxkitAppleSilicon, .nxkitBadSignature, .nxkitChecksum,
              .nxkitIncompatible, .nxkitIncomplete, .nxkitDownload, .nxkitUnpack, .nxkitCancelled: return .nxkit
@@ -435,6 +436,12 @@ extension GalleryFixtures {
         case .engineExperimental:
             stores.engineSync.selection = EngineSelection(channel: .experimental, engineID: String(repeating: "e", count: 40), version: "1.6.0-beta", previousID: "")
             if stores.engineSync.bundle == nil { stores.engineSync.bundle = URL(fileURLWithPath: "/nonexistent/nx-gallery-engine") }
+            return launcher(GalleryLauncher(page: .settings, category: .tools))
+        case .engineCustom:
+            Self.releaseEngine(stores)
+            let built = "2026-12-29T12:00:00Z"
+            stores.engineSync.custom = CustomEngine(repository: "someone/nxnative", publicKey: EngineManifest.publicKey, built: built)
+            stores.engineSync.selection = EngineSelection(channel: .custom, engineID: String(repeating: "c", count: 40), version: "2026-12-29 12:00", previousID: "")
             return launcher(GalleryLauncher(page: .settings, category: .tools))
         case .seedCompressionStorage:
             Self.releaseEngine(stores)

@@ -233,7 +233,7 @@ enum GalleryCoverage {
         add("SendSelectedSheet.Mode", ["device": [.sheet(.sendSelectedDevice)], "drive": [.desktop(D.sendSelectedDrive)]])
         add("AppUpdateStore.Phase", ["idle": [.settings, .desktop(D.appAvailable)], "checking": [.desktop(D.appChecking)],
                                      "downloading": [.desktop(D.appDownloading)], "preparing": [.desktop(D.appPreparing)]])
-        add("EngineChannel", ["stable": [.settingsTools], "experimental": [.desktop(D.engineExperimental)]])
+        add("EngineChannel", ["stable": [.settingsTools], "experimental": [.desktop(D.engineExperimental)], "custom": [.desktop(D.engineCustom)]])
         add("SeedCompressionStore.Phase", ["prompt": [.sheet(.seedCompressionPrompt)], "running": [.sheet(.seedCompressionProgress)], "done": [.sheet(.seedCompressionDone)]])
         add("SeedCompressionStore.ItemStatus", ["waiting": [.sheet(.seedCompressionProgress)], "compressing": [.sheet(.seedCompressionProgress)], "done": [.sheet(.seedCompressionProgress)], "failed": [.sheet(.seedCompressionProgress)]])
         add("SeedCompressionStore.ScanState", ["idle": [.settingsTools], "scanning": [.settingsTools], "ready": [.desktop(D.seedCompressionStorage)], "failed": [.settingsTools]])

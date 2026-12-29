@@ -11,7 +11,8 @@ import NXCore
 ///   before a build. It shows a status line while it runs and a failure row when it stops (`syncing`, `failure`).
 /// - A release app carries an engine tree in its bundle (`bundle`) and builds from the engine store instead. It seeds the app's
 ///   own engine there on the first start, asks the selected channel for a newer one (`checkForUpdate`), and switches between
-///   channels after a confirmation. `selection` is the channel and the engine it is on, `status` what Settings says.
+///   channels after a confirmation. `selection` is the channel and the engine it is on, `status` what Settings says. An app built with
+///   the engine of another repository (`custom`) has a third channel for it, and starts on that one.
 ///
 /// - What it works with comes through `init`: the `Localizer`, a `ProcessRunner` for the sync, the repository (`RepoLocation`) and
 ///   the interpreter (`PythonLocation`) to read, the engine store and the network (`EngineTransport`), the defaults it saves the
@@ -44,6 +45,9 @@ import NXCore
     /// A release app builds from the engine store instead, and never clones or pulls.
     package var bundle: URL?
     package var usesEngineStore: Bool { bundle != nil }
+    /// The engine of another repository this app is built with, which the Custom channel follows. nil: no such channel. The bundle's engine
+    /// belongs to Custom then, and says nothing about Stable and Experimental.
+    package var custom: CustomEngine?
 
     // ---- The engine of a checkout ----
 
@@ -83,6 +87,7 @@ import NXCore
                  bundle: URL? = EngineBundle.tree(in: Bundle.main.resourceURL), defaults: UserDefaults = .standard,
                  appVersion: String = AppUpdateStore.appVersion,
                  publicKey: String = EngineManifest.publicKey,
+                 custom: CustomEngine? = CustomEngine(info: Bundle.main.infoDictionary),
                  setRepoPath: @escaping (String) -> Void = { _ in }, buildRunning: @escaping () -> Bool = { false },
                  autoUpdate: @escaping () -> Bool = { true }, log: @escaping (String) -> Void = { _ in }) {
         self.localizer = localizer
@@ -95,11 +100,12 @@ import NXCore
         self.defaults = defaults
         self.appVersion = appVersion
         self.publicKey = publicKey
+        self.custom = custom
         self.setRepoPath = setRepoPath
         self.buildRunning = buildRunning
         self.autoUpdate = autoUpdate
         self.log = log
-        selection = EngineSelection.load(defaults)
+        selection = EngineSelection.load(defaults, custom: custom)
     }
 
     private func t(_ key: String) -> String { localizer.t(key) }
@@ -174,12 +180,22 @@ import NXCore
     package func prepareEngine() -> Task<Void, Never> {
         guard let bundled = bundle, !busy, let id = EngineStore.identity(of: bundled) else { return Task {} }
         let selected = selection.engineID
+        let own = custom?.appEngine(id: id) ?? EngineUpdate.Engine(id: id, version: appVersion)
+        if custom != nil, selected == id, selection.channel != .custom || own.built > selection.built {
+            // the app's own engine, saved by an app that called it otherwise or was built earlier
+            selection.channel = .custom
+            selection.switched(to: id, version: own.version, built: own.built)
+            selection.save(defaults)
+        }
         let bundledDate = EngineStore.upstreamDate(of: bundled)
         let selectedDir = engineStore.isUsable(selected) ? engineStore.directory(for: selected) : nil
         let selectedDate = selectedDir.flatMap { EngineStore.upstreamDate(of: $0) }
         let appMovedOn: Bool
         if selected == id || selectedDir == nil {
             appMovedOn = selected != id
+        } else if custom != nil {
+            // An app built after the selected Custom engine brings a newer one. Stable and Experimental keep theirs.
+            appMovedOn = selection.channel == .custom && own.built > selection.built
         } else if selection.channel == .stable {
             // Same appVersion (e.g. rcN -> rcN+1) moves onto the newer bundled engine unless the store
             // already holds a strictly newer upstream commit date for this release.
@@ -215,13 +231,13 @@ import NXCore
             busy = false
             switch result {
             case .success:
-                // The app's engine is the stable one of this release. A player on experimental gets theirs from the check.
-                let engine = EngineUpdate.Engine(id: id, version: appVersion)
+                // The app's engine is the stable one of this release, or Custom's. A player on experimental gets theirs from the check.
+                let channel = custom == nil ? selection.channel : .custom
                 if buildRunning() {   // a build started from the old folder while the copy ran
-                    pendingEngine = (engine, selection.channel)
+                    pendingEngine = (own, channel)
                     status = ""
                 } else {
-                    switchEngine(to: engine, channel: selection.channel, announce: false)
+                    switchEngine(to: own, channel: channel, announce: false)
                     await checkForUpdate(automatic: true).value
                 }
             case .failure:
@@ -245,7 +261,7 @@ import NXCore
 
     /// The channel picker: a different channel is confirmed first, because the switch can change the shader chain.
     package func requestChannel(_ channel: EngineChannel) {
-        guard selection.channel.switchWarningKey(to: channel) != nil, !busy, !buildRunning(),
+        guard selection.channel.switchWarningKey(to: channel) != nil, !busy, !buildRunning(), channel != .custom || custom != nil,
               EngineChannelChoice.allowsSwitch(to: channel, from: selection.channel, standing: experimentalStanding) else { return }
         confirmingChannel = channel
     }
@@ -272,9 +288,14 @@ import NXCore
         downloadStatus = ""
         if !quiet { status = t(channel == selection.channel ? "engine.checking" : "engine.switching") }
         let store = engineStore
-        let bundled = bundle
-        let current = selection.engineID
+        let custom = self.custom
+        // Custom's engines and NX2Apple's are never compared: neither the app's nor the selected one is a baseline for the other side.
+        let bundled = custom == nil || channel == .custom ? bundle : nil
+        let sameSide = (selection.channel == .custom) == (channel == .custom)
+        let current = sameSide ? selection.engineID : ""
         let currentVersion = selection.version
+        let currentBuilt = selection.built
+        let baseline = custom == nil ? bundle : nil
         let transport = self.transport
         let version = appVersion
         let key = publicKey
@@ -296,8 +317,8 @@ import NXCore
                 busy = false
             }
             var prefetchedStanding: ExperimentalStanding?
-            if selection.channel == .stable && channel == .experimental {
-                let standing = await Task.detached { EngineUpdate.standing(appVersion: version, bundled: bundled, publicKey: key, transport: transport) }.value
+            if selection.channel != .experimental && channel == .experimental {
+                let standing = await Task.detached { EngineUpdate.standing(appVersion: version, bundled: baseline, publicKey: key, transport: transport) }.value
                 prefetchedStanding = standing
                 if standing == .notAhead {
                     experimentalStanding = .notAhead
@@ -311,9 +332,11 @@ import NXCore
                     appVersion: version,
                     current: current,
                     currentVersion: currentVersion,
+                    currentBuilt: currentBuilt,
                     store: store,
                     bundled: bundled,
                     publicKey: key,
+                    custom: custom,
                     install: install,
                     transport: transport,
                     onProgress: onByteProgress
@@ -327,7 +350,7 @@ import NXCore
             if let prefetchedStanding {
                 standing = prefetchedStanding
             } else {
-                standing = await Task.detached { EngineUpdate.standing(appVersion: version, bundled: bundled, publicKey: key, transport: transport) }.value
+                standing = await Task.detached { EngineUpdate.standing(appVersion: version, bundled: baseline, publicKey: key, transport: transport) }.value
             }
             applyOutcome(outcome, channel: channel, quiet: quiet)
             experimentalStanding = standing
@@ -338,9 +361,10 @@ import NXCore
         switch outcome {
         case .current(let engine):
             available = nil
-            if selection.channel != channel || selection.version != engine.version {
+            if selection.channel != channel || selection.version != engine.version || selection.built != engine.built {
                 selection.channel = channel
                 selection.version = engine.version
+                selection.built = engine.built
                 selection.save(defaults)
             }
             if !quiet { status = String(format: t("engine.upToDate"), engine.version) }
@@ -368,7 +392,7 @@ import NXCore
         guard let dir = engineStore.directory(for: engine.id) else { return }
         let old = repo.path
         selection.channel = channel
-        selection.switched(to: engine.id, version: engine.version)
+        selection.switched(to: engine.id, version: engine.version, built: engine.built)
         selection.save(defaults)
         setRepoPath(dir.path)
         engineStore.prune(keeping: selection.kept)
@@ -387,7 +411,7 @@ import NXCore
     }
 
     /// What the channel row of Settings lists and says.
-    package var channelChoice: EngineChannelChoice { EngineChannelChoice(selected: selection.channel, standing: experimentalStanding) }
+    package var channelChoice: EngineChannelChoice { EngineChannelChoice(selected: selection.channel, standing: experimentalStanding, hasCustom: custom != nil) }
 
     /// Test seam and app wiring: the standing a check found.
     package func setStanding(_ standing: ExperimentalStanding) { experimentalStanding = standing }

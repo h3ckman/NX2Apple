@@ -245,7 +245,7 @@ package struct ToolsCard<Diagnostics: View, ShellCache: View, Builder: View, Ups
         // A different channel is asked about first (the alert below): the switch can recompile every game's shaders
         // Experimental older than or equal to Stable (#1095): no switch to it, and a way back when the launcher is on it
         let choice = engine.channelChoice
-        CardRow(loc.t("engine.update"), detail: choice.noteKey.map { loc.t($0) } ?? "", info: ("set.engineChannel.help", loc.t("engine.channelNote"))) {
+        CardRow(loc.t("engine.update"), detail: choice.noteKey.map { loc.t($0) } ?? "", info: ("set.engineChannel.help", channelNote)) {
             if choice.offersBackToStable {
                 DSOverflowMenu(label: loc.t("engine.backToStable"), options: [("stable", loc.t("engine.backToStable"))], padID: "set.engineBack") { _ in
                     if idle { engine.requestChannel(.stable) }
@@ -258,7 +258,7 @@ package struct ToolsCard<Diagnostics: View, ShellCache: View, Builder: View, Ups
             }
             .disabled(!idle)
             .padTarget("set.engineChannel", scope: "main", enabled: idle) {
-                if idle { engine.requestChannel(engine.selection.channel == .stable ? .experimental : .stable) }   // refused while Experimental is not ahead
+                if idle { engine.requestChannel(choice.next(after: engine.selection.channel)) }
             }
         }
         .sheet(isPresented: Binding(get: { engine.confirmingChannel != nil }, set: { if !$0 { engine.cancelChannel() } })) {
@@ -274,6 +274,12 @@ package struct ToolsCard<Diagnostics: View, ShellCache: View, Builder: View, Ups
             Toggle(loc.t("repo.auto"), isOn: $repo.autoUpdate).labelsHidden().toggleStyle(LauncherSwitchStyle())
                     .padTarget("set.repoAuto", scope: "main") { repo.autoUpdate.toggle() }
         }
+    }
+
+    /// What the channels are. In an app that has a Custom one, its repository too.
+    private var channelNote: String {
+        guard let custom = engine.custom else { return loc.t("engine.channelNote") }
+        return loc.t("engine.channelNote") + " " + String(format: loc.t("engine.customNote"), custom.repository)
     }
 
     private var engineBusyTitle: String {

@@ -4,7 +4,7 @@ Written by `GalleryCoverageTests` from `GalleryCoverage.swift`: every View type 
 popover and alert, every notice and every case of the state enums the views switch on, with the gallery's scenes
 (`GalleryScene.id`) that show it, or the reason none can. After a change:
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
-350 scenes.
+351 scenes.
 
 ## Views: 245 of 255 in a scene
 
@@ -330,7 +330,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `hero.switch2` | `librarySwitch2` |
 | `library.skippedBanner` | `libraryNoticeWarning` |
 
-## States: 285 of 285 in a scene
+## States: 286 of 286 in a scene
 
 | State | Scenes |
 |---|---|
@@ -445,6 +445,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `AppUpdateStore.Phase.preparing` | `desktop-appPreparing` |
 | `EngineChannel.stable` | `settingsTools` |
 | `EngineChannel.experimental` | `desktop-engineExperimental` |
+| `EngineChannel.custom` | `desktop-engineCustom` |
 | `SeedCompressionStore.Phase.prompt` | `seedCompressionPrompt` |
 | `SeedCompressionStore.Phase.running` | `seedCompressionProgress` |
 | `SeedCompressionStore.Phase.done` | `seedCompressionDone` |

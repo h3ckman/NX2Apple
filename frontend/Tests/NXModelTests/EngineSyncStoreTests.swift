@@ -656,7 +656,7 @@ import XCTest
         let custom = try customApp(built: "2026-12-29T10:00:00Z")
         var saved = EngineSelection.load(defaults, custom: custom)
         saved.channel = .stable
-        saved.switched(to: EngineUpdate.Engine(id: id("e"), version: "1.2.3"))
+        saved.switched(to: id("e"), version: "1.2.3")
         saved.save(defaults)
         autoUpdate = false
         let store = makeStore(bundle: try makeBundled(id("a")), transport: FakeTransport(), custom: custom)

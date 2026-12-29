@@ -6,8 +6,9 @@ import Foundation
 /// - `experimental` ("实验版") is the tree built from the newest upstream pin. The release workflow publishes it
 ///   from main after an upstream bump passed CI, as a pre-release under a fixed tag. It is opt-in and never
 ///   carries the app. CI compiles it, applies the patches and runs the host tests. Nobody has played it.
+/// - `custom` is the engine of another repository. Only an app built with one has it (`CustomEngine`), and starts on it.
 package enum EngineChannel: String, CaseIterable {
-    case stable, experimental
+    case stable, experimental, custom
 
     /// The pre-release tag the experimental engine is published under. The tag is fixed, so the launcher's URL
     /// never changes. The assets inside are uploaded again with each publish.
@@ -15,18 +16,24 @@ package enum EngineChannel: String, CaseIterable {
     /// Where this repository's release assets live.
     package static let releaseBase = "https://github.com/LNPANDY/NX2Apple/releases/download/"
 
-    /// The manifest for this channel. `version` is the running app's release version, which names the
-    /// stable tag (`v0.7.2`); the experimental channel ignores it.
-    package func manifestURL(version: String) -> URL? {
+    /// The release this channel's files are assets of, nil for `custom` in an app without one. `version` is the running app's release
+    /// version, which names the stable tag (`v0.7.2`). The other channels ignore it.
+    private func release(version: String, custom: CustomEngine?) -> String? {
         switch self {
-        case .stable: return URL(string: Self.releaseBase + "v" + version + "/latest.json")
-        case .experimental: return URL(string: Self.releaseBase + Self.experimentalTag + "/latest.json")
+        case .stable: return Self.releaseBase + "v" + version + "/"
+        case .experimental: return Self.releaseBase + Self.experimentalTag + "/"
+        case .custom: return custom?.releaseBase
         }
     }
 
+    /// The manifest for this channel.
+    package func manifestURL(version: String, custom: CustomEngine? = nil) -> URL? {
+        release(version: version, custom: custom).flatMap { URL(string: $0 + "latest.json") }
+    }
+
     /// The detached signature next to the manifest (`latest.json.sig`, base64 of the Ed25519 signature).
-    package func signatureURL(version: String) -> URL? {
-        manifestURL(version: version).flatMap { URL(string: $0.absoluteString + ".sig") }
+    package func signatureURL(version: String, custom: CustomEngine? = nil) -> URL? {
+        manifestURL(version: version, custom: custom).flatMap { URL(string: $0.absoluteString + ".sig") }
     }
 
     /// The localization key of this channel's name in Settings.
@@ -36,7 +43,12 @@ package enum EngineChannel: String, CaseIterable {
     /// Each switch can bring another shader chain, and then every game compiles its shaders again on its next build.
     package func switchWarningKey(to other: EngineChannel) -> String? {
         guard other != self else { return nil }
-        return other == .experimental ? "engine.switch.toExperimental" : "engine.switch.toStable"
+        if self == .custom { return "engine.switch.fromCustom" }
+        switch other {
+        case .stable: return "engine.switch.toStable"
+        case .experimental: return "engine.switch.toExperimental"
+        case .custom: return "engine.switch.toCustom"
+        }
     }
 
     /// Where an asset of this channel lives when the manifest names no source. A manifest that lists
@@ -47,11 +59,9 @@ package enum EngineChannel: String, CaseIterable {
 
     /// Every place an asset is tried, in order: the manifest's sources, then this channel's release on GitHub
     /// when no source already is it.
-    package func assetURLs(_ name: String, version: String, sources: [String]) -> [URL] {
-        let tag = self == .stable ? "v" + version : Self.experimentalTag
+    package func assetURLs(_ name: String, version: String, sources: [String], custom: CustomEngine? = nil) -> [URL] {
         var bases = sources.map { $0.hasSuffix("/") ? $0 : $0 + "/" }
-        let github = Self.releaseBase + tag + "/"
-        if !bases.contains(github) { bases.append(github) }
+        if let github = release(version: version, custom: custom), !bases.contains(github) { bases.append(github) }
         return bases.compactMap { URL(string: $0 + name) }
     }
 }
@@ -78,23 +88,36 @@ package enum ExperimentalStanding: Equatable {
 
 /// What the engine row of Settings offers, from the channel the launcher is on and how Experimental stands.
 package struct EngineChannelChoice: Equatable {
-    /// The channels the picker lists. Stable alone while Experimental is not ahead of it, so the switch is not offered.
+    /// The channels the picker lists. No Experimental while it is not ahead of Stable, so the switch is not offered, and Custom only in
+    /// an app that has one.
     package let options: [EngineChannel]
     /// The localization key of the secondary text that replaces the usual note, nil: the usual note.
     package let noteKey: String?
     /// A "Back to Stable" button: the launcher is on an Experimental engine that is not ahead of Stable.
     package let offersBackToStable: Bool
 
-    package init(selected: EngineChannel, standing: ExperimentalStanding) {
+    package init(selected: EngineChannel, standing: ExperimentalStanding, hasCustom: Bool = false) {
         let behind = standing == .notAhead
-        options = behind && selected == .stable ? [.stable] : EngineChannel.allCases
-        noteKey = behind ? "engine.experimentalBehind" : nil
+        options = EngineChannel.allCases.filter { channel in
+            switch channel {
+            case .stable: return true
+            case .experimental: return selected == .experimental || Self.allowsSwitch(to: .experimental, from: selected, standing: standing)
+            case .custom: return hasCustom
+            }
+        }
+        noteKey = behind && selected != .custom ? "engine.experimentalBehind" : nil
         offersBackToStable = behind && selected == .experimental
     }
 
     /// Whether a switch to `channel` may be asked for.
     package static func allowsSwitch(to channel: EngineChannel, from selected: EngineChannel, standing: ExperimentalStanding) -> Bool {
-        !(channel == .experimental && selected == .stable && standing == .notAhead)
+        !(channel == .experimental && selected != .experimental && standing == .notAhead)
+    }
+
+    /// The channel after `channel` in the list, from the end back to the start: what one controller press asks for.
+    package func next(after channel: EngineChannel) -> EngineChannel {
+        guard let i = options.firstIndex(of: channel) else { return options[0] }
+        return options[(i + 1) % options.count]
     }
 }
 
@@ -196,24 +219,45 @@ package struct EngineSelection: Equatable {
     package var engineID: String       // empty: nothing installed by the launcher yet
     package var version: String        // the manifest's version of that engine, for Settings
     package var previousID: String     // the one kept for a build that was already running
+    package var built: String          // when a Custom engine was built, which orders them. Empty on the other channels
+    private var repository: String     // the custom engine's of the app that saves this, empty for an app without one
 
     private static let channelKey = "engineChannel"
     private static let idKey = "engineID"
     private static let versionKey = "engineVersion"
     private static let previousKey = "enginePreviousID"
+    private static let builtKey = "engineBuilt"
+    private static let repositoryKey = "engineRepository"
 
     package init(channel: EngineChannel, engineID: String, version: String, previousID: String) {
         self.channel = channel
         self.engineID = engineID
         self.version = version
         self.previousID = previousID
+        built = ""
+        repository = ""
     }
 
-    package static func load(_ defaults: UserDefaults = .standard) -> EngineSelection {
-        EngineSelection(channel: EngineChannel(rawValue: defaults.string(forKey: channelKey) ?? "") ?? .stable,
-                        engineID: defaults.string(forKey: idKey) ?? "",
-                        version: defaults.string(forKey: versionKey) ?? "",
-                        previousID: defaults.string(forKey: previousKey) ?? "")
+    /// `custom` is the running app's. An app without one saves "stable" for the engine it carries. In an app that has one that engine is
+    /// Custom's, so such a selection moves to Custom, and a saved "custom" moves back to Stable in an app without one. The version is dropped
+    /// with the move: the two channels name their engines differently.
+    package static func load(_ defaults: UserDefaults = .standard, custom: CustomEngine? = nil) -> EngineSelection {
+        let before = defaults.string(forKey: repositoryKey) ?? ""
+        var s = EngineSelection(channel: EngineChannel(rawValue: defaults.string(forKey: channelKey) ?? "") ?? .stable,
+                                engineID: defaults.string(forKey: idKey) ?? "",
+                                version: defaults.string(forKey: versionKey) ?? "",
+                                previousID: defaults.string(forKey: previousKey) ?? "")
+        s.repository = custom?.repository ?? ""
+        if custom == nil, s.channel == .custom {
+            s.channel = .stable
+            s.version = ""
+        } else if custom != nil, s.channel == .stable, before.isEmpty {
+            s.channel = .custom
+            s.version = ""
+        } else if before == s.repository {
+            s.built = defaults.string(forKey: builtKey) ?? ""
+        }
+        return s
     }
 
     package func save(_ defaults: UserDefaults = .standard) {
@@ -221,13 +265,17 @@ package struct EngineSelection: Equatable {
         defaults.set(engineID, forKey: Self.idKey)
         defaults.set(version, forKey: Self.versionKey)
         defaults.set(previousID, forKey: Self.previousKey)
+        for (value, key) in [(built, Self.builtKey), (repository, Self.repositoryKey)] {
+            if value.isEmpty { defaults.removeObject(forKey: key) } else { defaults.set(value, forKey: key) }
+        }
     }
 
     /// Move to a newly installed engine, keeping the one we came from.
-    package mutating func switched(to id: String, version: String) {
+    package mutating func switched(to id: String, version: String, built: String = "") {
         if !engineID.isEmpty, engineID != id { previousID = engineID }
         engineID = id
         self.version = version
+        self.built = built
     }
 
     /// The trees the store keeps: this one and the one before it.
@@ -465,10 +513,13 @@ package enum EngineUpdate {
     package struct Engine: Equatable {
         package let id: String
         package let version: String
+        /// When a Custom engine was built. Empty on the other channels, which have versions.
+        package let built: String
 
-        package init(id: String, version: String) {
+        package init(id: String, version: String, built: String = "") {
             self.id = id
             self.version = version
+            self.built = built
         }
     }
 
@@ -480,6 +531,7 @@ package enum EngineUpdate {
         case unsigned(EngineManifest.Signature)         // a key is built in and the signature is absent or wrong
         case badManifest(EngineManifest.Problem)
         case wrongChannel(String)                       // a manifest of the other channel
+        case needsNewerApp                              // the engine needs a newer launcher (EngineManifest.appInterface)
         case download                                   // no source gave the archive
         case digest                                     // what arrived is not what the manifest lists
         case install(EngineInstaller.Failure)
@@ -512,20 +564,33 @@ package enum EngineUpdate {
         appVersion: String,
         current: String,
         currentVersion: String? = nil,
+        currentBuilt: String = "",
         store: EngineStore,
         bundled: URL?,
         publicKey: String = EngineManifest.publicKey,
+        custom: CustomEngine? = nil,
         install: Bool,
         transport: EngineTransport,
         onProgress: (@Sendable (Int64, Int64?) -> Void)? = nil
     ) -> Outcome {
-        guard let manifestURL = channel.manifestURL(version: appVersion) else { return .failed(.noManifest) }
+        guard let manifestURL = channel.manifestURL(version: appVersion, custom: custom) else { return .failed(.noManifest) }
         let bundledID = bundled.flatMap { EngineStore.identity(of: $0) }
+        // Custom without a newer release: the newer of the selected engine and the app's
+        var own: Engine?
+        if channel == .custom, let custom {
+            own = bundledID.map(custom.appEngine)
+            if store.isUsable(current), currentBuilt > own?.built ?? "" {
+                own = Engine(id: current, version: CustomEngine.label(currentBuilt), built: currentBuilt)
+            }
+        }
 
         let data: Data
         switch transport.data(from: manifestURL) {
         case .ok(let d): data = d
         case .missing:
+            if let own {
+                return place(own, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) { .failed(.noManifest) }
+            }
             // A release without latest.json (one from before engine updates): its stable engine is the one in the app
             guard channel == .stable, let bundled, let id = bundledID else { return .failed(.noManifest) }
             return place(Engine(id: id, version: appVersion), current: current, store: store, bundled: bundled, bundledID: id,
@@ -534,10 +599,10 @@ package enum EngineUpdate {
         }
 
         var signature: String?
-        if let sigURL = channel.signatureURL(version: appVersion), case .ok(let s) = transport.data(from: sigURL) {
+        if let sigURL = channel.signatureURL(version: appVersion, custom: custom), case .ok(let s) = transport.data(from: sigURL) {
             signature = String(decoding: s, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        let check = EngineManifest.verify(manifest: data, signature: signature, publicKey: publicKey)
+        let check = EngineManifest.verify(manifest: data, signature: signature, publicKey: channel == .custom ? custom?.publicKey ?? "" : publicKey)
         guard EngineManifest.allowsInstall(check) else { return .failed(.unsigned(check)) }
 
         let m: EngineManifest.Manifest
@@ -565,9 +630,20 @@ package enum EngineUpdate {
             }
         }
 
-        return place(Engine(id: m.engineID, version: m.version), current: current, store: store, bundled: bundled, bundledID: bundledID,
-                     install: install) {
-            downloadAndInstall(m, channel: channel, appVersion: appVersion, store: store, transport: transport, onProgress: onProgress)
+        var engine = Engine(id: m.engineID, version: m.version)
+        if channel == .custom {
+            // Its engines are ordered by when they were built: two on the same upstream commit differ in their patches only.
+            guard let built = m.built, EngineManifest.date(built) != nil else { return .failed(.badManifest(.badBuilt)) }
+            if let own, own.built >= built {
+                return place(own, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) { .failed(.noManifest) }
+            }
+            engine = Engine(id: m.engineID, version: CustomEngine.label(built), built: built)
+        }
+        if engine.id != current, let needed = m.interface, needed > EngineManifest.appInterface { return .failed(.needsNewerApp) }
+
+        return place(engine, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) {
+            downloadAndInstall(m, as: engine, channel: channel, appVersion: appVersion, custom: custom, store: store, transport: transport,
+                               onProgress: onProgress)
         }
     }
 
@@ -620,8 +696,10 @@ package enum EngineUpdate {
 
     private static func downloadAndInstall(
         _ m: EngineManifest.Manifest,
+        as engine: Engine,
         channel: EngineChannel,
         appVersion: String,
+        custom: CustomEngine?,
         store: EngineStore,
         transport: EngineTransport,
         onProgress: (@Sendable (Int64, Int64?) -> Void)?
@@ -630,7 +708,7 @@ package enum EngineUpdate {
         try? fm.createDirectory(at: store.root, withIntermediateDirectories: true)
         var failure = Failure.download
         let manifestExpected = m.engine.size.flatMap { $0 > 0 ? Int64($0) : nil }
-        for url in channel.assetURLs(m.engine.asset, version: appVersion, sources: m.sources) {
+        for url in channel.assetURLs(m.engine.asset, version: appVersion, sources: m.sources, custom: custom) {
             let file = store.root.appendingPathComponent(assetPrefix + UUID().uuidString + ".zip")
             defer { try? fm.removeItem(at: file) }
             let downloaded = transport.download(from: url, to: file) { written, expected in
@@ -644,7 +722,7 @@ package enum EngineUpdate {
             }
             do { try EngineInstaller.install(zip: file, engineID: m.engineID, store: store) }
             catch { return .failed(.install(error as? EngineInstaller.Failure ?? .move)) }
-            return .installed(Engine(id: m.engineID, version: m.version), .download)
+            return .installed(engine, .download)
         }
         return .failed(failure)
     }
@@ -663,6 +741,7 @@ package enum EngineUpdate {
         case .noManifest: return "engine.fail.noManifest"
         case .unsigned: return "engine.fail.unsigned"
         case .badManifest, .wrongChannel: return "engine.fail.manifest"
+        case .needsNewerApp: return "engine.fail.needsNewerApp"
         case .download: return "engine.fail.download"
         case .digest: return "engine.fail.digest"
         case .install: return "engine.fail.install"

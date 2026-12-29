@@ -53,5 +53,9 @@ final class EngineChannelCaptureTests: IsolatedDefaultsTestCase {
         try shot("2-experimental-as-before")
         stores.engineSync.setStanding(.notAhead)
         try shot("3-experimental-back-to-stable")
+
+        stores.engineSync.custom = CustomEngine(repository: "someone/nxnative", publicKey: EngineManifest.publicKey, built: "2026-12-29T12:00:00Z")
+        stores.engineSync.selection = EngineSelection(channel: .custom, engineID: String(repeating: "c", count: 40), version: "2026-12-29 12:00", previousID: "")
+        try shot("4-custom")
     }
 }

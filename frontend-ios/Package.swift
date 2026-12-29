@@ -14,11 +14,11 @@ let package = Package(
     ],
     dependencies: [.package(path: "PadDiagram"), .package(path: "LauncherTheme")],
     targets: [
-        .target(name: "ShellUI", dependencies: ["PadDiagram"], resources: [.process("Resources")]),
+        .target(name: "ShellUI", dependencies: ["PadDiagram", "LauncherTheme"], resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI", .product(name: "PadHardware", package: "PadDiagram")]),
         .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers"], resources: [.process("Resources")]),
         .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
-        .testTarget(name: "ShellUITests", dependencies: ["ShellUI", "PadDiagram"]),
+        .testTarget(name: "ShellUITests", dependencies: ["ShellUI", "PadDiagram", "LauncherTheme"]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers"], resources: [.copy("Fixtures")]),
         .testTarget(name: "LauncherThemeTests", dependencies: ["LauncherTheme"]),
         .testTarget(name: "ShellControllersTests", dependencies: ["ShellControllers", "ShellUI"])

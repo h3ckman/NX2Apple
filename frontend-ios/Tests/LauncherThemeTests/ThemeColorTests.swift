@@ -16,6 +16,11 @@ import Testing
         return all
     }()
 
+    static func blend(_ top: ThemeColor, _ strength: Double, over under: ThemeColor) -> ThemeColor {
+        func mix(_ a: UInt8, _ b: UInt8) -> Double { (Double(a) * strength + Double(b) * (1 - strength)) / 255 }
+        return ThemeColor(clampingRed: mix(top.red, under.red), green: mix(top.green, under.green), blue: mix(top.blue, under.blue))
+    }
+
     @Test func onlySixDigitCodesMakeAColor() {
         #expect(ThemeColor(hex: "#6EE7B7") == ThemeColor(red: 0x6E, green: 0xE7, blue: 0xB7))
         #expect(ThemeColor(hex: "#6ee7b7")?.hex == "#6EE7B7")
@@ -63,7 +68,8 @@ import Testing
             #expect(c.accent == color, "a button keeps the exact color")
             #expect(c.onAccent.contrast(with: c.accent) >= 4.5, "\(color.hex)")
             for surface in Self.surfaces(c) {
-                #expect(c.accentText.contrast(with: surface) >= 4.5, "text \(color.hex) \(c.accentText.hex) on \(surface.hex)")
+                // The screens draw some accent text at three-quarter strength, and it must still reach 4.5 there.
+                #expect(Self.blend(c.accentText, 0.75, over: surface).contrast(with: surface) >= 4.5, "text \(color.hex) \(c.accentText.hex) on \(surface.hex)")
                 #expect(c.highlight.contrast(with: surface) >= 4.5, "highlight \(color.hex) \(c.highlight.hex) on \(surface.hex)")
             }
         }

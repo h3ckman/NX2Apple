@@ -199,6 +199,19 @@ final class AppUpdateTests: XCTestCase {
         XCTAssertEqual(AppUpdate.untranslocated(app), app)
     }
 
+    /// Its release would be NX2Apple's own app, without the Custom channel the player chose.
+    func testAnAppWithACustomEngineIsNotReplacedByAnNX2AppleRelease() throws {
+        let app = try makeApp(in: temporary.appendingPathComponent("Applications", isDirectory: true), version: "0.4.7")
+        XCTAssertEqual(AppUpdate.installability(app, appVersion: "0.4.7"), .ok)
+        let plist = app.appendingPathComponent("Contents/Info.plist")
+        var info = try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: plist), format: nil) as? [String: Any])
+        info[CustomEngine.repositoryKey] = "someone/nxnative"
+        info[CustomEngine.publicKeyKey] = Data(repeating: 7, count: 32).base64EncodedString()
+        info[CustomEngine.builtKey] = "2026-12-29T20:11:05Z"
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0).write(to: plist)
+        XCTAssertEqual(AppUpdate.installability(app, appVersion: "0.4.7"), .developer)
+    }
+
     func testDeveloperBuildsDoNotUpdate() throws {
         // swift run: a bare executable's folder, no bundle
         let release = temporary.appendingPathComponent("frontend/.build/arm64-apple-macosx/release", isDirectory: true)

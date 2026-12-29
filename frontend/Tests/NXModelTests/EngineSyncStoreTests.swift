@@ -545,6 +545,87 @@ import XCTest
         XCTAssertNil(newApp.available, "the release is older than the app")
     }
 
+    /// The app's own Custom engine is always there to go back to, whatever the release says or whether it answers.
+    func testSwitchingBackToCustomWorksWithoutAUsableRelease() async throws {
+        let custom = try customApp(built: "2026-12-20T10:00:00Z")
+        let bundled = try makeBundled(id("a"))
+        for problem in ["offline", "newer interface", "wrong key", "lost archive"] {
+            let engines = EngineStore(root: temporary.appendingPathComponent("engines-" + problem))
+            let t = FakeTransport()
+            try publish(t, id: id("e"), channel: .stable, version: "1.2.3", base: stableBase + "1.2.3/")
+            autoUpdate = false
+            let store = makeStore(bundle: bundled, engines: engines, transport: t, publicKey: "", custom: custom)
+            await store.prepareEngine().value
+            await store.confirmChannel(.stable).value
+            XCTAssertEqual(store.selection.engineID, id("e"), problem)
+            switch problem {
+            case "offline": t.failing = true
+            case "newer interface": try publishCustom(t, id: id("b"), built: "2026-12-21T09:00:00Z", interface: EngineManifest.appInterface + 1)
+            case "wrong key": try publishCustom(t, id: id("b"), built: "2026-12-21T09:00:00Z", key: Curve25519.Signing.PrivateKey())
+            default: try publishCustom(t, id: id("b"), built: "2026-12-21T09:00:00Z"); t.files[customBase + "NX2Apple-engine.zip"] = nil
+            }
+            await store.confirmChannel(.custom).value
+            XCTAssertEqual(store.selection.channel, .custom, problem)
+            XCTAssertEqual(store.selection.engineID, id("a"), problem)
+            XCTAssertEqual(repo.path, engines.directory(for: id("a"))?.path, problem)
+        }
+    }
+
+    func testAVisitToStableDoesNotForgetTheNewestCustomEngine() async throws {
+        let engines = EngineStore(root: temporary.appendingPathComponent("engines"))
+        let bundled = try makeBundled(id("a"))
+        let custom = try customApp(built: "2026-12-20T10:00:00Z")
+        let t = FakeTransport()
+        try publish(t, id: id("e"), channel: .stable, version: "1.2.3", base: stableBase + "1.2.3/")
+        try publishCustom(t, id: id("d"), built: "2026-12-25T09:00:00Z")
+        let store = makeStore(bundle: bundled, engines: engines, transport: t, publicKey: "", custom: custom)
+        await store.prepareEngine().value
+        XCTAssertEqual(store.selection.engineID, id("d"))
+        await store.confirmChannel(.stable).value
+        try publishCustom(t, id: id("c"), built: "2026-12-21T09:00:00Z")   // an older manifest, signed with the right key
+        let again = makeStore(bundle: bundled, engines: engines, transport: t, publicKey: "", custom: custom)
+        await again.confirmChannel(.custom).value
+        XCTAssertEqual(again.selection.engineID, id("d"), "still in the store")
+
+        await again.confirmChannel(.stable).value
+        try FileManager.default.removeItem(at: try XCTUnwrap(engines.directory(for: id("d"))))
+        await again.confirmChannel(.custom).value
+        XCTAssertEqual(again.selection.engineID, id("a"), "gone from the store: the app's own, never the older release")
+    }
+
+    /// Both apps write the same settings. What a released app without Custom saved is told from what this one saved by the engine.
+    func testAReleasedAppInBetweenStartsCustomAgain() async throws {
+        let engines = EngineStore(root: temporary.appendingPathComponent("engines"))
+        let custom = try customApp(built: "2026-12-20T10:00:00Z")
+        autoUpdate = false
+        let first = makeStore(bundle: try makeBundled(id("a")), engines: engines, transport: FakeTransport(), custom: custom)
+        await first.prepareEngine().value
+        XCTAssertEqual(defaults.string(forKey: "engineVersion"), "", "a date would read as a very new version there")
+        // a release from before Custom knows these keys only
+        defaults.set("stable", forKey: "engineChannel"); defaults.set(id("e"), forKey: "engineID"); defaults.set("1.2.3", forKey: "engineVersion")
+        XCTAssertEqual(EngineSelection.load(defaults, custom: custom).channel, .custom)
+    }
+
+    func testAnExperimentalSavedBeforeCustomMovesToo() throws {
+        EngineSelection(channel: .experimental, engineID: id("b"), version: "1.2.3", previousID: "").save(defaults)
+        let custom = try customApp(built: "2026-12-20T10:00:00Z")
+        XCTAssertEqual(EngineSelection.load(defaults, custom: custom).channel, .custom)
+    }
+
+    func testStableWithTheSameEngineAsCustomStaysStable() async throws {
+        let engines = EngineStore(root: temporary.appendingPathComponent("engines"))
+        let bundled = try makeBundled(id("a"))
+        let custom = try customApp(built: "2026-12-20T10:00:00Z")
+        let t = FakeTransport()
+        try publish(t, id: id("a"), channel: .stable, version: "1.2.3", base: stableBase + "1.2.3/")
+        let store = makeStore(bundle: bundled, engines: engines, transport: t, publicKey: "", custom: custom)
+        await store.prepareEngine().value
+        await store.confirmChannel(.stable).value
+        let again = makeStore(bundle: bundled, engines: engines, transport: t, publicKey: "", custom: custom)
+        await again.prepareEngine().value
+        XCTAssertEqual(again.selection.channel, .stable)
+    }
+
     func testAnOlderCustomReleaseNeverReplacesANewerEngine() async throws {
         let engines = EngineStore(root: temporary.appendingPathComponent("engines"))
         let t = FakeTransport()

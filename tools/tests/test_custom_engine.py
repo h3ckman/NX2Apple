@@ -56,6 +56,7 @@ class Stamp(Case):
         super().setUp()
         self.plist = self.tmp / 'Info.plist'
         self.plist.write_bytes(plistlib.dumps({'CFBundleName': 'NX2Apple', 'NSHighResolutionCapable': True}))
+        git(self.root, 'init', '-q'); git(self.root, 'add', '.'); git(self.root, 'commit', '-qm', 'one')
 
     def values(self): return plistlib.loads(self.plist.read_bytes())
 
@@ -67,6 +68,14 @@ class Stamp(Case):
         self.assertEqual(v['NX2AppleEnginePublicKey'], KEY)
         self.assertRegex(v['NX2AppleEngineBuilt'], r'^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$')
         self.assertEqual(v['CFBundleName'], 'NX2Apple'); self.assertIs(v['NSHighResolutionCapable'], True)
+
+    def test_the_time_is_the_commits_so_an_old_checkout_makes_no_new_engine(self):
+        date = '2026-01-02T03:04:05Z'
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-q', '--amend', '-m', 'old'], cwd=self.root, check=True,
+                       env={**C.P.clean_env(), 'GIT_COMMITTER_DATE': date})
+        self.run_tool('stamp', str(self.plist)); self.assertEqual(self.values()['NX2AppleEngineBuilt'], date)
+        self.source('https://github.com/someone/nxnative.git\n')
+        self.run_tool('stamp', str(self.plist)); self.assertGreater(self.values()['NX2AppleEngineBuilt'], date, 'changed since: it is of now')
 
     def test_the_names_are_the_ones_the_app_reads(self):
         swift = (ROOT / 'frontend/Sources/NXCore/CustomEngine.swift').read_text()
@@ -120,6 +129,11 @@ class Keys(Case):
         self.assertEqual(len(base64.b64decode(sig, validate=True)), 64); self.assertFalse(sig.endswith('\n'))
         with self.assertRaises(C.Fail): C.sign(data, private, KEY)   # not the key of the file the app was built with
 
+    def test_a_swift_that_does_not_run_is_named_as_the_problem(self):
+        with mock.patch.object(C.subprocess, 'run', lambda *a, **k: subprocess.CompletedProcess(a, 72, '', 'xcrun: error: no developer tools')):
+            with self.assertRaisesRegex(C.Fail, 'no developer tools'): C.new_key_pair()
+            with self.assertRaisesRegex(C.Fail, 'no developer tools'): C.verified('a', 'b', KEY)
+
     def test_keygen_never_replaces_a_key(self):
         code, _ = self.run_tool('keygen')
         self.assertEqual(code, 2, 'the checkout has a public key')
@@ -145,7 +159,7 @@ class Publish(Case):
             p = mock.patch.object(C, name, f); p.start(); self.addCleanup(p.stop)
         p = mock.patch.object(R, 'gh', self.gh); p.start(); self.addCleanup(p.stop)
 
-    def push(self): git(self.root, 'update-ref', 'refs/remotes/origin/custom', 'HEAD')
+    def push(self, remote='origin'): git(self.root, 'update-ref', f'refs/remotes/{remote}/custom', 'HEAD')
 
     def engine(self, pin, series='0' * 12, date='2026-12-20T00:00:00Z'):
         self.eid, self.pin, self.date = f'{pin}-{series}', pin, date
@@ -161,13 +175,15 @@ class Publish(Case):
         done = lambda code=0, out='', err='': subprocess.CompletedProcess(a, code, out, err)
         if a[:2] == ('release', 'view'):
             if self.assets is None: return done(1, err='release not found')
+            if '--json' not in a: return done()
             return done(out=json.dumps({'assets': [{'name': n, 'digest': 'sha256:' + R.hashlib.sha256(b).hexdigest()} for n, b in self.assets.items()]}))
         if a[:2] == ('release', 'create'): self.assets = {}
         if a[:2] == ('release', 'upload'):
             f = Path(a[3])
             self.assets[f.name] = b'cut off' if f.name == self.fail_upload else f.read_bytes()
         if a[:2] == ('release', 'download'):
-            (Path(a[a.index('-D') + 1]) / R.MANIFEST).write_bytes(self.assets[R.MANIFEST])
+            for name in (a[i + 1] for i, x in enumerate(a) if x == '-p'):
+                if name in self.assets: (Path(a[a.index('-D') + 1]) / name).write_bytes(self.assets[name])
         if a[:2] == ('release', 'delete-asset'): del self.assets[a[3]]
         if a[0] == 'api': return done(out=''.join(json.dumps(m) + '\n' for m in self.commits))
         return done()
@@ -209,6 +225,36 @@ class Publish(Case):
         self.engine(PIN, series='1' * 12); self.run_tool('publish')
         self.assertIn('notes.txt', self.names())
 
+    def test_a_publish_that_stopped_halfway_is_repaired_by_the_next(self):
+        for damaged in ('latest.json.sig', 'latest.json', 'zip'):
+            self.assets = None
+            self.run_tool('publish'); good = dict(self.assets)
+            name = f'NX2Apple-engine-{self.eid}.zip' if damaged == 'zip' else damaged
+            for wreck in ('missing', 'cut off'):
+                self.assets = dict(good)
+                if wreck == 'missing': del self.assets[name]
+                else: self.assets[name] = b'cut off'
+                code, out = self.run_tool('publish')
+                self.assertEqual(code, 0, out)
+                for f in ('latest.json', 'latest.json.sig'): (self.tmp / f).write_bytes(self.assets[f])
+                self.assertTrue(C.verified(self.tmp / 'latest.json', self.tmp / 'latest.json.sig', R.read_pub(self.root / C.PUB)), (damaged, wreck))
+                self.assertEqual(R.hashlib.sha256(self.assets[f'NX2Apple-engine-{self.eid}.zip']).hexdigest(), self.published()['engine']['sha256'])
+
+    def test_a_raised_interface_is_published_for_the_same_engine(self):
+        self.run_tool('publish')
+        self.interface(2); git(self.root, 'commit', '-qam', 'two'); self.push()
+        self.assertEqual(self.run_tool('publish')[0], 0); self.assertEqual(self.published()['interface'], 2)
+
+    def test_an_older_checkout_is_never_published_over_a_newer_one(self):
+        self.run_tool('publish')
+        old = '2020-01-01T00:00:00Z'
+        git(self.root, 'checkout', '-q', '--orphan', 'older')
+        subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', 'commit', '-qm', 'old'], cwd=self.root, check=True,
+                       env={**C.P.clean_env(), 'GIT_COMMITTER_DATE': old, 'GIT_AUTHOR_DATE': old})
+        self.push(); self.engine(PIN, series='1' * 12)
+        code, out = self.run_tool('publish', '--allow-older')
+        self.assertEqual(code, 2); self.assertIn('older commit', out)
+
     def test_the_same_engine_is_not_published_twice(self):
         self.run_tool('publish'); self.calls.clear()
         code, out = self.run_tool('publish')
@@ -247,6 +293,8 @@ class Publish(Case):
         git(self.root, 'commit', '-qam', 'not pushed')
         code, out = self.run_tool('publish')
         self.assertEqual(code, 2); self.assertIn('push', out); self.assertIsNone(self.assets)
+        self.push(remote='upstream')
+        self.assertEqual(self.run_tool('publish')[0], 2, 'the notes link to origin')
 
     def test_a_dry_run_uploads_nothing_and_leaves_the_files(self):
         out_dir = self.tmp / 'out'

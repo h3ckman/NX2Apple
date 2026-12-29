@@ -5568,10 +5568,10 @@ index 42f3e19..05853f9 100644
  
  if __name__ == '__main__': unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 7a80f98..d7429e9 100755
+index 1544bcd..973b4cb 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
-@@ -2833,11 +2833,87 @@ def ensure_arm32_xlate(repo, dst_dir, logs):
+@@ -2780,11 +2780,87 @@ def ensure_arm32_xlate(repo, dst_dir, logs):
      return exe
  
  
@@ -5660,7 +5660,7 @@ index 7a80f98..d7429e9 100755
      try: workers = int(env['DM_REWRITE_J']) if env.get('DM_REWRITE_J') else None
      except ValueError: raise BuildError('DM_REWRITE_J must be a positive integer') from None
      if workers is not None and workers < 1: raise BuildError('DM_REWRITE_J must be a positive integer')
-@@ -2880,14 +2956,19 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
+@@ -2827,14 +2903,19 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
          rmtree(kf); swap_in(tmp, out); kf.write_text(f'{key}\n')
          PROG.end(', '.join(mods) + ' (arm32)')
          return g
@@ -5685,7 +5685,7 @@ index 7a80f98..d7429e9 100755
          PROG.end(f'{", ".join(mods)}{f" and {len(nros)} NROs" if nros else ""}, reused (inputs unchanged)')
          return g
      tmp = out.with_name(out.name + '.partial'); rmtree(tmp); tmp.mkdir(parents=True); logs.mkdir(parents=True, exist_ok=True)
-@@ -2899,7 +2980,7 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
+@@ -2846,7 +2927,7 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
      try:
          proc_group.run_parallel(
              names, cores,
@@ -5694,7 +5694,7 @@ index 7a80f98..d7429e9 100755
              lambda m: logs / f'rewrite_{m}.log',
              env=rewrite_env, tool='patch_nso.py',
              on_done=lambda done: PROG.set(done=done),
-@@ -2916,6 +2997,8 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
+@@ -2863,6 +2944,8 @@ def rewrite(py, repo, exe_dir, out, env, logs, g, provisional=False, *, romfs=No
          PROG.end(ok=False)
          raise BuildError(f'patch_nso.py finished without expected outputs: {", ".join(missing)}')
      rmtree(kf); swap_in(tmp, out); kf.write_text(f'{key}\n')
@@ -5703,7 +5703,7 @@ index 7a80f98..d7429e9 100755
      PROG.end(', '.join(mods) + (f' and {len(nros)} NROs' if nros else ''))
      return g
  
-@@ -2930,13 +3013,14 @@ def capture_shmap(g, rd):   # a readable shader map for a build-time Mac host bo
+@@ -2877,13 +2960,14 @@ def capture_shmap(g, rd):   # a readable shader map for a build-time Mac host bo
      return p
  
  
@@ -5719,7 +5719,7 @@ index 7a80f98..d7429e9 100755
      noted = set()
      while True:
          if not missing.is_file(): return g
-@@ -2970,7 +3054,7 @@ def capture_nro(py, repo, exe_dir, out, nro_dir, env, logs, g, provisional, *, r
+@@ -2917,7 +3001,7 @@ def capture_nro(py, repo, exe_dir, out, nro_dir, env, logs, g, provisional, *, r
          missing.write_text(''.join(f'{h}\t{n}\n' for h, n in missing_hashes.items()))
          rmtree(cap); rmtree(rd)
          PROG.end(f'{name}, {(nro_dir / f"{name}.nro").stat().st_size / 2**20:.1f} MB')
@@ -5728,7 +5728,7 @@ index 7a80f98..d7429e9 100755
  
  
  def captured_nros(patched):   # the folder of the NROs of a build that captured some (capture_nro): the shader split reads them, as it reads main, and the file table of Camelot's archive is in one
-@@ -5286,6 +5370,10 @@ def parse_args(argv):
+@@ -5217,6 +5301,10 @@ def parse_args(argv):
      ap.add_argument('--from-seed', nargs='?', const='auto', default=None, metavar='SEED_DIR',
                      help='fast refresh from a persistent build seed without NSPs or prod.keys (uses --title-id in --seed-cache-dir, or pass a seed folder directly)')
      ap.add_argument('--seed-cache-dir', help='folder holding persistent build seeds (default: app support build-seeds)')
@@ -5739,7 +5739,7 @@ index 7a80f98..d7429e9 100755
      ap.add_argument('--prefill-msl', action='append', default=[], metavar='PATH',
                      help='existing .app, .img with a DMMSLTR1 shader trailer, msl folder, or b-<chain>[.img] used for DMSH_PREFILL on shader chain changes (may be given more than once)')
      ap.add_argument('--keep-extracted', action=argparse.BooleanOptionalAction, help='keep the extracted game files after the IPA is built, for the next build (default: the KEEP_EXTRACTED setting, on)')
-@@ -5983,7 +6071,9 @@ def _run_build_pipeline(
+@@ -5914,7 +6002,9 @@ def _run_build_pipeline(
          + (f'; the game\'s languages: {" ".join(have_langs)}' if have_langs else '; the control data lists no languages (not checked)') + (' (DM_LANG=<code> in the run command changes it)' if mac else ' (DM_LANG=<code> in the app\'s Documents/env.txt changes it)'))
  
      patched = work / f'patched_{pkg_ver}'
@@ -5750,7 +5750,7 @@ index 7a80f98..d7429e9 100755
      chain_header(py, repo, env, logs)   # before any host is built
      if provisional or derived:   # (provisional) the heap check runs before any host boot (NRO capture, region check, shaders); both checks only change keys the host is built with, not the rewrite
          provisional_prep(py, repo, env, logs, g)
-@@ -5994,7 +6084,7 @@ def _run_build_pipeline(
+@@ -5925,7 +6015,7 @@ def _run_build_pipeline(
      _has_rom = Path(str(rfs.source(game))).exists()
      nro_dir = patched.with_name('nro_' + patched.name.removeprefix('patched_'))
      if _has_rom or from_seed_arg is None:

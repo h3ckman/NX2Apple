@@ -155,7 +155,7 @@ index 76fe16e..b9cbc4e 100644
      self.pad = dm_gamepad_view(self.view.bounds);
      self.pad.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
 diff --git a/dm/ios/Sources/main.m b/dm/ios/Sources/main.m
-index 8c177bd..74b2ac0 100644
+index 9cfb797..2f2bf4e 100644
 --- a/dm/ios/Sources/main.m
 +++ b/dm/ios/Sources/main.m
 @@ -19,6 +19,14 @@
@@ -188,7 +188,7 @@ index 8c177bd..74b2ac0 100644
      bool switches_ok = boot_switches(doc, res);
      dm_session_events_init(doc.fileSystemRepresentation, NULL, 1);   // before program_env so a missing variant or RomFS writes boot_failed
      if (!switches_ok) { dm_session_events_end_boot_failed(); return 0; }
-@@ -352,6 +368,12 @@ static int boot_env(void) {
+@@ -353,6 +369,12 @@ static int boot_env(void) {
      setenv("DM_SDCARD", [doc stringByAppendingPathComponent:@"sdmc"].fileSystemRepresentation, 0);   // SD card (hle_fs.c MountSdCard), visible in Files; created lazily on first mount
      setenv("DM_SYSTEM_DIR", [doc stringByAppendingPathComponent:@"system"].fileSystemRepresentation, 0);
      setenv("DM_GUEST_FILE_DIR", NSTemporaryDirectory().fileSystemRepresentation, 0);   // DM_GUEST_FILE (hle_svc.c) keeps the guest's memory in files there
@@ -2540,10 +2540,10 @@ index ee41d0f..4510057 100644
  if __name__ == '__main__':
      unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 060b1da..e85ae6e 100755
+index 88cb049..7cab5c5 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
-@@ -73,7 +73,7 @@ WORK_DIR = ''                           # the game's build folder (empty = <titl
+@@ -74,7 +74,7 @@ WORK_DIR = ''                           # the game's build folder (empty = <titl
  BUILD_ROOT = ''                         # one folder for every game's build folders, in place of the NSP folder: <this>/<title ID>_build; the survey goes there too (empty = the NSP folder; WORK_DIR overrides it)
  OUT_IPA = ''                            # output IPA (empty = <the profile's ipa> in the NSP folder); with PLATFORM 'mac-app' the output app (empty = <game name>.app in the NSP folder); an existing folder (not an .app) = that name in that folder
  APP_NAME = ''                           # app name on the home screen (empty = the game name in the base NSP)
@@ -2552,7 +2552,7 @@ index 060b1da..e85ae6e 100755
  ICON = ''                               # the app icon, a JPEG or PNG of any size (empty = the game's icon from its control data; a dump or NUP may have none)
  FALLBACK_ICON = ''                      # the app icon only when ICON is empty and the game has none of its own (a dump or NUP without one); empty = such an app's icon is blank
  ROMFS = 'bundle'                        # 'bundle' = the game files go into the IPA (or the Xcode app), as always; 'separate' = they stay out (DM_COPY_ROMFS=NO): the IPA is small, and its rebuilds do not pack or send the RomFS again.
-@@ -84,7 +84,7 @@ PREPARE_XCODE = False                   # prepare a per-game Xcode project and a
+@@ -85,7 +85,7 @@ PREPARE_XCODE = False                   # prepare a per-game Xcode project and a
  PLATFORM = 'ios'                        # 'ios' = the IPA (or the Xcode project); 'mac-app' = a double-clickable Mac app of the game; 'mac' = development: build only what running the game on this Mac needs (Mac shaders, the Mac host), no iOS shaders,
                                          #   Xcode project or IPA; keeps the extracted files and prints the command that runs the game (needs Apple silicon)
  MAC_SIGN = ''                            # PLATFORM 'mac-app': the codesign identity for the app, e.g. 'Developer ID Application: <name> (<team>)' (empty = ad-hoc); never with the hardened runtime
@@ -2561,7 +2561,7 @@ index 060b1da..e85ae6e 100755
  XCODE_WORKSPACE = ''                    # shared .xcworkspace (empty = NxNative.xcworkspace beside the game's NSP folder)
  LANGUAGE = ''                           # game language, a code or a name: 'ja', 'fr', 'de', 'es', 'zh-Hans', 'zh-Hant', 'ko', 'Japanese', ... (empty = English); it must be one the game supports (the console line lists them);
                                          #   DM_LANG=<code> in the app's Documents/env.txt changes it without a rebuild
-@@ -4633,60 +4633,193 @@ class PsoLines:
+@@ -4564,60 +4564,193 @@ class PsoLines:
  
  
  class IpaWatch:
@@ -2785,7 +2785,7 @@ index 060b1da..e85ae6e 100755
  
  
  def env_file_pairs(path):   # an environment file's switches (one KEY=VALUE per line, # starts a comment), read as the iOS app reads them (dm/ios/Sources/main.m)
-@@ -5096,12 +5229,16 @@ def parse_args(argv):
+@@ -5027,12 +5160,16 @@ def parse_args(argv):
      ap.add_argument('-p', '--package', help='version packed into the IPA, e.g. v327680 / v0 (default: the newest in the folder)')
      ap.add_argument('-o', '--out', help='output IPA, or app with --platform mac-app (default: <the profile\'s ipa>, or <game name>.app, in the NSP folder); an existing folder that is not an .app, or a path ending in /, puts that default name in that folder')
      ap.add_argument('--app-name', help='app name on the home screen (default: the game name in the base NSP)')
@@ -2803,7 +2803,7 @@ index 060b1da..e85ae6e 100755
      ap.add_argument('--acnh-speedfix', type=Path, metavar='DIR', help='opt in to Animal Crossing 60 fps on iOS using a checkout of tmouh/acnh-60fps v1.4.6')
      ap.add_argument('--romfs-overlay', action='append', metavar='DIR', help='mod folder(s) of game files (each a RomFS root, as DM_ROMFS_OVERLAY takes one) layered over the game\'s RomFS, in priority order: the first wins (repeatable or :-separated; packed into the iPhone or Mac app, or set in the Mac run command); their shaders are built beside the game\'s')
      ap.add_argument('--exefs-patches', action='append', metavar='DIR', help='folder(s) of Atmosphère/IPSwitch ExeFS code patches (*.ips, *.pchtxt) to bake into modules before rewriting, in priority order (repeatable or :-separated; default: EXEFS_PATCHES / DM_EXEFS_PATCHES)')
-@@ -5112,7 +5249,7 @@ def parse_args(argv):
+@@ -5043,7 +5180,7 @@ def parse_args(argv):
      ap.add_argument('--fallback-icon', help='the app icon only when --icon / ICON is not given and the game has none of its own (a dump or NUP without one), a JPEG or PNG of any size: a game with its own icon '
                      'keeps it, so a front end can pass a stand-in without knowing what the game carries (default: the FALLBACK_ICON setting, else such an app\'s icon is blank)')
      ap.add_argument('--mac-sign', help='--platform mac-app: the codesign identity for the app, e.g. "Developer ID Application: <name> (<team>)" (default: the MAC_SIGN setting, else ad-hoc)')
@@ -2812,7 +2812,7 @@ index 060b1da..e85ae6e 100755
      ap.add_argument('--xcode-workspace', help='workspace collecting prepared games (default: NxNative.xcworkspace beside the NSP folder; use with --prepare-xcode)')
      ap.add_argument('-l', '--language', help='game language, a code or a name: ja, fr, de, es, it, nl, pt, ru, ko, zh-Hans, zh-Hant, en-GB, fr-CA, es-419, pt-BR, pl, th, Japanese, ... (default: the LANGUAGE setting, else English); '
                      'it must be one the game supports, which the console lists')
-@@ -5152,6 +5289,89 @@ def parse_args(argv):
+@@ -5083,6 +5220,89 @@ def parse_args(argv):
      return ap.parse_args(argv)
  
  
@@ -2902,7 +2902,7 @@ index 060b1da..e85ae6e 100755
  def icon_file(value, option):
      """The image an icon option or setting names, None when it is empty. Checked when the build starts, not after the extraction: build_ipa.sh would only log a missing one"""
      if not value: return None
-@@ -5371,6 +5591,11 @@ def _main(args, cleanup):
+@@ -5302,6 +5522,11 @@ def _main(args, cleanup):
      if args.mac_sign and not mac_pack: raise BuildError('--mac-sign signs the Mac app: it needs --platform mac-app')
      if args.prebake and not mac_pack: raise BuildError('--prebake makes the Mac app\'s prewarm pipelines: it needs --platform mac-app')
      if mac and prepare_xcode: raise BuildError(f'--prepare-xcode makes an iPhone project: it cannot be combined with --platform {platform}')
@@ -2914,7 +2914,7 @@ index 060b1da..e85ae6e 100755
      if mac and not apple_silicon(): raise BuildError(f'--platform {platform} runs the game in the Mac host, which runs the game\'s own arm64 code natively: it needs a Mac with Apple silicon, and this Mac has an Intel processor')
      check_native_python()
      keep = KEEP_EXTRACTED if args.keep_extracted is None else args.keep_extracted
-@@ -5668,8 +5893,8 @@ def _main(args, cleanup):
+@@ -5599,8 +5824,8 @@ def _main(args, cleanup):
      if not app_name and not (mac and not mac_pack):
          if existing: raise BuildError(f'no game name in {base / "control.nacp"} or the game profile: give --app-name')
          raise BuildError(f'no game name in the base extraction ({base / "control.nacp"}; an older extraction did not save it: delete extract/ and run again, or give --app-name)')
@@ -2925,7 +2925,7 @@ index 060b1da..e85ae6e 100755
      if prepare_xcode:
          try: xcode_projects.check_bundle_id(workspace, project, bundle_id)
          except ValueError as e: raise BuildError(str(e)) from e
-@@ -5905,6 +6130,7 @@ def _main(args, cleanup):
+@@ -5836,6 +6061,7 @@ def _main(args, cleanup):
      else: ipa_env.pop('DM_IOS_ROMFS_OVERLAY', None)
      ipa_env.pop('FONT_PY', None)
      if prepare_xcode: ipa_env['DM_XCODE_PROJECT_DIR'] = str(project.parent)
@@ -2933,7 +2933,7 @@ index 060b1da..e85ae6e 100755
      separate = romfs_mode == 'separate'
      if separate: ipa_env['DM_COPY_ROMFS'] = 'NO'; say('game files: separate (DM_COPY_ROMFS=NO), left out of the app; the image stays at ' + str(romfs))
      if shader_files: ipa_env['DM_SHADER_FILES'] = '1'; say('shader library: its separate files (DM_SHADER_FILES=1), for install tools that cannot copy a large file')
-@@ -5926,6 +6152,19 @@ def _main(args, cleanup):
+@@ -5857,6 +6083,19 @@ def _main(args, cleanup):
          rows = [(0, g.id, patched, romfs, ios, gfx)] + [programs[n]['row'] for n in sorted(programs)]
          tsv.write_text('# program\tprofile\trewritten modules\tRomFS\tiOS shaders\tgraphics API (build_ipa.sh PROGRAMS_TSV)\n' + ''.join('\t'.join(map(str, r)) + '\n' for r in rows))
          say(f'one app holding programs {", ".join(str(r[0]) for r in rows)}')

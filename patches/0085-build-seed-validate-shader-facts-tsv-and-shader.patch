@@ -15,7 +15,7 @@ Issue: https://github.com/LNPANDY/NX2Apple/issues/1777
  4 files changed, 156 insertions(+), 8 deletions(-)
 
 diff --git a/dm/tools/build_seed.py b/dm/tools/build_seed.py
-index e1b4650..8b5ab25 100755
+index 28861a5..c8b28aa 100755
 --- a/dm/tools/build_seed.py
 +++ b/dm/tools/build_seed.py
 @@ -2481,11 +2481,18 @@ def save_seed(
@@ -40,7 +40,7 @@ index e1b4650..8b5ab25 100755
  
          for tname in ('c1_full.tsv', 'cb_extent.tsv', 'shader_map.tsv', 'shader_facts.tsv', 'shader_pairs.tsv', 'pso_pairs.tsv', 'geo_pairs.tsv'):
 diff --git a/dm/tools/build_seed_hooks.py b/dm/tools/build_seed_hooks.py
-index 10ba05b..633fb8f 100644
+index 7d70d6c..aa4f88d 100644
 --- a/dm/tools/build_seed_hooks.py
 +++ b/dm/tools/build_seed_hooks.py
 @@ -526,6 +526,17 @@ def _prepare_from_seed(args, from_seed_arg, seed_root, prefill_msl, gamemod, env
@@ -135,10 +135,10 @@ index 10ba05b..633fb8f 100644
      _nsp.PROG.end('seeded, reused (from build seed)')
      return g, pkey
 diff --git a/dm/tools/tests/test_build_seed_profile_version.py b/dm/tools/tests/test_build_seed_profile_version.py
-index 7f0c60b..33b0607 100644
+index 68a8a2e..b9d16ec 100644
 --- a/dm/tools/tests/test_build_seed_profile_version.py
 +++ b/dm/tools/tests/test_build_seed_profile_version.py
-@@ -890,6 +890,8 @@ class BuildSeedProfileVersionTests(unittest.TestCase):
+@@ -896,6 +896,8 @@ class BuildSeedProfileVersionTests(unittest.TestCase):
          (seed_dir / 'shader' / 'tables' / 'cb_extent.tsv').write_text('# chain b-89f44f9b6bb0 inputs old\n', encoding='utf-8')
          if shader_map_text is not None:
              (seed_dir / 'shader' / 'tables' / 'shader_map.tsv').write_text(shader_map_text, encoding='utf-8')
@@ -147,7 +147,7 @@ index 7f0c60b..33b0607 100644
          if with_provisional_dir:
              prof = seed_dir / 'profile' / tid
              prof.mkdir(parents=True, exist_ok=True)
-@@ -1088,6 +1090,8 @@ class BuildSeedProfileVersionTests(unittest.TestCase):
+@@ -1094,6 +1096,8 @@ class BuildSeedProfileVersionTests(unittest.TestCase):
                      os.environ[k] = v
          self.assertFalse((REPO / 'dm' / 'games' / tid / 'shader_map.tsv').exists())
          self.assertTrue((work_reg / 'profile' / tid / 'shader_map.tsv').is_file())

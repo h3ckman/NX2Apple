@@ -12,9 +12,9 @@ Issue: none
  dm/ios/Sources/DataBookmark.h          |  32 ++++++
  dm/ios/Sources/DataBookmark.m          |  79 ++++++++++++++
  dm/ios/Sources/DmIOS-Bridging-Header.h |   7 +-
- dm/ios/Sources/Launcher.swift          |  91 ++++++++++++++--
+ dm/ios/Sources/Launcher.swift          |  91 +++++++++++++++-
  dm/ios/Sources/front_ios.m             |  14 ++-
- dm/ios/Sources/main.m                  | 144 +++++++++++++++++++++----
+ dm/ios/Sources/main.m                  | 145 ++++++++++++++++++++++---
  dm/ios/project.yml                     |   2 +-
  dm/ios/tests/test_aoc_layouts.py       |  92 ++++++++++++++++
  dm/ios/tests/test_ipa_unsigned.py      |  13 ++-
@@ -23,7 +23,7 @@ Issue: none
  dm/ios/tests/test_variant_startup.py   |   2 +-
  dm/ios/tools/build_ipa.sh              |   9 +-
  dm/ios/tools/xcode_projects.py         |  34 +++++-
- 14 files changed, 534 insertions(+), 38 deletions(-)
+ 14 files changed, 535 insertions(+), 38 deletions(-)
  create mode 100644 dm/ios/Sources/DataBookmark.h
  create mode 100644 dm/ios/Sources/DataBookmark.m
  create mode 100644 dm/ios/tests/test_aoc_layouts.py
@@ -362,7 +362,7 @@ index 1da69f6..05672f6 100644
  }
  - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 diff --git a/dm/ios/Sources/main.m b/dm/ios/Sources/main.m
-index 01425a5..877605a 100644
+index 4a1d08e..041b084 100644
 --- a/dm/ios/Sources/main.m
 +++ b/dm/ios/Sources/main.m
 @@ -12,6 +12,7 @@
@@ -512,7 +512,7 @@ index 01425a5..877605a 100644
  static int boot_env(void) {
      NSFileManager *fm = NSFileManager.defaultManager;
      NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0];
-@@ -237,15 +335,34 @@ static int boot_env(void) {
+@@ -237,15 +335,35 @@ static int boot_env(void) {
      NSString *lang = [NSBundle.mainBundle objectForInfoDictionaryKey:@"DMLanguage"];
      if (!getenv("DM_LANG") && [lang isKindOfClass:NSString.class] && lang.length) setenv("DM_LANG", lang.UTF8String, 0);
      fprintf(stderr, "boot: game language %s\n", getenv("DM_LANG") ?: "en-US");
@@ -525,6 +525,7 @@ index 01425a5..877605a 100644
 +    // A game of several programs (program_env) takes the running program's files from the app.
 +    NSString *msl = nil;
 +    NSString *dm = program_env(&msl);
++    if (!dm) { dm_session_events_end_boot_failed(); return 0; }
 +    NSString *gdir = game_dir_for(DM_GAME_ID);
 +    NSString *romfs = romfs_locate(g_prog);
 +    BOOL per_game = [romfs hasPrefix:gdir];   // messaging nil is NO here: no data means the shared layout
@@ -551,7 +552,7 @@ index 01425a5..877605a 100644
      aoc_locate();   // add-on content: Documents/aoc, else <App>/aoc; an empty Documents/aoc explicitly selects no DLC
      NSString *pso = [res stringByAppendingPathComponent:@"pso"];   // the pipeline archive made offline (build_ipa.sh, dm/gfx/tools/pso_offline.py): the shader pairs' bases, which the device then does not build
      if ([fm fileExistsAtPath:pso]) setenv("DM_PSO_BUNDLE", pso.fileSystemRepresentation, 0);
-@@ -260,7 +377,7 @@ static int boot_env(void) {
+@@ -260,7 +378,7 @@ static int boot_env(void) {
  // The host's profile is the program's (DM_PROGRAM, main.c dm_game_cur). oe::ExecuteProgram records the program and its parameters in Documents/program.bin (DM_EXEC_OUT, hle_oe.c), names it on screen, schedules a
  // notification that opens the app (front_ios.m front_program_handoff) and ends; this start reads the record and takes it away, so a later start, after the player quit the game, is at the launcher as on the Switch.
  // Started from the record, the settings screen stays away (DM_LAUNCHER=0): the player is on the way into a game. Returns the program's dm folder (the host's modules folder), nil when its game files are missing
@@ -560,11 +561,15 @@ index 01425a5..877605a 100644
      NSFileManager *fm = NSFileManager.defaultManager;
      NSString *doc = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES)[0], *res = NSBundle.mainBundle.resourcePath;
      NSString *dmdir = [res stringByAppendingPathComponent:@"dm"], *msl = [res stringByAppendingPathComponent:@"msl"], *prog = nil;
-@@ -314,19 +431,10 @@ static NSString *program_env(void) {
+@@ -314,22 +432,13 @@ static NSString *program_env(void) {
              fprintf(stderr, "[RED] boot: cannot consume restart parameter (errno %d)\n", errno);
          }
      }
--    dm_game_init(NULL);   // load <App>/dm/game_profile.tsv and select DM_PROGRAM before romfs_locate() reads DM_GAME_ROMFS_MARKER
+-    if (!dm_game_init(NULL)) {   // load <App>/dm/game_profile.tsv and select DM_PROGRAM before romfs_locate() reads DM_GAME_ROMFS_MARKER
++    if (!dm_game_init(NULL)) {   // load the game profile and select DM_PROGRAM before boot_env reads DM_GAME_ID and DM_GAME_ROMFS_MARKER
+         fprintf(stderr, "[RED] boot: missing or invalid game_profile.tsv\n");
+         return nil;
+     }
 -    NSString *romfs = romfs_locate(prog);
 -    if (!romfs) return nil;
 -    fprintf(stderr, "boot: game files %s\n", romfs.fileSystemRepresentation);
@@ -575,7 +580,6 @@ index 01425a5..877605a 100644
 -    if ([fm fileExistsAtPath:sib]) setenv("DM_ROMFS_PROGRAMS", sib.fileSystemRepresentation, 0);
 -    setenv("DM_NVN_SHMAP", [dmdir stringByAppendingPathComponent:@"shader_map.tsv"].fileSystemRepresentation, 0);
 -    setenv("DM_MSL_DIR", msl.fileSystemRepresentation, 0);
-+    dm_game_init(NULL);   // load the game profile and select DM_PROGRAM before boot_env reads DM_GAME_ID and DM_GAME_ROMFS_MARKER
      NSString *control = [dmdir stringByAppendingPathComponent:@"control.nacp"];   // the game's control data (build_ipa.sh program_tables; hle_fs.c control_read)
      if ([fm fileExistsAtPath:control]) setenv("DM_CONTROL_NACP", control.fileSystemRepresentation, 0);
 +    g_prog = prog; *msl_out = msl;   // boot_env locates the game data (romfs_locate(g_prog)), so a game with none yet still reaches the launcher (per-game data folders)

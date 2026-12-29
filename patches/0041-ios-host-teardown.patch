@@ -8195,7 +8195,7 @@ index 8c99d94..7589701 100644
          }
      }
 diff --git a/dm/host/hle_fs.c b/dm/host/hle_fs.c
-index 3425506..ef67272 100644
+index d905599..5c3e461 100644
 --- a/dm/host/hle_fs.c
 +++ b/dm/host/hle_fs.c
 @@ -102,8 +102,8 @@ static void save_test_init(void) {
@@ -10096,10 +10096,10 @@ index 0000000..4625c9a
 +    g_rtld_manual_lookup = NULL;
 +}
 diff --git a/dm/host/main.c b/dm/host/main.c
-index 49874b6..a844270 100644
+index 451e219..90534c1 100644
 --- a/dm/host/main.c
 +++ b/dm/host/main.c
-@@ -183,6 +183,8 @@ int main(int argc, char **argv) {
+@@ -186,6 +186,8 @@ int main(int argc, char **argv) {
      if (atomic_load(&g_pre.started)) {
          pthread_join(g_pre.th, NULL);
          int same = argc == g_pre.argc; for (int i = 0; same && i < argc; i++) same = !strcmp(argv[i], g_pre.argv[i]);

@@ -186,7 +186,7 @@ index 5195ab2..eb2f7f3 100644
      IOHIDDeviceClose(hid->device,kIOHIDOptionsTypeNone); hid->opened=NO;
  }
 diff --git a/dm/host/front_mac.m b/dm/host/front_mac.m
-index 6d333db..3cb2a50 100644
+index 6b465c4..21a07e4 100644
 --- a/dm/host/front_mac.m
 +++ b/dm/host/front_mac.m
 @@ -1,7 +1,7 @@

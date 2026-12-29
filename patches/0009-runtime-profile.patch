@@ -1,23 +1,22 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: LNPANDY <lnp-andy@hotmail.com>
-Date: Thu, 12 Nov 2026 20:01:55 +0800
+From: Alex Heck <h3ckman@gmail.com>
+Date: Tue, 29 Dec 2026 03:45:33 -0500
 Subject: [PATCH] host: read game profile constants at run time for shared host
  builds
 
 nxnative loads the profile at run time itself now (game_profile.c), so what
 stays here is what the iPhone launcher needs on top: the profile's path is
 also taken from DM_PROFILE, the name NX2Apple's older launchers pass it under,
-a profile that is named and cannot be read is reported, and the log says
-when present snapshots are off.
+and the log says when present snapshots are off.
 
 Upstream-Status: fork-only (declined seedds/nxnative#492)
 Reason: One host binary runs multiple games in the iPhone shell, and an installed launcher that is older than the game names the profile DM_PROFILE
 Issue: LNPANDY/NX2Apple#226
 ---
  dm/gfx/nvn/nvn_mtl.m           |  1 +
- dm/host/game_profile.c         |  2 ++
- dm/host/tests/t_game_profile.c | 35 +++++++++++++++++++++++++++++++++-
- 3 files changed, 37 insertions(+), 1 deletion(-)
+ dm/host/game_profile.c         |  1 +
+ dm/host/tests/t_game_profile.c | 31 ++++++++++++++++++++++++++++++-
+ 3 files changed, 32 insertions(+), 1 deletion(-)
 
 diff --git a/dm/gfx/nvn/nvn_mtl.m b/dm/gfx/nvn/nvn_mtl.m
 index 05f8559..f780148 100644
@@ -32,22 +31,19 @@ index 05f8559..f780148 100644
  }
  static void snap_commit_wait(uint64_t v) { if (v) rec_note_wait(&g_snap_cmt, v); }
 diff --git a/dm/host/game_profile.c b/dm/host/game_profile.c
-index 172cc7f..d8dbfd2 100644
+index b1c66b6..7c1349b 100644
 --- a/dm/host/game_profile.c
 +++ b/dm/host/game_profile.c
-@@ -172,8 +172,10 @@ static char *read_dir_file_text(const char *dir, const char *rel) {
- 
- static char *discover_profile_text(const char *mod_dir) {
+@@ -255,6 +255,7 @@ static char *read_dir_file_text(const char *dir, const char *rel, char *path_out
+ static char *discover_profile_text(const char *mod_dir, char *path_out, size_t path_cap) {
+     if (path_out && path_cap) path_out[0] = 0;
      const char *env_path = getenv("DM_GAME_PROFILE");
 +    if (!env_path || !*env_path) env_path = getenv("DM_PROFILE");   // the name NX2Apple's older iPhone launchers pass it under
-     char *txt = env_path && *env_path ? read_file_text(env_path) : NULL;
-     if (txt) return txt;
-+    if (env_path && *env_path) fprintf(stderr, "[RED] game profile %s cannot be read\n", env_path);
-     txt = read_dir_file_text(mod_dir, "game_profile.tsv");
-     if (txt) return txt;
-     char exe[2048];
+     if (env_path && *env_path) {
+         if (path_out && path_cap) snprintf(path_out, path_cap, "%s", env_path);
+         char *txt = read_file_text(env_path);
 diff --git a/dm/host/tests/t_game_profile.c b/dm/host/tests/t_game_profile.c
-index cb72a61..faed9d1 100644
+index 4064739..ba2df6b 100644
 --- a/dm/host/tests/t_game_profile.c
 +++ b/dm/host/tests/t_game_profile.c
 @@ -15,7 +15,20 @@ static void write_file(const char *path, const char *txt) {
@@ -71,12 +67,12 @@ index cb72a61..faed9d1 100644
 +    if (argc > 1) { puts(DM_GAME_ID); return 0; }
      char tmp[] = "/tmp/t_game_profile.XXXXXX";
      CHECK(mkdtemp(tmp) != NULL, "mkdtemp");
-     char p1[512], p2[512];
-@@ -107,6 +120,26 @@ int main(void) {
-     dm_game_set_override(NULL);
+     char p1[512], p2[512], p3[512], bad[512];
+@@ -163,6 +176,22 @@ int main(void) {
      CHECK(!strcmp(DM_GAME_ID, "010049900F546000"), "override cleared");
+     CHECK(!strcmp(DM_GAME_APP_TITLE_ID, "010049900F546000"), "app_title_id restored");
  
-+    // 5. DM_PROFILE, the name NX2Apple's older iPhone launchers pass the game framework's profile under. Each case is a fresh process: the first load decides.
++    // 6. DM_PROFILE, the name NX2Apple's older iPhone launchers pass the game framework's profile under. Each case is a fresh process: the first load decides.
 +    static const struct { const char *name, *now, *before, *id; } env[] = {
 +        {"DM_PROFILE alone names the profile", NULL, "single.tsv", "0100ABCDEF012000"},
 +        {"DM_GAME_PROFILE wins over DM_PROFILE", "multi.tsv", "single.tsv", "010049900F546000"},
@@ -91,11 +87,7 @@ index cb72a61..faed9d1 100644
 +        setenv("DM_PROFILE", before, 1);
 +        CHECK(run_child(argv[0], line, sizeof line) == 0 && !strcmp(line, env[i].id), env[i].name);
 +    }
-+    // A profile that is named and cannot be read is reported: the defaults that follow are no game's
-+    setenv("DM_GAME_PROFILE", "/nonexistent/game_profile.tsv", 1);
-+    char line[256] = "";
-+    CHECK(run_child(argv[0], line, sizeof line) == 0 && strstr(line, "[RED]") && strstr(line, "/nonexistent/game_profile.tsv"), "an unreadable profile is reported");
 +
      unlink(p1);
      unlink(p2);
-     rmdir(tmp);
+     unlink(p3);

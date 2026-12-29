@@ -254,7 +254,7 @@ index 0000000..444e186
 +if __name__ == '__main__':
 +    unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 8b0100c..88eb72c 100755
+index c9e37db..10a3d50 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -34,6 +34,7 @@
@@ -265,7 +265,7 @@ index 8b0100c..88eb72c 100755
  import ast, collections, contextlib, ctypes, errno, getpass, gzip, hashlib, importlib.util, json, os, re, shlex, shutil, signal, struct, subprocess, sys, tempfile, threading, time, types, zlib
  from pathlib import Path
  sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dm/games"))
-@@ -540,7 +541,177 @@ def tool_env(environ=os.environ):
+@@ -541,7 +542,177 @@ def tool_env(environ=os.environ):
      return run_saves.cloud_off(dict(environ, PATH=os.pathsep.join([environ.get('PATH') or '/usr/bin:/bin:/usr/sbin:/sbin'] + TOOL_PATHS)))
  
  
@@ -443,7 +443,7 @@ index 8b0100c..88eb72c 100755
  def is_package(path):   # what nx_extract's OpenNsp opens: an XCI / XCZ by the card header's magic at 0x100, else a PFS0 (NSP, NSZ)
      with open(path, 'rb') as f: h = f.read(0x104)
      return h[:4] == b'PFS0' or h[0x100:] == b'HEAD'
-@@ -1782,7 +1953,7 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
+@@ -1729,7 +1900,7 @@ def extracted(log):   # (files, bytes) from the summary lines nx_extract wrote t
      return (sum(int(n) for n, _ in rows), int(sum(float(mb) for _, mb in rows) * 2**20)) if rows else None
  
  
@@ -452,7 +452,7 @@ index 8b0100c..88eb72c 100755
      """One version of the packages (base, and upd when it has an update) → <ex>/<name>/: ExeFS/ and RomFS.img. The build IDs are checked by the caller (build_mismatch); app: the application
      read from the packages (--app). Reused while its key (<name>/extract.key, extraction_key: nx_extract, the source packages, the options) is that of the extraction that made it; a folder with no
      key, from a build before the key, a NUP or a dump folder, is extracted again once. The image must be a valid one (its index checked), not hold the profile's RomFS marker: the
-@@ -1803,7 +1974,8 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, nsz=None):
+@@ -1750,7 +1921,8 @@ def extract(nx, keys, ex, name, base, upd, logs, app, repo, nsz=None):
      def poll():
          n, b_sz = tree_size(tmp); return {'done': b_sz, 'note': f'{n:,} files'}
      PROG.stage(f'extract {name}', poll=poll, unit='B', total=last[1] if last else b.stat().st_size + (u.stat().st_size if u and u != b else 0), est=not last)
@@ -462,7 +462,7 @@ index 8b0100c..88eb72c 100755
      swap_in(tmp, dst)   # the old folder goes whole, its key and offline pages with it
      n, b_sz = extracted(log) or (0, 0)
      kf.write_text(f'{key}\n{n:,} files, {amount(b_sz, "B")}\n')
-@@ -1915,13 +2087,15 @@ def scan_nup(paths, want=None, program=None, packed_with=None):
+@@ -1862,13 +2034,15 @@ def scan_nup(paths, want=None, program=None, packed_with=None):
      return app, {'base': base, 'updates': sorted(vers.items()), 'dlc': [(tid, None, k) for tid, k in sorted(dlc.items())], 'nup': n}
  
  
@@ -479,7 +479,7 @@ index 8b0100c..88eb72c 100755
          how = pack_nup.pack_version(n, k, base, app, dst, say=lambda s: None, step=lambda s: PROG.set(step=s), note=say)
      except pack_nup.Error as e: raise BuildError(str(e)) from e
      PROG.end(amount((dst / 'RomFS.img').stat().st_size, 'B') + {'kept': ', reused (inputs unchanged)', 'verified': ', reused (image checked)'}.get(how, ''))
-@@ -2362,6 +2536,11 @@ def extract_aoc(nx, keys, repo, work, app, fam, logs, nsz=None):
+@@ -2309,6 +2483,11 @@ def extract_aoc(nx, keys, repo, work, app, fam, logs, nsz=None):
      if fam.get('nup'):
          rmtree(work / 'aoc.key')
          PROG.stage('unpack DLC', step='unpacking')
@@ -491,7 +491,7 @@ index 8b0100c..88eb72c 100755
          try: pack_nup.pack_dlc(fam['nup'], app, {tid: k for tid, _, k in fam['dlc']}, work / 'aoc', say=lambda s: None)
          except pack_nup.Error as e: raise BuildError(str(e)) from e
          PROG.end(f'{len(fam["dlc"])} DLC')
-@@ -3750,17 +3929,25 @@ def split_shaders(py, repo, roms, mains, pkg, env, logs, g, provisional=False, o
+@@ -3676,17 +3855,25 @@ def split_shaders(py, repo, roms, mains, pkg, env, logs, g, provisional=False, o
      tmp = pkg.with_name(pkg.name + '.partial'); rmtree(tmp); (tmp / 'tables').mkdir(parents=True)
      def counted(ln):   # shader_split.py's 'progress: <done>/<total>'
          if m := re.fullmatch(r'progress: (\d+)/(\d+)', ln): PROG.set(done=int(m[1]), total=int(m[2]), unit='files')
@@ -528,7 +528,7 @@ index 8b0100c..88eb72c 100755
      m = re.search(r'shaders: (\d+) \(', text)
      bad = re.search(r'^\[RED\] (\d+) file\(s\) could not be read.*$', text, re.M)   # the split leaves out a file no reader reads (its own red line per file in the log) and goes on
      if bad and not provisional and not ALLOW_DAMAGED:   # --allow-damaged still has to pass every registered shader-table comparison below
-@@ -5300,9 +5487,9 @@ def _main(args, cleanup):
+@@ -5231,9 +5418,9 @@ def _main(args, cleanup):
      dump_extra = {**({'under': dump_under} if dump_under is not None else {}), **({'siblings': dump_sibs} if dump_sibs else {})}
      for ver in versions:   # each merged version streams directly into its own image
          b, u = picks[ver]

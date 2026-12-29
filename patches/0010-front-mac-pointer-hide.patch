@@ -13,7 +13,7 @@ Issue: LNPANDY/NX2Apple#280
  2 files changed, 36 insertions(+), 1 deletion(-)
 
 diff --git a/dm/host/front_mac.m b/dm/host/front_mac.m
-index d2e86f6..ddca645 100644
+index 39bc5ec..3db6cd1 100644
 --- a/dm/host/front_mac.m
 +++ b/dm/host/front_mac.m
 @@ -2503,6 +2503,12 @@ void front_run(void (*guest)(void)) {

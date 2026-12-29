@@ -7,7 +7,7 @@ The manifest has the shape of EngineManifest.Manifest (frontend/Sources/NXCore/E
    "built": "2026-10-31T02:00:00Z", "upstream_date": "2026-10-30T18:12:44Z",     (upstream_date optional: see below)
    "engine": {"asset": "NX2Apple-engine.zip", "sha256": "<64 hex>", "size": 91553652},
    "app": {"asset": "NX2Apple-macOS-arm64.zip", "sha256": "...", "size": 1234},          (stable only, optional)
-   "sources": ["https://github.com/LNPANDY/NX2Apple/releases/download/v0.8.0/"]}
+   "sources": ["https://github.com/LNPANDY/NX2Apple/releases/download/v0.8.0/"], "interface": 1}
 
 `pin` and `engine_id` come from the engine zip itself (its .upstream-ref and .engine-id, written by `tools/engine.py tree`), so the
 manifest cannot disagree with the asset it describes. The signature is a detached Ed25519 signature over the exact bytes of
@@ -16,6 +16,11 @@ latest.json, base64, in latest.json.sig next to it (EngineManifest.verify(manife
 `upstream_date` is the commit date of the pin in seedds/nxnative (UTC). The launcher compares it between the stable and the experimental
 manifest, so it can tell that Experimental is not ahead of Stable (LNPANDY/NX2Apple#1095). `publish --upstream-date auto` asks the GitHub API
 for it and leaves the field out, with a warning, when the API does not answer. A manifest without the field is valid: "unknown".
+
+`interface` is EngineManifest.appInterface of this checkout's launcher. A launcher with a lower number refuses the engine and asks for a newer
+app. Launchers from before the field ignore it.
+
+A third channel, `custom`, is a fork's own engine with a key of its own: tools/custom_engine.py publishes it with the functions here.
 
 The private key is the repository secret ENGINE_SIGNING_KEY: base64 of the 32 raw bytes. Signing is optional for now. When the secret is
 set, `publish` signs, and its public key must equal the one in frontend/engine-signing.pub, which the launcher compiles in: a key that
@@ -65,6 +70,8 @@ MANIFEST = 'latest.json'
 SIGNATURE = 'latest.json.sig'
 GITHUB_REPO = 'LNPANDY/NX2Apple'
 EXPERIMENTAL_TAG = 'engine-experimental'
+INTERFACE_FILE = 'frontend/Sources/NXCore/EngineManifest.swift'
+FIXED_TAG_CHANNELS = {'experimental': 'Engine (experimental)', 'custom': 'Engine (custom)'}     # one pre-release each, and its title
 ENGINE_ID = re.compile(r'[0-9a-f]{40}-[0-9a-f]{12}')
 UPSTREAM_REPO = 'seedds/nxnative'
 UTC_TIME = re.compile(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ')
@@ -188,8 +195,16 @@ def engine_identity(zip_path):
     return pin, eid
 
 
-def build_manifest(engine_zip, version, channel, tag, app_zip=None, repo=GITHUB_REPO, built=None, extra_sources=(), upstream_date=None):
-    if channel not in ('stable', 'experimental'): raise Fail(f'channel must be stable or experimental, not {channel!r}')
+def app_interface(root=REPO):
+    """EngineManifest.appInterface, the number a launcher compares with a manifest's."""
+    f = Path(root) / INTERFACE_FILE
+    m = re.search(r'(?m)^    package static let appInterface = (\d+)$', f.read_text(encoding='utf-8')) if f.is_file() else None
+    if m is None: raise Fail(f'{f} has no line `package static let appInterface = <number>`')
+    return int(m.group(1))
+
+
+def build_manifest(engine_zip, version, channel, tag, app_zip=None, repo=GITHUB_REPO, built=None, extra_sources=(), upstream_date=None, root=REPO):
+    if channel != 'stable' and channel not in FIXED_TAG_CHANNELS: raise Fail(f'unknown channel {channel!r}')
     if not version.strip(): raise Fail('--version is empty')
     pin, eid = engine_identity(engine_zip)
     built = built or datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
@@ -199,6 +214,7 @@ def build_manifest(engine_zip, version, channel, tag, app_zip=None, repo=GITHUB_
         m['upstream_date'] = upstream_date
     if app_zip: m['app'] = asset(app_zip)
     m['sources'] = [f'https://github.com/{repo}/releases/download/{tag}/', *extra_sources]
+    m['interface'] = app_interface(root)
     return (json.dumps(m, indent=2) + '\n').encode()
 
 
@@ -255,10 +271,10 @@ def upload(files, tag, repo, channel, notes):
     """Engine zip first, the manifest and its signature last, so a launcher that reads the new manifest finds its zip.
     Without a signature among the files, an older latest.json.sig on the release is removed first: it would not match the new manifest."""
     exists = gh('release', 'view', tag, '-R', repo, check=False).returncode == 0
-    if channel == 'experimental':
+    if channel in FIXED_TAG_CHANNELS:
         # A pre-release under a fixed tag, never "latest", so it never becomes what the app's own update looks at.
         if exists: gh('release', 'edit', tag, '-R', repo, '--prerelease', '--latest=false', '--notes', notes)
-        else: gh('release', 'create', tag, '-R', repo, '--prerelease', '--latest=false', '--title', 'Engine (experimental)', '--notes', notes)
+        else: gh('release', 'create', tag, '-R', repo, '--prerelease', '--latest=false', '--title', FIXED_TAG_CHANNELS[channel], '--notes', notes)
     elif not exists:
         raise Fail(f'the release {tag} does not exist: the release workflow creates it before it publishes the engine')
     if SIGNATURE not in [Path(f).name for f in files]:

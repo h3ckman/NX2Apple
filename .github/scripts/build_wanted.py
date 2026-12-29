@@ -26,14 +26,17 @@ COMPARE_FILE_LIMIT = 300
 # What build-mac-app.yml consumes besides Swift sources: a path ending in / is a folder.
 PACKAGING = (
     '.github/workflows/build-mac-app.yml',
+    '.engine-source',
     '.upstream-ref',
     'patches/series',
     'tools/engine.py',
     'tools/release_manifest.py',
+    'tools/custom_engine.py',
     'tools/release_notes.py',
     'tools/requirements-release.txt',
     'frontend/Package.swift',
     'frontend/Package.resolved',
+    'frontend/engine-custom.pub',
     'frontend/engine-signing.pub',
     'frontend/nxbuild.pin',
     'frontend/Resources/',

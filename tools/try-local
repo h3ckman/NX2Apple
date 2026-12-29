@@ -162,6 +162,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+python3 tools/custom_engine.py stamp "$app/Contents/Info.plist"   # the Custom engine channel, for a checkout with a key of its own
 plutil -lint "$app/Contents/Info.plist" > /dev/null
 codesign --force --deep --sign - "$app"
 codesign -v --deep --strict "$app"

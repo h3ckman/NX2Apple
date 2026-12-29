@@ -32,7 +32,7 @@ Issue: none
  create mode 100644 dm/tools/tests/test_cheat_fetch.py
 
 diff --git a/dm/host/dm.h b/dm/host/dm.h
-index 0817904..ceb3805 100644
+index a22c958..9ab6712 100644
 --- a/dm/host/dm.h
 +++ b/dm/host/dm.h
 @@ -153,6 +153,7 @@ typedef struct {
@@ -1181,7 +1181,7 @@ index 08f3621..b31f78f 100644
      uint64_t k = atomic_load(&g_axes); for (int i = 0; i < 4; i++) a[i] = pick(a[i], ax(k, i));
      return (b & 0xffffull) | stick_dirs(a);
 diff --git a/dm/host/loader.c b/dm/host/loader.c
-index 12634c0..833d4bc 100644
+index 70f996e..d706ac5 100644
 --- a/dm/host/loader.c
 +++ b/dm/host/loader.c
 @@ -580,6 +580,7 @@ static void read_layout(module_t *m, const char *dir) {
@@ -5568,7 +5568,7 @@ index 42f3e19..05853f9 100644
  
  if __name__ == '__main__': unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 1544bcd..973b4cb 100755
+index b3301e6..d53922c 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -2780,11 +2780,87 @@ def ensure_arm32_xlate(repo, dst_dir, logs):

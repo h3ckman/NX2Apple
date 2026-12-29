@@ -5695,7 +5695,7 @@ index 0000000..66d6aa4
 +first. For repeated development builds, the packer's existing `--mac-sign`
 +option can use a stable signing identity, see [Mac app signing](development.md#a-mac-app).
 diff --git a/docs/reference/services.md b/docs/reference/services.md
-index 631eb72..428aa73 100644
+index 0b7c6ee..7a55326 100644
 --- a/docs/reference/services.md
 +++ b/docs/reference/services.md
 @@ -621,6 +621,27 @@ Most service calls can be found before they crash, before the first boot or the

@@ -2540,7 +2540,7 @@ index ee41d0f..4510057 100644
  if __name__ == '__main__':
      unittest.main()
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 88cb049..7cab5c5 100755
+index 233a53e..6494d96 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -74,7 +74,7 @@ WORK_DIR = ''                           # the game's build folder (empty = <titl

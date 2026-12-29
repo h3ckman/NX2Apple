@@ -10851,7 +10851,7 @@ index 9a8fcee..0d8cdbe 100644
  
  
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 7cab5c5..1544bcd 100755
+index 6494d96..b3301e6 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -58,6 +58,9 @@ import tree_tar   # one file in place of a build's folders of many small files

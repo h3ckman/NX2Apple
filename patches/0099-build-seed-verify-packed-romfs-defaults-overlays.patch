@@ -15,7 +15,7 @@ Issue: LNPANDY/NX2Apple#1977
  4 files changed, 342 insertions(+), 6 deletions(-)
 
 diff --git a/dm/tools/build_seed.py b/dm/tools/build_seed.py
-index f85b293..e77df77 100755
+index 4a59901..1ee1fb1 100755
 --- a/dm/tools/build_seed.py
 +++ b/dm/tools/build_seed.py
 @@ -2752,7 +2752,9 @@ def save_seed(
@@ -50,7 +50,7 @@ index f85b293..e77df77 100755
              romfs_id = _normalize_romfs_identity(prev_seed.get('romfs_identity'))
  
 diff --git a/dm/tools/build_seed_hooks.py b/dm/tools/build_seed_hooks.py
-index 0f8ce5d..2cf8a94 100644
+index b31139c..860e667 100644
 --- a/dm/tools/build_seed_hooks.py
 +++ b/dm/tools/build_seed_hooks.py
 @@ -218,8 +218,8 @@ def _romfs_image_identity(img_path, title='', version='', build=''):

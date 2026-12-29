@@ -138,7 +138,7 @@ index b173f94..6ec2d38 100644
  
  #if TARGET_OS_OSX
 diff --git a/dm/host/dm.h b/dm/host/dm.h
-index 37e58bb..0817904 100644
+index ec28c3a..a22c958 100644
 --- a/dm/host/dm.h
 +++ b/dm/host/dm.h
 @@ -388,5 +388,10 @@ void dm_gfx_capture_cancel(uint64_t id);         // cancel a pending dm_gfx_capt

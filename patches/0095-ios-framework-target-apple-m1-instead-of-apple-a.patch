@@ -7,13 +7,12 @@ Subject: [PATCH] ios/framework: target apple-m1 instead of apple-a18 in
 Upstream-Status: fork-only
 Reason: Build game frameworks for apple-m1 so M1 iPads do not hit SIGILL on I8MM
 Issue: LNPANDY/NX2Apple#1847
-
 ---
  dm/ios/project-framework.yml | 6 +++---
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/dm/ios/project-framework.yml b/dm/ios/project-framework.yml
-index 7e9f477..1b5ffc7 100644
+index 9ae95cb..39acad0 100644
 --- a/dm/ios/project-framework.yml
 +++ b/dm/ios/project-framework.yml
 @@ -91,7 +91,7 @@ targets:

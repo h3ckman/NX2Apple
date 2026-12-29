@@ -331,7 +331,7 @@ index 5779fba..ee45ae2 100644
          self.assertEqual((self.settings_env['SETTINGS_PLATFORM'], self.settings_env['GFXAPI'], self.settings_env['DM_LANG']), ('mac', 'nvn', 'en-US'))
          o, tmp = self.pack_cmd('vulkan', aoc=Path('/x/aoc'), sign='Developer ID Application: X (T)')
 diff --git a/scripts/build_ipa_from_nsp.py b/scripts/build_ipa_from_nsp.py
-index 46124db..3ee17bc 100755
+index 709034f..92a2093 100755
 --- a/scripts/build_ipa_from_nsp.py
 +++ b/scripts/build_ipa_from_nsp.py
 @@ -4924,7 +4924,8 @@ def mac_app(py, repo, out, app, work, game, patched, host, font, msl, aoc, gfx,

@@ -489,6 +489,21 @@ class ReleaseCandidate(unittest.TestCase):
         self.assertEqual(code, 1); self.assertIn('::error title=Not the tested build::', text)
 
 
+class Interface(unittest.TestCase):
+    """The launcher interface every manifest names. No key needed."""
+
+    def test_the_manifest_names_the_interface_of_this_checkouts_launcher(self):
+        tmp = Path(tempfile.mkdtemp(prefix='test-manifest-')); self.addCleanup(__import__('shutil').rmtree, tmp, True)
+        z = tmp / 'engine.zip'
+        with zipfile.ZipFile(z, 'w') as f: f.writestr('.engine-id', EID + '\n'); f.writestr('.upstream-ref', PIN + '\n')
+        m = json.loads(R.build_manifest(z, '1.0.0', 'stable', 'v1.0.0'))
+        self.assertEqual(m['interface'], R.app_interface()); self.assertGreaterEqual(m['interface'], 1)
+
+    def test_a_launcher_without_the_line_is_an_error(self):
+        tmp = Path(tempfile.mkdtemp(prefix='test-manifest-')); self.addCleanup(__import__('shutil').rmtree, tmp, True)
+        with self.assertRaises(R.Fail): R.app_interface(tmp)
+
+
 class UpstreamDateDecision(unittest.TestCase):
     """The pure part of the guard: no gh, no network, no key."""
 

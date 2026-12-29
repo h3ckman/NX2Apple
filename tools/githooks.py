@@ -3,8 +3,8 @@
 
 pre-push runs the checks that match what the push changes. Each is the command CI or AGENTS.md ("Checks") names, run from the
 repository root. A push that touches only docs runs none, and a push that deletes a ref is skipped.
-pre-commit runs only the patch queue check, and only when patches/ or .upstream-ref is staged. It takes seconds.
-That check reads the working tree, so both hooks stop when patches/ or .upstream-ref there is not what is being committed or pushed.
+pre-commit runs only the patch queue check, and only when patches/, .upstream-ref or .engine-source is staged. It takes seconds.
+That check reads the working tree, so both hooks stop when one of those there is not what is being committed or pushed.
 Install the hooks with `git config core.hooksPath .githooks`: tools/engine.py does it for you.
 """
 import os
@@ -18,13 +18,13 @@ import patches as P
 
 ROOT = Path(__file__).resolve().parent.parent
 ZERO = '0' * 40
-QUEUE_PATHS = ('patches', '.upstream-ref')
+QUEUE_PATHS = ('patches', '.upstream-ref', '.engine-source')
 SYNC = 'python3 tools/engine.py -q sync'   # these tests read engine/ (AGENTS.md, "Checks"); a no-op when it is current
 
 Check = namedtuple('Check', 'name prefixes command cwd sync')
 
 CHECKS = (
-    Check('patch queue', ('patches/', '.upstream-ref'), 'python3 tools/engine.py check', '.', False),
+    Check('patch queue', ('patches/', '.upstream-ref', '.engine-source'), 'python3 tools/engine.py check', '.', False),
     Check('Qt front end', ('frontend-qt/', 'frontend/l10n/', 'frontend/Sources/', 'frontend/Tests/l10n-key-rules.json'), 'python3 -m unittest discover -s frontend-qt/tests', '.', True),
     Check('tools', ('tools/',), 'python3 -m unittest discover tools/tests', '.', True),
     Check('triage scripts', ('.github/scripts/',), 'python3 -m unittest discover -s .github/scripts/tests', '.', True),
@@ -158,15 +158,15 @@ def stack_queue_problems(chain):
     has_tip_series = 'patches/series' in tip_tree
     tip_series = series_lines(tip_tree['patches/series'][1]) if has_tip_series else []
     if tip_series is None: return ['patches/series'], f'could not read patches/series at stack tip {tip[:12]}.'
-    tip_upstream = tip_tree.get('.upstream-ref')
     allowed_meta = {'patches/series', 'patches/README.md', 'patches/fork_env_switches.tsv', 'patches/fork_settings.md'}
     for sha in chain[:-1]:
         lower_tree = queue_tree(sha)
         if lower_tree is None: return [], f'could not inspect commit {sha[:12]}.'
         bad_lower = sorted(p for p, (mode, _) in lower_tree.items() if mode not in REGULAR_MODES)
         if bad_lower: return bad_lower, f'commit {sha[:12]} has non-regular files in the patch queue.'
-        if lower_tree.get('.upstream-ref') != tip_upstream:
-            return ['.upstream-ref'], f'commit {sha[:12]} has a different .upstream-ref than stack tip {tip[:12]}.'
+        for name in ('.upstream-ref', '.engine-source'):
+            if lower_tree.get(name) != tip_tree.get(name):
+                return [name], f'commit {sha[:12]} has a different {name} than stack tip {tip[:12]}.'
         if ('patches/series' in lower_tree) != has_tip_series:
             return ['patches/series'], f'commit {sha[:12]} and stack tip {tip[:12]} disagree on patches/series presence.'
         lower_series = series_lines(lower_tree['patches/series'][1]) if has_tip_series else []

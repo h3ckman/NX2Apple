@@ -33,7 +33,9 @@ import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-UPSTREAM = 'seedds/nxnative'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import patches as P
+
 LOCALIZATION = 'frontend/l10n/en.json'
 LAUNCHER_JSON = 'dm/launcher.json'                 # in the engine, read from engine/ when it is there
 BUILD_FAILURE = 'frontend/Sources/NXCore/BuildFailureClassifier.swift'
@@ -89,25 +91,25 @@ def local_commits(eng, old, new):
     return out
 
 
-def api_commits(old, new, api=None):
+def api_commits(repo, old, new, api=None):
     """The same from the GitHub API: the compare gives the commits, one call per commit gives its files and their diffs."""
     api = api or gh_api
-    cmp = api(f'repos/{UPSTREAM}/compare/{old}...{new}?per_page=100')
+    cmp = api(f'repos/{repo}/compare/{old}...{new}?per_page=100')
     shas = [c['sha'] for c in cmp['commits']]
     if cmp.get('total_commits', len(shas)) > len(shas):
         raise RuntimeError(f'the compare lists {len(shas)} of {cmp["total_commits"]} commits: split the range')
     out = []
     for c in cmp['commits']:
-        full = api(f'repos/{UPSTREAM}/commits/{c["sha"]}?per_page=100')
+        full = api(f'repos/{repo}/commits/{c["sha"]}?per_page=100')
         out.append({'sha': c['sha'], 'message': c['commit']['message'],
                     'files': [{'filename': f['filename'], 'patch': f.get('patch', '')} for f in full.get('files', [])]})
     return out
 
 
-def fetch_commits(old, new, eng=None, api=None):
+def fetch_commits(repo, old, new, eng=None, api=None):
     """Local git when engine/ holds both pins (the commits between them are rarely there: a pin is fetched one commit deep), else the API."""
     got = local_commits(eng, old, new) if eng else None
-    return got if got is not None else api_commits(old, new, api or gh_api)
+    return got if got is not None else api_commits(repo, old, new, api or gh_api)
 
 
 # ---- what we depend on, read from this checkout ----
@@ -287,7 +289,7 @@ def _cell(s):
     return s.replace('|', '\\|').replace('\n', ' ')
 
 
-def format_tables(rows, old, new, total):
+def format_tables(rows, old, new, total, repo):
     t1 = group_rows(rows)
     t2 = [r for r in rows if not r['likely']]
     n1 = sum(len(g['shas']) for g in t1)
@@ -296,7 +298,7 @@ def format_tables(rows, old, new, total):
            f'This is a list of candidates, not a verdict. {n1 + len(t2)} of the {total} commits touch something the front ends or the players depend on. '
            f'A commit that is in neither table can still matter: read the compare when in doubt. Write "handled" or an issue number in the last column of the first table.',
            '',
-           f'Upstream: https://github.com/{UPSTREAM}/compare/{old[:12]}...{new[:12]}',
+           f'Upstream: https://github.com/{repo}/compare/{old[:12]}...{new[:12]}',
            '',
            f'### Likely matters to the front ends ({len(t1)} rows, {n1} commits)',
            '']
@@ -327,10 +329,12 @@ def report(root, old, new, eng=None, api=None):
     NX2APPLE_NO_CANDIDATES=1 skips the lookup (the engine tests, which run on local upstreams)."""
     try:
         if os.environ.get('NX2APPLE_NO_CANDIDATES'): raise RuntimeError('NX2APPLE_NO_CANDIDATES is set')
-        commits = fetch_commits(old, new, eng, api)
+        repo = P.github_repo(P.engine_source(root))
+        if not repo: raise RuntimeError(f'{P.ENGINE_SOURCE} does not name a GitHub repository')
+        commits = fetch_commits(repo, old, new, eng, api)
     except Exception as e:
         return f'## Candidate commits\n\nNot made: {e}\n\nRun `python3 tools/engine.py candidates --from {old[:12]} --to {new[:12]}` when `gh` can reach GitHub.\n'
-    return format_tables(find_candidates(commits, context(root)), old, new, len(commits))
+    return format_tables(find_candidates(commits, context(root)), old, new, len(commits), repo)
 
 
 def main(argv=None):

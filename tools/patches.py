@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The fork's patch queue on a pinned upstream (LNPANDY/NX2Apple#123): the library tools/engine.py is built on, and `status`.
 
-The engine (dm/ scripts/ docs/ ref/ AGENTS.md) is not committed here: it is seedds/nxnative at the commit in .upstream-ref, plus
+The engine (dm/ scripts/ docs/ ref/ AGENTS.md) is not committed here: it is the nxnative repository of .engine-source at the commit in .upstream-ref, plus
 the patches in patches/ applied in the order of patches/series with `git am -3`, built into engine/ by tools/engine.py
 (LNPANDY/NX2Apple#214). Each patch is a `git format-patch` file whose message carries a header:
 
@@ -20,6 +20,7 @@ import argparse, fnmatch, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
+ENGINE_SOURCE = '.engine-source'
 FORK_PATCHES = 'dm/fork_patches.txt'
 FORK_ENV_SWITCHES = 'patches/fork_env_switches.tsv'
 FORK_SETTINGS_DOC = 'patches/fork_settings.md'
@@ -64,6 +65,24 @@ def git(*a, cwd=None, check=True, inp=None, binary=False):
 
 def say(*a):
     print(*a, flush=True)
+
+
+# ---- where the engine comes from ----
+
+def engine_source(root):
+    """The address of the nxnative repository the engine is built from: the one line of .engine-source."""
+    f = Path(root) / ENGINE_SOURCE
+    if not f.is_file():
+        raise Fail(f'{f} is missing: write the address of the nxnative repository in it, e.g. https://github.com/seedds/nxnative.git')
+    words = f.read_text(encoding='utf-8').split()
+    if len(words) != 1: raise Fail(f'{ENGINE_SOURCE} must hold one address, e.g. https://github.com/seedds/nxnative.git (is: {" ".join(words)!r})')
+    return words[0]
+
+
+def github_repo(url):
+    """`owner/name` of a GitHub address, None for any other."""
+    m = re.fullmatch(r'(?:https://github\.com/|git@github\.com:)([\w.-]+/[\w.-]+?)(?:\.git)?/?', url)
+    return m.group(1) if m else None
 
 
 # ---- the series and the headers ----

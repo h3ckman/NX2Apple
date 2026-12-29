@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""The engine in engine/: seedds/nxnative at the pin plus the patch queue, fetched and patched where it is needed
+"""The engine in engine/: nxnative at the pin plus the patch queue, fetched and patched where it is needed
 (LNPANDY/NX2Apple#214).
 
-The repository keeps the pin (.upstream-ref) and the patches (patches/series, patches/*.patch). engine/ is a real git
+The repository keeps the address of nxnative (.engine-source), the pin (.upstream-ref) and the patches (patches/series, patches/*.patch). engine/ is a real git
 repository, ignored by the outer one: upstream's commit at the pin (a shallow fetch of that one commit), then one commit per
 patch (`git am -3`), then one commit with the generated files (the indexes of tools/patches.py's GENERATED and
 dm/fork_patches.txt). A stamp in engine/.git records the pin and the series it was built from, so `sync` is a no-op while
@@ -26,11 +26,12 @@ Subcommands (Python 3.9+, stdlib and git):
                                depend on, as a Markdown table (tools/bump_candidates.py, LNPANDY/NX2Apple#464). A list of
                                candidates, not a verdict; needs `gh` for the commits' files, never fails the bump
   refresh WORKTREE --to SHA    after a conflicting bump was resolved by hand in WORKTREE: its commits become the series
-  relink                       make the links to seedds/nxnative in the README and the other pages point at the pinned commit (bump and
+  relink                       make the links to the engine's repository in the README and the other pages point at the pinned commit (bump and
                                refresh do it, check fails while a page names another commit)
 
-The upstream URL is https://github.com/seedds/nxnative.git, or $NX2APPLE_ENGINE_URL (a mirror, or a local clone that holds the
-pin, which needs no network). `sync` is for developers, CI and checkouts: a release carries the engine tree (`tree`) instead.
+The engine is fetched from the address in .engine-source, one line that names the nxnative repository (seedds/nxnative or a fork of it). To build from
+another one, change that line and `bump --to` a commit or branch of it. $NX2APPLE_ENGINE_URL replaces the address for one run (a mirror, or a local
+clone that holds the pin, which needs no network). `sync` is for developers, CI and checkouts: a release carries the engine tree (`tree`) instead.
 Scratch worktrees go to $PATCHES_TMP (or --tmp), else the system's temporary folder.
 
 The engine tree (`tree`): what a player's launcher runs the build from, with no git. DIR gets the files of engine/ at its last sync
@@ -58,7 +59,6 @@ P = importlib.import_module('patches')   # tools/patches.py: the headers, apply_
 C = importlib.import_module('bump_candidates')   # tools/bump_candidates.py: the commits of a pin move that front ends depend on (#464)
 
 REPO = Path(__file__).resolve().parent.parent
-UPSTREAM_URL = 'https://github.com/seedds/nxnative.git'
 STAMP = 'nx2apple-stamp'          # in engine/.git: invisible to `git status` in engine/
 BRANCH = 'nx2apple'               # the branch sync builds: the pin, the patches, the generated files
 GENERATED_SUBJECT = 'NX2Apple: generated files (indexes, dm/fork_patches.txt)'
@@ -183,10 +183,18 @@ def have_commit(eng, sha):
     return git('cat-file', '-e', f'{sha}^{{commit}}', cwd=eng, check=False).returncode == 0
 
 
-def fetch(eng, sha, url=None):
-    """Bring the commit into engine/ from upstream, one commit deep."""
+def engine_url(root):
+    """Where the engine is fetched from: .engine-source, or NX2APPLE_ENGINE_URL for this run."""
+    url = os.environ.get('NX2APPLE_ENGINE_URL')
+    if not url: return P.engine_source(root)
+    say(f'engine: fetching from {url} (NX2APPLE_ENGINE_URL), not from {P.ENGINE_SOURCE}')
+    return url
+
+
+def fetch(eng, sha, root):
+    """Bring the commit into engine/ from the engine's repository, one commit deep."""
     if have_commit(eng, sha): return 'already here'
-    url = url or os.environ.get('NX2APPLE_ENGINE_URL') or UPSTREAM_URL
+    url = engine_url(root)
     r = git('fetch', '--quiet', '--no-tags', '--depth', '1', url, sha, cwd=eng, check=False)
     if r.returncode or not have_commit(eng, sha):
         err = (r.stderr or '').strip().splitlines()
@@ -212,7 +220,6 @@ def ensure_repo(eng):
     git('init', '--quiet', cwd=eng)
     git('config', 'advice.detachedHead', 'false', cwd=eng)
     git('config', 'core.autocrlf', 'false', cwd=eng)
-    git('remote', 'add', 'seedds', UPSTREAM_URL, cwd=eng, check=False)   # for `git fetch seedds` and pull requests upstream
 
 
 # ---- sync ----
@@ -277,7 +284,7 @@ def cmd_sync(a):
         git('branch', '--force', keep, 'HEAD', cwd=eng, check=False)
         say(f'engine: kept the previous HEAD on branch {keep} (and uncommitted changes in `git -C engine stash list`)')
     sha = pin(root)
-    got = fetch(eng, sha)
+    got = fetch(eng, sha, root)
     say(f'engine: building {sha[:12]} + {len(patches)} patches ({reason or "forced"}; upstream commit {got})')
     before = head(eng)
     branch = git('symbolic-ref', '--quiet', '--short', 'HEAD', cwd=eng, check=False).stdout.strip()
@@ -572,10 +579,10 @@ def cmd_check(a):
     stray = sorted(f.name for f in pd.glob('*.patch') if f.name not in {p.file for p in patches})
     if stray: bad.append('patch files not in patches/series: ' + ', '.join(stray))
     old = stale_links(root)
-    if old: bad.append('links into seedds/nxnative name another commit than .upstream-ref in ' + ', '.join(p.name for p in old) + ': run `python3 tools/engine.py relink`')
+    if old: bad.append(f'links into {P.github_repo(P.engine_source(root))} name another commit than .upstream-ref in ' + ', '.join(p.name for p in old) + ': run `python3 tools/engine.py relink`')
     eng = scratch_root(root)
     sha = pin(root)
-    fetch(eng, sha)
+    fetch(eng, sha, root)
     with P.Scratch(eng, sha, a.tmp) as s:
         # The chain rule reads the engine's AGENTS.md: the pin's own copy is close enough for the globs.
         for p in patches:
@@ -598,9 +605,15 @@ def cmd_check(a):
 
 # ---- links into the engine's documents ----
 
-# The pages of this repository that link to the engine's documents and images (the engine is not committed here, #214): they point at
-# seedds/nxnative at the pinned commit, and move with the pin.
-LINK_PINNED = re.compile(r'(https://(?:github\.com/seedds/nxnative/(?:blob|tree)|raw\.githubusercontent\.com/seedds/nxnative))/([0-9a-f]{40})(?=/)')
+# The pages of this repository that link to the engine's documents and images (the engine is not committed here, #214). The links into the
+# repository of .engine-source point at the pinned commit and move with the pin. A link into another repository is left alone.
+
+def pinned_links(root):
+    """The pattern of a link into the engine's repository at a commit. An engine that is not on GitHub has none."""
+    repo = P.github_repo(P.engine_source(root))
+    if not repo: return re.compile(r'(?!)')
+    repo = re.escape(repo)
+    return re.compile(rf'(https://(?:github\.com/{repo}/(?:blob|tree)|raw\.githubusercontent\.com/{repo}))/([0-9a-f]{{40}})(?=/)')
 
 
 def link_pages(root):
@@ -610,18 +623,18 @@ def link_pages(root):
 
 
 def stale_links(root):
-    """The pages that link to seedds/nxnative at a commit other than the pin."""
-    sha = pin(root)
-    return [p for p in link_pages(root) if any(m.group(2) != sha for m in LINK_PINNED.finditer(p.read_text(encoding='utf-8')))]
+    """The pages that link to the engine's repository at a commit other than the pin."""
+    sha, links = pin(root), pinned_links(root)
+    return [p for p in link_pages(root) if any(m.group(2) != sha for m in links.finditer(p.read_text(encoding='utf-8')))]
 
 
 def relink(root, sha=None):
-    """Point every link into seedds/nxnative at the pin (or `sha`). Returns the pages it changed."""
-    sha = sha or pin(root)
+    """Point every link into the engine's repository at the pin (or `sha`). Returns the pages it changed."""
+    sha, links = sha or pin(root), pinned_links(root)
     changed = []
     for p in link_pages(root):
         text = p.read_text(encoding='utf-8')
-        new = LINK_PINNED.sub(lambda m: f'{m.group(1)}/{sha}', text)
+        new = links.sub(lambda m: f'{m.group(1)}/{sha}', text)
         if new != text:
             p.write_text(new, encoding='utf-8'); changed.append(p)
     return changed
@@ -629,15 +642,15 @@ def relink(root, sha=None):
 
 def cmd_relink(a):
     changed = relink(a.root)
-    say(f'links into seedds/nxnative now point at {pin(a.root)[:12]} in ' + (', '.join(p.name for p in changed) if changed else 'no page (already current)'))
+    say(f'links into the engine now point at {pin(a.root)[:12]} in ' + (', '.join(p.name for p in changed) if changed else 'no page (already current)'))
     return 0
 
 
 # ---- bump, refresh ----
 
-def resolve_target(eng, to):
+def resolve_target(eng, to, root):
     if re.fullmatch(r'[0-9a-f]{40}', to): return to
-    url = os.environ.get('NX2APPLE_ENGINE_URL') or UPSTREAM_URL
+    url = engine_url(root)
     r = git('ls-remote', url, to, cwd=eng, check=False)
     line = next((l for l in r.stdout.splitlines() if l.endswith((f'refs/heads/{to}', f'\t{to}'))), '')
     if not line: raise Fail(f'{to} is neither a full commit id nor a branch of {url}')
@@ -649,9 +662,9 @@ def cmd_bump(a):
     patches = P.load(root)
     eng = scratch_root(root)
     old = pin(root)
-    fetch(eng, old)                      # the old pin's blobs let `git am -3` merge three ways
-    sha = resolve_target(eng, a.to)
-    fetch(eng, sha)
+    fetch(eng, old, root)                      # the old pin's blobs let `git am -3` merge three ways
+    sha = resolve_target(eng, a.to, root)
+    fetch(eng, sha, root)
     s = P.Scratch(eng, sha, a.tmp, keep=not a.dry)
     try:
         applied, landed, conflicts = P.apply_series(s.dir, patches, stop=not a.dry)
@@ -668,7 +681,7 @@ def cmd_bump(a):
         (root / '.upstream-ref').write_text(sha + '\n', encoding='utf-8', newline='\n')
         s.close()
         pages = relink(root)
-        say('wrote patches/ and .upstream-ref' + (f', and moved the links into seedds/nxnative to the new pin in {", ".join(p.name for p in pages)}' if pages else '') +
+        say('wrote patches/ and .upstream-ref' + (f', and moved the links into the engine to the new pin in {", ".join(p.name for p in pages)}' if pages else '') +
             '; `python3 tools/engine.py sync` builds engine/ on the new pin')
         say('\n' + C.report(root, old, sha, eng))   # last, under a heading: the sync workflow lifts it into the pull request
         return 0
@@ -679,7 +692,7 @@ def cmd_bump(a):
 def cmd_candidates(a):
     root = a.root
     old = a.old or pin(root)
-    sha = a.to if re.fullmatch(r'[0-9a-f]{40}', a.to) else resolve_target(scratch_root(root), a.to)
+    sha = a.to if re.fullmatch(r'[0-9a-f]{40}', a.to) else resolve_target(scratch_root(root), a.to, root)
     say(C.report(root, old, sha, scratch_root(root)))
     return 0
 

@@ -219,63 +219,69 @@ package struct EngineSelection: Equatable {
     package var engineID: String       // empty: nothing installed by the launcher yet
     package var version: String        // the manifest's version of that engine, for Settings
     package var previousID: String     // the one kept for a build that was already running
-    package var built: String          // when a Custom engine was built, which orders them. Empty on the other channels
+    package var lastCustom: EngineUpdate.Engine?   // the newest Custom engine the launcher was on, also while it is on another channel
     private var repository: String     // the custom engine's of the app that saves this, empty for an app without one
 
     private static let channelKey = "engineChannel"
     private static let idKey = "engineID"
     private static let versionKey = "engineVersion"
     private static let previousKey = "enginePreviousID"
-    private static let builtKey = "engineBuilt"
-    private static let repositoryKey = "engineRepository"
+    private static let customIDKey = "engineCustomID"
+    private static let customBuiltKey = "engineCustomBuilt"
+    private static let savedByKey = "engineSavedBy"
 
     package init(channel: EngineChannel, engineID: String, version: String, previousID: String) {
         self.channel = channel
         self.engineID = engineID
         self.version = version
         self.previousID = previousID
-        built = ""
         repository = ""
     }
 
-    /// `custom` is the running app's. An app without one saves "stable" for the engine it carries. In an app that has one that engine is
-    /// Custom's, so such a selection moves to Custom, and a saved "custom" moves back to Stable in an app without one. The version is dropped
-    /// with the move: the two channels name their engines differently.
+    /// Tells what this app saved from what an app without this custom engine saved since: that one moves `engineID` and not this value.
+    private var savedBy: String { repository + " " + engineID }
+
+    /// `custom` is the running app's. An app without one calls the engine it carries Stable, so an app that has one starts on Custom after
+    /// it, and the other way around. An app that has one saves no version for a Custom engine, because the other would compare its own with it.
     package static func load(_ defaults: UserDefaults = .standard, custom: CustomEngine? = nil) -> EngineSelection {
-        let before = defaults.string(forKey: repositoryKey) ?? ""
         var s = EngineSelection(channel: EngineChannel(rawValue: defaults.string(forKey: channelKey) ?? "") ?? .stable,
                                 engineID: defaults.string(forKey: idKey) ?? "",
                                 version: defaults.string(forKey: versionKey) ?? "",
                                 previousID: defaults.string(forKey: previousKey) ?? "")
-        s.repository = custom?.repository ?? ""
-        if custom == nil, s.channel == .custom {
-            s.channel = .stable
-            s.version = ""
-        } else if custom != nil, s.channel == .stable, before.isEmpty {
+        guard let custom else {
+            if s.channel == .custom { s.channel = .stable }
+            return s
+        }
+        s.repository = custom.repository
+        guard defaults.string(forKey: savedByKey) == s.savedBy else {
             s.channel = .custom
             s.version = ""
-        } else if before == s.repository {
-            s.built = defaults.string(forKey: builtKey) ?? ""
+            return s
         }
+        if let id = defaults.string(forKey: customIDKey), let built = defaults.string(forKey: customBuiltKey) {
+            s.lastCustom = EngineUpdate.Engine(id: id, version: CustomEngine.label(built), built: built)
+        }
+        if s.channel == .custom { s.version = s.lastCustom?.version ?? "" }
         return s
     }
 
     package func save(_ defaults: UserDefaults = .standard) {
         defaults.set(channel.rawValue, forKey: Self.channelKey)
         defaults.set(engineID, forKey: Self.idKey)
-        defaults.set(version, forKey: Self.versionKey)
+        defaults.set(channel == .custom ? "" : version, forKey: Self.versionKey)
         defaults.set(previousID, forKey: Self.previousKey)
-        for (value, key) in [(built, Self.builtKey), (repository, Self.repositoryKey)] {
-            if value.isEmpty { defaults.removeObject(forKey: key) } else { defaults.set(value, forKey: key) }
+        let own = [Self.savedByKey: repository.isEmpty ? nil : savedBy, Self.customIDKey: lastCustom?.id, Self.customBuiltKey: lastCustom?.built]
+        for (key, value) in own {
+            if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
         }
     }
 
-    /// Move to a newly installed engine, keeping the one we came from.
+    /// Move to a newly installed engine, keeping the one we came from. `built` is a Custom engine's time, empty on the other channels.
     package mutating func switched(to id: String, version: String, built: String = "") {
         if !engineID.isEmpty, engineID != id { previousID = engineID }
         engineID = id
         self.version = version
-        self.built = built
+        if !built.isEmpty { lastCustom = EngineUpdate.Engine(id: id, version: version, built: built) }
     }
 
     /// The trees the store keeps: this one and the one before it.
@@ -513,7 +519,7 @@ package enum EngineUpdate {
     package struct Engine: Equatable {
         package let id: String
         package let version: String
-        /// When a Custom engine was built. Empty on the other channels, which have versions.
+        /// The time of a Custom engine (`CustomEngine.built`). Empty on the other channels, which have versions.
         package let built: String
 
         package init(id: String, version: String, built: String = "") {
@@ -564,7 +570,7 @@ package enum EngineUpdate {
         appVersion: String,
         current: String,
         currentVersion: String? = nil,
-        currentBuilt: String = "",
+        lastCustom: Engine? = nil,
         store: EngineStore,
         bundled: URL?,
         publicKey: String = EngineManifest.publicKey,
@@ -575,27 +581,31 @@ package enum EngineUpdate {
     ) -> Outcome {
         guard let manifestURL = channel.manifestURL(version: appVersion, custom: custom) else { return .failed(.noManifest) }
         let bundledID = bundled.flatMap { EngineStore.identity(of: $0) }
-        // Custom without a newer release: the newer of the selected engine and the app's
+        // Custom without a newer release: the newer of the app's engine and the last one the launcher was on
         var own: Engine?
         if channel == .custom, let custom {
             own = bundledID.map(custom.appEngine)
-            if store.isUsable(current), currentBuilt > own?.built ?? "" {
-                own = Engine(id: current, version: CustomEngine.label(currentBuilt), built: currentBuilt)
-            }
+            if let last = lastCustom, store.isUsable(last.id), last.built > own?.built ?? "" { own = last }
+        }
+        let takeOwn = { (engine: Engine) in
+            place(engine, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) { .failed(.noManifest) }
+        }
+        /// Coming from another channel, Custom's own engine is there whatever became of its release.
+        let fail = { (failure: Failure) -> Outcome in
+            if install, current.isEmpty, let own { return takeOwn(own) }
+            return .failed(failure)
         }
 
         let data: Data
         switch transport.data(from: manifestURL) {
         case .ok(let d): data = d
         case .missing:
-            if let own {
-                return place(own, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) { .failed(.noManifest) }
-            }
+            if let own { return takeOwn(own) }
             // A release without latest.json (one from before engine updates): its stable engine is the one in the app
             guard channel == .stable, let bundled, let id = bundledID else { return .failed(.noManifest) }
             return place(Engine(id: id, version: appVersion), current: current, store: store, bundled: bundled, bundledID: id,
                          install: install) { .failed(.noManifest) }
-        case .failed: return .failed(.network)
+        case .failed: return fail(.network)
         }
 
         var signature: String?
@@ -603,12 +613,12 @@ package enum EngineUpdate {
             signature = String(decoding: s, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
         }
         let check = EngineManifest.verify(manifest: data, signature: signature, publicKey: channel == .custom ? custom?.publicKey ?? "" : publicKey)
-        guard EngineManifest.allowsInstall(check) else { return .failed(.unsigned(check)) }
+        guard EngineManifest.allowsInstall(check) else { return fail(.unsigned(check)) }
 
         let m: EngineManifest.Manifest
         do { m = try EngineManifest.decode(data) }
-        catch { return .failed(.badManifest(error as? EngineManifest.Problem ?? .notJSON)) }
-        if let c = m.channel, c != channel.rawValue { return .failed(.wrongChannel(c)) }
+        catch { return fail(.badManifest(error as? EngineManifest.Problem ?? .notJSON)) }
+        if let c = m.channel, c != channel.rawValue { return fail(.wrongChannel(c)) }
 
         if channel == .experimental {
             let bundledDate = bundled.flatMap { EngineStore.upstreamDate(of: $0) }
@@ -632,19 +642,19 @@ package enum EngineUpdate {
 
         var engine = Engine(id: m.engineID, version: m.version)
         if channel == .custom {
-            // Its engines are ordered by when they were built: two on the same upstream commit differ in their patches only.
-            guard let built = m.built, EngineManifest.date(built) != nil else { return .failed(.badManifest(.badBuilt)) }
-            if let own, own.built >= built {
-                return place(own, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) { .failed(.noManifest) }
-            }
+            // Its engines are ordered by their time: two on the same upstream commit differ in their patches only.
+            guard let built = m.built, EngineManifest.date(built) != nil else { return fail(.badManifest(.badBuilt)) }
+            if let own, own.built >= built || lastCustom?.built ?? "" > built { return takeOwn(own) }
             engine = Engine(id: m.engineID, version: CustomEngine.label(built), built: built)
         }
-        if engine.id != current, let needed = m.interface, needed > EngineManifest.appInterface { return .failed(.needsNewerApp) }
+        if engine.id != current, let needed = m.interface, needed > EngineManifest.appInterface { return fail(.needsNewerApp) }
 
-        return place(engine, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) {
+        let outcome = place(engine, current: current, store: store, bundled: bundled, bundledID: bundledID, install: install) {
             downloadAndInstall(m, as: engine, channel: channel, appVersion: appVersion, custom: custom, store: store, transport: transport,
                                onProgress: onProgress)
         }
+        if case .failed(let failure) = outcome { return fail(failure) }
+        return outcome
     }
 
     /// How Experimental stands against Stable: both manifests are read, checked like an update's and compared. When the

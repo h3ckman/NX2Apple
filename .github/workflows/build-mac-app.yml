@@ -34,7 +34,7 @@ on:
     branches: [main]
     tags: ['v*']
     # GitHub does not evaluate path filters for tag pushes: every v* tag builds. On main only a change to these paths builds.
-    paths: ['frontend/**', 'tools/engine.py', 'tools/release_manifest.py', 'tools/requirements-release.txt', 'tools/custom_engine.py', 'patches/**', '.upstream-ref', '.github/workflows/build-mac-app.yml']
+    paths: ['frontend/**', 'tools/engine.py', 'tools/release_manifest.py', 'tools/requirements-release.txt', 'tools/custom_engine.py', 'patches/**', '.engine-source', '.upstream-ref', '.github/workflows/build-mac-app.yml']
   # No paths filter here: a workflow that does not start reports nothing. The `stack` job decides per job whether a pull request builds the app
   # (it is the tip of its stack, and it changes a packaging file or has the label full-build), see .github/scripts/build_wanted.py.
   # Explicit types: omit `ready_for_review` so promoting an already-tested draft PR does not rerun the same SHA.

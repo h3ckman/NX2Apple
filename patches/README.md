@@ -150,10 +150,11 @@ tools/try-local                             # an app built from now on has the c
 python3 tools/custom_engine.py publish      # build this checkout's engine, sign it and put it on the release. It needs macOS, gh and a pushed commit
 ```
 
-- The app installs only an engine signed with that key and built later than the one it has, so an older manifest cannot take it back. Back up the keychain item: without it, the apps already built get no new engine, only a new app helps.
-- Engines are named and ordered by the time they were published or came with an app, because two of them can share the upstream commit and the app version.
-- `EngineManifest.appInterface` is the number of what the launcher and an engine agree on. Raise it with a launcher change that an engine needs: `publish` and the release workflows write it into `latest.json`, and an app with a lower number asks for an update of the app instead of installing. `publish` stops at upstream commits with a `Breaking:` or `Front-ends:` line until the number is raised or `--same-interface` says that nothing changed.
-- `publish --dry-run DIR` runs every step except the upload. `--allow-older` publishes an engine on an older upstream commit, to take a bad one back.
+- The app installs only an engine signed with that key and newer than the newest it had, so an older manifest cannot take it back. It never replaces itself with a release of NX2Apple, which has no Custom channel. Back up the keychain item: without it, the apps already built get no new engine, only a new app helps.
+- An engine is as new as the commit it was built from, and named by that time: two can share the upstream commit and the app version. An app built with changes that are in no commit counts as new as the build.
+- `EngineManifest.appInterface` is the number of what the launcher and an engine agree on. Raise it with a launcher change that an engine needs: `publish` and the release workflows write it into `latest.json`, and an app with a lower number asks for an update of the app instead of installing. `publish` stops at upstream commits with a `Breaking:` or `Front-ends:` line until the number is raised or `--same-interface` says that nothing changed. NX2Apple's own engines carry the same number, so a fork that raises it for a change of its own should offer that change to NX2Apple too.
+- A publish that stopped halfway is repaired by running it again.
+- `publish --dry-run DIR` runs every step except the upload. `--allow-older` publishes an engine on an older upstream commit, to take a bad one back (from a new commit that moves the pin back).
 
 ## Patch policy
 

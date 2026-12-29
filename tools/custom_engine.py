@@ -8,13 +8,14 @@ Without the second file nothing here does anything, and the app has Stable and E
 
 The app (frontend/Sources/NXCore/CustomEngine.swift) then reads its engine updates from the pre-release `engine-custom` of the repository in
 .engine-source: latest.json, latest.json.sig and the engine zip, as the other two channels do (tools/release_manifest.py). It installs only an
-engine signed with that key and built later than the one it has.
+engine signed with that key and newer than the one it has. An engine is as new as the commit it was built from, in the app and on the release,
+so an app built again from an old checkout does not pass for a new one.
 
 Subcommands (macOS for all but stamp, which only needs Python):
   keygen                       make the key pair: the private half goes into the login keychain, the public one into frontend/engine-custom.pub.
                                The private half is never shown. Without it no new engine can be published for the apps already built, so
                                back up the keychain item
-  stamp INFO_PLIST             write the repository, the key and the time into an app's Info.plist (tools/try-local and build-mac-app.yml call it)
+  stamp INFO_PLIST             write the repository, the key and the commit's time into an app's Info.plist (tools/try-local and build-mac-app.yml call it)
   publish [--dry-run DIR]      build the engine of this checkout, sign it and put it on the release. The checkout must be committed and pushed.
                                --dry-run writes the files to DIR and uploads nothing, from any checkout
       --allow-older            publish an engine on an older upstream commit than the published one (to take a bad one back)
@@ -49,8 +50,16 @@ KEYCHAIN = []                                   # another keychain file than the
 SWIFT_TOOLS = REPO / 'frontend' / 'tools'
 
 
-def now():
-    return datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+def changed(root):
+    """Whether tracked files differ from the commit."""
+    return bool(P.git('status', '--porcelain', '--untracked-files=no', cwd=root).stdout.strip())
+
+
+def checkout_time(root):
+    """How new the engine of this checkout is: the time of its commit, or now when it has changes that are in none."""
+    t = datetime.datetime.now(datetime.timezone.utc)
+    if not changed(root): t = datetime.datetime.fromtimestamp(int(P.git('log', '-1', '--format=%ct', cwd=root).stdout), datetime.timezone.utc)
+    return t.strftime('%Y-%m-%dT%H:%M:%SZ')
 
 
 def repository(root):
@@ -63,9 +72,9 @@ def repository(root):
 
 # ---- the key ----
 
-def swift(script, *args, inp=None):
+def swift(script, *args, inp=None, answers=(0,)):
     r = subprocess.run(['swift', str(SWIFT_TOOLS / script), *map(str, args)], input=inp, capture_output=True, text=True)
-    if r.returncode == 2: raise Fail(f'{script} failed: {r.stderr.strip()[-600:]}')
+    if r.returncode not in answers: raise Fail(f'{script} failed: {r.stderr.strip()[-600:]}')
     return r
 
 
@@ -75,7 +84,7 @@ def new_key_pair():
 
 
 def verified(path, sig_path, public):
-    return swift('verify_ed25519.swift', public, path, sig_path).returncode == 0
+    return swift('verify_ed25519.swift', public, path, sig_path, answers=(0, 1)).returncode == 0
 
 
 def sign(path, private, public):
@@ -103,7 +112,8 @@ def save_key(repo, private):
 
 def cmd_keygen(a):
     repo, pub = repository(a.root), a.root / PUB
-    if pub.exists(): raise Fail(f'{PUB} exists: the apps built with it take only engines signed with that key. Remove it to start over')
+    if pub.exists(): raise Fail(f'{PUB} exists: the apps built with it take only engines signed with that key. '
+                                f'To start over, remove it and the keychain item "{KEYCHAIN_SERVICE}"')
     private, public = new_key_pair()
     save_key(repo, private)
     pub.write_text(f'# The public half of the key that signs the Custom engines of {repo} (Ed25519, base64 of the 32 raw bytes), one line.\n'
@@ -120,10 +130,10 @@ def cmd_stamp(a):
     if not pub.is_file():
         say(f'no Custom channel: {PUB} is missing')
         return 0
-    values = {REPOSITORY_KEY: repository(a.root), PUBLIC_KEY_KEY: R.read_pub(pub), BUILT_KEY: now()}
+    values = {REPOSITORY_KEY: repository(a.root), PUBLIC_KEY_KEY: R.read_pub(pub), BUILT_KEY: checkout_time(a.root)}
     plist = Path(a.plist)
     plist.write_bytes(plistlib.dumps({**plistlib.loads(plist.read_bytes()), **values}, sort_keys=False))
-    say(f'Custom channel: engines of {values[REPOSITORY_KEY]}, built {values[BUILT_KEY]}')
+    say(f'Custom channel: engines of {values[REPOSITORY_KEY]}, the one in the app is of {values[BUILT_KEY]}')
     return 0
 
 
@@ -131,10 +141,10 @@ def cmd_stamp(a):
 
 def published_commit(root):
     """(this checkout's repository on GitHub, its commit), refused unless the commit is there and is all of the checkout."""
-    if P.git('status', '--porcelain', '--untracked-files=no', cwd=root).stdout.strip():
+    if changed(root):
         raise Fail('the checkout has changes that are not in a commit: the release must say what it was made from')
     head = P.git('rev-parse', 'HEAD', cwd=root).stdout.strip()
-    if not P.git('branch', '-r', '--contains', head, cwd=root).stdout.strip(): raise Fail(f'{head[:12]} is not on GitHub yet: push it first')
+    if not P.git('branch', '-r', '--list', 'origin/*', '--contains', head, cwd=root).stdout.strip(): raise Fail(f'{head[:12]} is not on GitHub yet (remote origin): push it first')
     return P.github_repo(P.git('remote', 'get-url', 'origin', cwd=root).stdout.strip()), head
 
 
@@ -155,13 +165,19 @@ def release_assets(repo):
     raise Fail(f'GitHub did not say what is published: {(r.stderr or r.stdout).strip()[-600:]}')
 
 
-def published_manifest(repo, assets):
-    if not assets or R.MANIFEST not in assets: return None
+def published_manifest(repo, assets, public):
+    """(the manifest on the release, whether an app can install what it names). (None, False) without a release or with a damaged manifest,
+    which the next publish replaces."""
+    if not assets or R.MANIFEST not in assets: return None, False
     with tempfile.TemporaryDirectory() as d:
-        gh('release', 'download', TAG, '-R', repo, '-p', R.MANIFEST, '-D', d)
-        m = R.manifest_json(Path(d) / R.MANIFEST)
-    if m is None: raise Fail(f'the published {R.MANIFEST} cannot be read')
-    return m
+        gh('release', 'download', TAG, '-R', repo, '-p', R.MANIFEST, '-p', R.SIGNATURE, '-D', d)
+        manifest, sigfile = Path(d) / R.MANIFEST, Path(d) / R.SIGNATURE
+        m = R.manifest_json(manifest)
+        if not isinstance(m, dict) or not {'engine_id', 'pin', 'built', 'engine'} <= m.keys():
+            say(f'the published {R.MANIFEST} is damaged and gets replaced')
+            return None, False
+        whole = sigfile.is_file() and verified(manifest, sigfile, public)
+    return m, whole and assets.get(m['engine'].get('asset')) == 'sha256:' + m['engine'].get('sha256', '')
 
 
 def notes_to_front_ends(repo, old, new):
@@ -171,8 +187,11 @@ def notes_to_front_ends(repo, old, new):
     return [(c['sha'][:7], c['message'].splitlines()[0]) for c in map(json.loads, r.stdout.splitlines()) if speaks(c['message'])]
 
 
-def check_against(old, zip_path, repo, a):
+def check_against(old, zip_path, built, repo, a):
     """Refuse what would surprise the apps that follow the release: a step back, or an engine their launcher may not know."""
+    if built < old['built']:
+        raise Fail(f'this checkout is an older commit ({built}) than the published engine ({old["built"]}), and no app would take it. '
+                   'To take an engine back, commit the change that does it')
     pin, _ = R.engine_identity(zip_path)
     ok, why = R.publish_decision(R.zip_upstream_date(zip_path), old.get('upstream_date'))
     if not ok and not a.allow_older: raise Fail(f'{why}. To publish it anyway: --allow-older')
@@ -190,33 +209,33 @@ def cmd_publish(a):
     private = saved_key(repo)
     if private is None: raise Fail(f'the keychain holds no key for {repo}: it is on the Mac where you ran `tools/custom_engine.py keygen`')
     assets = release_assets(repo)
-    old = published_manifest(repo, assets)
+    old, whole = published_manifest(repo, assets, public)
+    built = checkout_time(a.root)
     with tempfile.TemporaryDirectory(prefix='nx2apple-custom-engine-') as work:
         say('building the engine zip (a minute or two)')
         built_zip = build_engine(a.root, work)
         pin, eid = R.engine_identity(built_zip)
-        if old and old.get('engine_id') == eid and not a.dry_run:
-            say(f'{eid} is already published ({old.get("built")})')
+        if whole and old['engine_id'] == eid and old.get('interface') == R.app_interface(a.root) and not a.dry_run:
+            say(f'{eid} is already published ({old["built"]})')
             return 0
-        if old: check_against(old, built_zip, repo, a)
+        if old: check_against(old, built_zip, built, repo, a)
 
         out = Path(a.dry_run) if a.dry_run else Path(work) / 'out'
         out.mkdir(parents=True, exist_ok=True)
         # A name of its own: the manifest being replaced goes on naming a file that is still what it says
         engine_zip = Path(shutil.move(built_zip, out / f'NX2Apple-engine-{eid}.zip'))
-        built = now()
         manifest, sigfile = out / R.MANIFEST, out / R.SIGNATURE
         manifest.write_bytes(R.build_manifest(engine_zip, built, CHANNEL, TAG, repo=repo, built=built,
                                               upstream_date=R.zip_upstream_date(engine_zip), root=a.root))
         sigfile.write_text(sign(manifest, private, public))
         files = [engine_zip, manifest, sigfile]
-        say(f'{R.MANIFEST}: custom, engine_id {eid}, built {built}, signed')
+        say(f'{R.MANIFEST}: custom, engine_id {eid}, of {built}, signed')
         if a.dry_run:
             say(f'dry run: nothing uploaded, the files are in {out}')
             return 0
         source = f'https://github.com/{repo}/commit/{pin}'
         patches = f'https://github.com/{app_repo}/commit/{head}' if app_repo else head
-        R.upload(files, TAG, repo, CHANNEL, f'The engine for NX2Apple\'s Custom channel, built {built}: {source} with the patches of {patches}.')
+        R.upload(files, TAG, repo, CHANNEL, f'The engine for NX2Apple\'s Custom channel, of {built}: {source} with the patches of {patches}.')
 
         there = release_assets(repo) or {}
         for f in files:

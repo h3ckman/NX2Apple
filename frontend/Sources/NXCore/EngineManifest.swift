@@ -90,7 +90,7 @@ package enum EngineManifest {
         case badDigest(String)          // not 64 lowercase hex characters
         case badAsset(String)           // not a plain file name
         case badSource(String)          // not an https URL
-        case badBuilt                   // a Custom engine without a time it was built at
+        case badBuilt                   // a Custom engine without its time
     }
 
     /// Decode and validate. A manifest the launcher cannot act on fails here rather than half-way

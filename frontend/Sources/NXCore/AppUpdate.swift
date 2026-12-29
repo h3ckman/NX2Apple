@@ -145,7 +145,8 @@ package enum AppUpdate {
     /// identifier and, as its version, this binary's own release number (the release workflow stops when the two
     /// differ), and which is not where a developer's build sits: in SwiftPM's .build, Xcode's DerivedData, or beside
     /// the Package.swift it was built from (frontend/NX2Apple.app, which the README's own recipe makes). `swift run`
-    /// runs a bare executable with no bundle at all.
+    /// runs a bare executable with no bundle at all. An app with a custom engine is another repository's build, and a release would
+    /// replace it with NX2Apple's own.
     package static func installability(_ bundle: URL, appVersion: String) -> Installability {
         let path = bundle.standardizedFileURL.path
         guard bundle.pathExtension == "app" else { return .developer }
@@ -157,7 +158,7 @@ package enum AppUpdate {
               let data = try? Data(contentsOf: bundle.appendingPathComponent("Contents/Info.plist")),
               let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let id = info["CFBundleIdentifier"] as? String, !id.isEmpty,
-              info["CFBundleShortVersionString"] as? String == appVersion
+              info["CFBundleShortVersionString"] as? String == appVersion, CustomEngine(info: info) == nil
         else { return .developer }
         // A translocated copy whose original `untranslocated` could not find: the swap cannot reach the real one
         if path.contains("/AppTranslocation/") { return .readOnly }

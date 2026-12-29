@@ -13,8 +13,9 @@
 # launcher (frontend/tools/build_launcher.sh), the bundled tools and Python (frontend/tools/bundle_tools.sh), the iPhone shell package, Info.plist,
 # an ad-hoc signature, and frontend/tools/check_bundle.sh. The version is <appVersion>-local.
 # It is NOT a release. It writes no latest.json, signs nothing with an engine key, touches no tag, uploads nothing. An rc tag still
-# needs CI and the owner's ENGINE_SIGNING_KEY. Without a latest.json the app has no manifest to check: it opens with the engine it
-# carries (launch arguments as in tools/try-pr: the stable channel, its engine_id, no engine or app update for this run).
+# needs CI and the owner's ENGINE_SIGNING_KEY. The app opens with the engine it carries (launch arguments as in tools/try-pr: the stable
+# channel, its engine_id, no engine or app update for this run). A checkout with frontend/engine-custom.pub makes an app with the Custom
+# channel, which calls that engine Custom (tools/custom_engine.py).
 #
 # Time: the first run builds zstd, glslang, spirv-cross and downloads Python and xcodegen (the slow part). They are cached in
 # ~/Library/Caches/NX2Apple-try-local, keyed by the hash of bundle_tools.sh and bundled-python/requirements.txt (its pins). The next

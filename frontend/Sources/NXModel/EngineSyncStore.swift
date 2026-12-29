@@ -181,9 +181,8 @@ import NXCore
         guard let bundled = bundle, !busy, let id = EngineStore.identity(of: bundled) else { return Task {} }
         let selected = selection.engineID
         let own = custom?.appEngine(id: id) ?? EngineUpdate.Engine(id: id, version: appVersion)
-        if custom != nil, selected == id, selection.channel != .custom || own.built > selection.built {
-            // the app's own engine, saved by an app that called it otherwise or was built earlier
-            selection.channel = .custom
+        let selectedBuilt = selection.lastCustom.map { $0.id == selected ? $0.built : "" } ?? ""
+        if selection.channel == .custom, selected == id, own.built > selectedBuilt {   // saved by an app without Custom, or an older one with it
             selection.switched(to: id, version: own.version, built: own.built)
             selection.save(defaults)
         }
@@ -195,7 +194,7 @@ import NXCore
             appMovedOn = selected != id
         } else if custom != nil {
             // An app built after the selected Custom engine brings a newer one. Stable and Experimental keep theirs.
-            appMovedOn = selection.channel == .custom && own.built > selection.built
+            appMovedOn = selection.channel == .custom && own.built > selectedBuilt
         } else if selection.channel == .stable {
             // Same appVersion (e.g. rcN -> rcN+1) moves onto the newer bundled engine unless the store
             // already holds a strictly newer upstream commit date for this release.
@@ -294,7 +293,7 @@ import NXCore
         let sameSide = (selection.channel == .custom) == (channel == .custom)
         let current = sameSide ? selection.engineID : ""
         let currentVersion = selection.version
-        let currentBuilt = selection.built
+        let lastCustom = selection.lastCustom
         let baseline = custom == nil ? bundle : nil
         let transport = self.transport
         let version = appVersion
@@ -332,7 +331,7 @@ import NXCore
                     appVersion: version,
                     current: current,
                     currentVersion: currentVersion,
-                    currentBuilt: currentBuilt,
+                    lastCustom: lastCustom,
                     store: store,
                     bundled: bundled,
                     publicKey: key,
@@ -361,10 +360,9 @@ import NXCore
         switch outcome {
         case .current(let engine):
             available = nil
-            if selection.channel != channel || selection.version != engine.version || selection.built != engine.built {
+            if selection.channel != channel || selection.version != engine.version {
                 selection.channel = channel
-                selection.version = engine.version
-                selection.built = engine.built
+                selection.switched(to: engine.id, version: engine.version, built: engine.built)
                 selection.save(defaults)
             }
             if !quiet { status = String(format: t("engine.upToDate"), engine.version) }

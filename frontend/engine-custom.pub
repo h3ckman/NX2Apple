@@ -1,0 +1,3 @@
+# The public half of the key that signs the Custom engines of h3ckman/nxnative (Ed25519, base64 of the 32 raw bytes), one line.
+# The private half is in the keychain of the Mac that made it: python3 tools/custom_engine.py keygen
+FpsDDGoo69HnsLMwMqCN7EWbCj4inRnQJawoE6tL0Jw=

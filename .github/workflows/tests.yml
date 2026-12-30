@@ -115,9 +115,9 @@ jobs:
               fi
               # What the Mac launcher job (frontend, swift test) reads: frontend/ (except frontend/l10n/, whose rules and keys are checked on
               # ubuntu-latest by launcher-qt's test_localization_*.py and patch-queue's test_l10n_shell_catalogs.py / test_launcher_texts.py,
-              # and top-level frontend/*.md docs), the synced engine (.upstream-ref, patches/, tools/engine.py, dm/, scripts/), and this file.
+              # and top-level frontend/*.md docs), the packages both apps use, the synced engine (.upstream-ref, patches/, tools/engine.py, dm/, scripts/), and this file.
               # A Windows-only (frontend-qt/), l10n-only, or top-level frontend doc change skips the xcode-27 runner.
-              if echo "$files" | grep -v -E '^frontend/(l10n/|[^/]+\.[mM][dD]$|README[^/]*$)' | grep -Eq '^(frontend/|frontend-ios/Shell/|dm/|scripts/|patches/|tools/engine\.py$|\.upstream-ref$|\.github/workflows/tests\.yml$|\.github/scripts/run_swift_tests_sharded\.py$)'; then
+              if echo "$files" | grep -v -E '^frontend/(l10n/|[^/]+\.[mM][dD]$|README[^/]*$)' | grep -Eq '^(frontend/|frontend-ios/(Shell|LauncherTheme|ColorTokensKit)/|dm/|scripts/|patches/|tools/engine\.py$|\.upstream-ref$|\.github/workflows/tests\.yml$|\.github/scripts/run_swift_tests_sharded\.py$)'; then
                 launcher=true
               else
                 launcher=false

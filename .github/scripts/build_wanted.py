@@ -47,6 +47,9 @@ PACKAGING = (
     'frontend/tools/',
     'frontend-ios/Package.swift',
     'frontend-ios/Shell/',
+    'frontend-ios/Icons/',
+    'frontend-ios/LauncherTheme/',
+    'frontend-ios/ColorTokensKit/',
 )
 
 

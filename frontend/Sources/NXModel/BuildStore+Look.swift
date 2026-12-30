@@ -1,5 +1,5 @@
 import Foundation
-import NXCore
+@preconcurrency import NXCore
 
 /// "Apply to iPhone" (Settings > Appearance). Colors and a built-in icon are a file for the app. A new name or picture needs the app
 /// installed again, which is what renewing its signature does.
@@ -27,25 +27,31 @@ extension BuildStore {
         failure = nil; done = false; doneNote = ""
         theme.applying = .running
         running = true
+        let applied = theme.options
 
         func end(_ result: ThemeStore.Applying) {
             installPhaseActive = false; stopping = false; running = false
-            theme.applying = result
+            // A choice made meanwhile is not on the iPhone yet
+            if case .done = result, theme.options != applied { theme.applying = .idle } else { theme.applying = result }
         }
-        let installer = lookInstaller(root: root, device: device)
+        let installer = lookInstaller(root: root, device: device), noApp = t("appearance.apply.noGames")
         DispatchQueue.global(qos: .userInitiated).async {
-            let compared = Result { () throws -> (notSent: [String], same: Bool) in
-                let wanted = try installer.wantedLook(bundleID: library.bundleID)
-                return (installer.sendLook(bundleID: library.bundleID), installer.installedLook(bundleID: library.bundleID) == wanted?.look)
+            let bundle = library.bundleID
+            let compared = Result { () throws -> (problem: String?, wanted: ShellInstaller.WantedLook?, same: Bool) in
+                let wanted = try installer.wantedLook(bundleID: bundle), notSent = installer.sendLook(bundleID: bundle)
+                guard notSent.isEmpty else {
+                    return (installer.lacksApp(bundleID: bundle) ? noApp : notSent.joined(separator: "\n"), wanted, false)
+                }
+                return (nil, wanted, installer.installedLook(bundleID: bundle) == wanted?.look)
             }
             hop {
                 if self.stopping { return end(.failed(self.t("msg.stopped"))) }
                 switch compared {
                 case .failure(let error): end(.failed(error.localizedDescription))
-                case .success(let (notSent, _)) where !notSent.isEmpty: end(.failed(notSent.joined(separator: "\n")))
-                case .success((_, same: true)): end(.done(String(format: self.t("appearance.apply.sent"), name)))
-                case .success:
-                    self.resignOnDevice(app: ShellInstall.appPath(root: root), device: device) {
+                case .success((let problem?, _, _)): end(.failed(problem))
+                case .success((_, _, same: true)): end(.done(String(format: self.t("appearance.apply.sent"), name)))
+                case .success((_, let wanted, _)):
+                    self.resignOnDevice(app: ShellInstall.appPath(root: root), device: device, look: wanted) {
                         end(self.installedOn == device ? .done(String(format: self.t("appearance.apply.installed"), name)) : .failed(self.doneNote))
                     }
                 }

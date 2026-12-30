@@ -476,8 +476,7 @@ package struct ShellInstaller {
         if let refused = pairingRefusal() { return (refused, []) }
         // 3 and 4: the library and the project
         let prepared = prepareShell(framework: framework, titleID: titleID, name: name)
-        guard var library = prepared.library, let env = prepared.env else { return (prepared.failure!, []) }
-        let projectName = t("shell.projectStage")
+        guard var library = prepared.library, var env = prepared.env else { return (prepared.failure!, []) }
 
         // 5: sign and build, with one retry under this team's own identifier
         let signName = fmt("dev.signStage", deviceName), app = ShellInstall.appPath(root: root)
@@ -494,6 +493,12 @@ package struct ShellInstaller {
         if built.status != 0, ShellInstall.retryUnderTeamVariant(built.output, attempted: bundleID, variant: variant) {
             log("signing: \(bundleID) is registered to another team, retrying as \(variant)\n")
             bundleID = variant
+            // That is another app on the device, with its own choices
+            if let why = takeLook(ofApp: variant, env: &env) {
+                stagedProfiles.reversed().forEach { $0.rollback() }
+                end(Self.signStageID, signName, ok: false, detail: why)
+                return (Outcome(ok: false, message: why), [])
+            }
             if let staged = stageFreshProfiles(app: app, bundleID: bundleID) { stagedProfiles.append(staged) }
             built = sign(bundleID)
         }
@@ -505,10 +510,7 @@ package struct ShellInstaller {
         if built.status != 0, ShellInstall.memoryCapabilityMissing(built.output) {
             log("signing: the team's provisioning profile cannot carry the Increased Memory Limit capability; signing without it (a large game may run out of memory)\n")
             var plain = env; plain["DM_ENTITLEMENTS"] = ""
-            let package = plain["DM_SHELL_PACKAGE"] ?? (repo + "/frontend-ios")
-            let again = run(ShellInstall.projectCommand(package: package), env: plain, label: projectName, step: { _ in nil })
-            if again.status == 0 {
-                ShellInstall.refreshProjectLinks(root: root, resources: resources, repo: repo)
+            if makeProjectAgain(plain).status == 0 {
                 noMemoryCapability = true
                 built = sign(bundleID)
             }
@@ -547,7 +549,7 @@ package struct ShellInstaller {
         var outcome = Outcome(ok: true, message: fmt("dev.installed", deviceName), appPath: app, bundleID: bundleID)
         outcome.noMemoryCapability = noMemoryCapability
         outcome.shellUpdated = shellOutdated
-        var notes = prepared.notes + sendLook(bundleID: bundleID)
+        var notes = prepared.notes + sendLook(bundleID: bundleID, installed: true)
         if shellOutdated {
             notes.append(t("shell.updatedShell"))
         }

@@ -26,6 +26,7 @@ extension ShellHostModel {
     /// Shows this device's choices at once and saves them. The Home Screen icon changes only when the icon was what the player chose.
     public func changeTheme(_ device: ThemeOptions) {
         let choseIcon = device.icon != theme.device.icon
+        if choseIcon, let icon = device.icon, !keepPicture(icon) { return }
         theme.device = device
         findPictures()
         config.applyTheme(theme.resolved.colors)
@@ -41,16 +42,27 @@ extension ShellHostModel {
 
     /// Chooses the player's own picture (`ThemePicture.png`). The Mac fetches the file and builds it into the app at its next install.
     public func usePicture(_ png: Data) {
-        do {
-            try png.write(to: documents.appendingPathComponent(ThemeFile.devicePicture), options: .atomic)
-        } catch {
-            config.logLine("theme: \(ThemeFile.devicePicture) could not be written: \(error.localizedDescription)")
-            notice = hostText("The picture could not be saved. Free up some space and try again.")
-            return
-        }
+        guard savePicture({ png }) else { return }
         var device = theme.device
         device.icon = ThemePicture.icon(png)
         changeTheme(device)
+    }
+
+    /// The Mac keeps only its latest picture, so one of its pictures chosen here is kept as this app's own.
+    private func keepPicture(_ icon: ThemeIcon) -> Bool {
+        guard case .picture(let digest) = icon, digest == theme.installed.picture, let file = theme.installed.pictureFile else { return true }
+        return savePicture { try Data(contentsOf: file) }
+    }
+
+    private func savePicture(_ png: () throws -> Data) -> Bool {
+        do {
+            try png().write(to: documents.appendingPathComponent(ThemeFile.devicePicture), options: .atomic)
+            return true
+        } catch {
+            config.logLine("theme: \(ThemeFile.devicePicture) could not be written: \(error.localizedDescription)")
+            notice = hostText("The picture could not be saved. Free up some space and try again.")
+            return false
+        }
     }
 
     /// The picture in this app, and the one chosen here that still waits for the Mac.

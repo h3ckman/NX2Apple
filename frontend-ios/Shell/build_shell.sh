@@ -83,7 +83,7 @@ rm -rf Gen && mkdir -p Gen/dm/font || die "mkdir Gen"
 "${FONT_PY:-python3}" "$DM/tools/make_shared_fonts.py" Gen/dm/font "${STD_FONT:-/System/Library/Fonts/Supplemental/Arial Unicode.ttf}" > /dev/null \
   || die "make_shared_fonts.py (pip install fonttools, or FONT_PY=python with fontTools; STD_FONT=a TTF)"
 mkdir -p Gen/Assets.xcassets && printf '{"info":{"author":"xcode","version":1}}\n' > Gen/Assets.xcassets/Contents.json || die "asset catalog"
-# The player's own picture: an icon beside the built-in ones, and a small copy the app shows in its settings. A new picture has a new
+# The player's own picture: an icon beside the built-in ones, and the file itself, which the app shows in its settings and hands back to a Mac. A new picture has a new
 # name, so iOS cannot show the old one
 mkdir -p Gen/Look || die "mkdir Gen/Look"
 if [ -n "${DM_SHELL_PICTURE:-}" ]; then
@@ -93,7 +93,7 @@ if [ -n "${DM_SHELL_PICTURE:-}" ]; then
   mkdir -p "Gen/Assets.xcassets/$PICTURE.appiconset" && cp "$DM_SHELL_PICTURE" "Gen/Assets.xcassets/$PICTURE.appiconset/picture.png" \
     && printf '{"images":[{"filename":"picture.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' \
       > "Gen/Assets.xcassets/$PICTURE.appiconset/Contents.json" \
-    && sips -z 192 192 "$DM_SHELL_PICTURE" --out "Gen/Look/$PICTURE.png" > /dev/null || die "the picture"
+    && cp "$DM_SHELL_PICTURE" "Gen/Look/$PICTURE.png" || die "the picture"
 fi
 # The shell asks for the Increased Memory Limit capability, as the one-game app does; a framework cannot hold entitlements
 printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \

@@ -58,11 +58,17 @@ extension ShellInstaller {
         }
     }
 
+    /// The iPhone's own choices cannot be read.
     package struct LookProblem: LocalizedError {
         package var errorDescription: String?
     }
 
-    /// The look for this device, its own choices first. nil: this installer changes no look. Throws a `LookProblem` the player can read
+    /// The Mac's own picture is gone, which no answer about the iPhone changes.
+    private struct MacPictureMissing: LocalizedError {
+        var errorDescription: String?
+    }
+
+    /// The look for this device, its own choices first. nil: this installer changes no look. Throws an error the player can read
     /// when they stop, or when the Mac's own picture is gone. `bundleID` is the app's on the device, nil for an export, which gets the Mac's look.
     package func wantedLook(bundleID: String?) throws -> WantedLook? {
         guard let source = look else { return nil }
@@ -80,10 +86,32 @@ extension ShellInstaller {
         }
     }
 
+    /// Makes the project again when another app on the device has other choices than the one it was made for. Returns what went wrong.
+    func takeLook(ofApp bundleID: String, env: inout [String: String]) -> String? {
+        do {
+            guard let own = try wantedLook(bundleID: bundleID), own.look != ShellHotInstall.projectLook(root: root) else { return nil }
+            env["DM_SHELL_PICTURE"] = nil
+            env.merge(own.environment) { $1 }
+            let made = makeProjectAgain(env)
+            guard made.status == 0 else {
+                return fmt("shell.projectFailed", ShellInstall.scriptFailure(made.output) ?? fmt("msg.exitCode", made.status))
+            }
+            ShellHotInstall.writeProjectStamp(root: root, resources: resources, repo: repo, look: own.look)
+            return nil
+        } catch { return error.localizedDescription }
+    }
+
+    func makeProjectAgain(_ env: [String: String]) -> ToolResult {
+        let made = run(ShellInstall.projectCommand(package: env["DM_SHELL_PACKAGE"] ?? (repo + "/frontend-ios")), env: env,
+                       label: t("shell.projectStage"), step: { _ in nil })
+        if made.status == 0 { ShellInstall.refreshProjectLinks(root: root, resources: resources, repo: repo) }
+        return made
+    }
+
     private func macLook(_ source: ShellLookSource) throws -> WantedLook {
         let look = try source.resolve(nil)
         guard let picture = look.picture else { return WantedLook(look: look) }
-        guard let file = source.macPicture(picture) else { throw LookProblem(errorDescription: t("shell.look.pictureMissing")) }
+        guard let file = source.macPicture(picture) else { throw MacPictureMissing(errorDescription: t("shell.look.pictureMissing")) }
         return WantedLook(look: look, pictureFile: file)
     }
 
@@ -120,11 +148,17 @@ extension ShellInstaller {
                           "--domain-identifier", bundleID, "--subdirectory", "Documents", "--no-recurse", "--json-output", json],
                          env: nil, label: "theme", step: { _ in nil })
         if listed.status == 0 { return Set(ShellInstall.parseListing(FileManager.default.contents(atPath: json)).keys) }
-        try? FileManager.default.removeItem(atPath: json)
-        let apps = run([xcrun, "devicectl"] + InstalledApps.listArguments(device: device, json: json), env: nil, label: "theme", step: { _ in nil })
-        if apps.status == 0, let installed = InstalledApps.parse(FileManager.default.contents(atPath: json) ?? Data()),
-           !installed.contains(where: { $0.bundle == bundleID }) { return [] }
+        if lacksApp(bundleID: bundleID) { return [] }
         throw LookProblem(errorDescription: listed.lastError ?? fmt("msg.exitCode", listed.status))
+    }
+
+    /// Whether the device answers and does not have the app.
+    package func lacksApp(bundleID: String) -> Bool {
+        let json = NSTemporaryDirectory() + "nspb-look-\(UUID().uuidString.prefix(8)).json"
+        defer { try? FileManager.default.removeItem(atPath: json) }
+        let apps = run([xcrun, "devicectl"] + InstalledApps.listArguments(device: device, json: json), env: nil, label: "theme", step: { _ in nil })
+        guard apps.status == 0, let installed = InstalledApps.parse(FileManager.default.contents(atPath: json) ?? Data()) else { return false }
+        return !installed.contains { $0.bundle == bundleID }
     }
 
     private func fetch(_ name: String, bundleID: String) throws -> Data {
@@ -139,12 +173,47 @@ extension ShellInstaller {
         return data
     }
 
+    /// What this Mac last gave the app on one device. The app writes its status only while it runs, so as long as that still says what
+    /// it said then (`status`), this is the newer of the two.
+    private struct Given: Codable {
+        var status: ShellHotInstall.HostBeacon?
+        var look: ShellLook?
+        /// The digest of the theme file, as `HostBeacon.macLook`.
+        var macLook: String?
+    }
+
+    private var givenFile: String { root + "/.given-looks.json" }
+    private var givenLooks: [String: Given] {
+        FileManager.default.contents(atPath: givenFile).flatMap { try? JSONDecoder().decode([String: Given].self, from: $0) } ?? [:]
+    }
+
+    /// What the app has now: its status, or what it was given since it wrote that.
+    private func current(_ status: ShellHotInstall.HostBeacon) -> ShellHotInstall.HostBeacon {
+        guard let given = givenLooks[device + "/" + status.bundleID], given.status == status else { return status }
+        var now = status
+        if let look = given.look { now.name = look.name; now.picture = look.picture }
+        now.macLook = given.macLook
+        return now
+    }
+
+    private func remember(bundleID: String, status: ShellHotInstall.HostBeacon?, installed: ShellLook?, sent: String?) {
+        let key = device + "/" + bundleID, now = status.map(current)
+        var all = givenLooks
+        let before = all[key]?.status == status ? all[key] : nil
+        all[key] = Given(status: status, look: installed ?? before?.look ?? now?.name.map { ShellLook(name: $0, picture: now?.picture) },
+                         macLook: sent ?? before?.macLook ?? now?.macLook)
+        do { try JSONEncoder().encode(all).write(to: URL(fileURLWithPath: givenFile), options: .atomic) } catch {
+            log("theme: \(givenFile): \(error.localizedDescription)\n")
+        }
+    }
+
     /// Whether the app on the device already has the name and picture it should have. A quick install sends no app, so it could not bring them.
-    func hasWantedLook(_ beacon: ShellHotInstall.HostBeacon) -> Bool {
+    func hasWantedLook(_ status: ShellHotInstall.HostBeacon) -> Bool {
         guard let source = look else { return true }
+        let now = current(status)
         do {
-            let wanted = beacon.ownLook == true ? try deviceLook(source, bundleID: beacon.bundleID).look : try source.resolve(nil)
-            if wanted == ShellLook(name: beacon.name ?? "", picture: beacon.picture) { return true }
+            let wanted = now.ownLook == true ? try deviceLook(source, bundleID: now.bundleID).look : try source.resolve(nil)
+            if wanted == ShellLook(name: now.name ?? "", picture: now.picture) { return true }
             log("hot-install: the app's name or picture has changed, using full app build\n")
         } catch {
             log("hot-install: the choices on \(deviceName) could not be read (\(error.localizedDescription)), using full app build\n")
@@ -152,12 +221,15 @@ extension ShellInstaller {
         return false
     }
 
-    /// The name and picture the app on the device says it has. nil: it is too old to say, or cannot be asked.
+    /// The name and picture of the app on the device. nil: it is too old to say, was never opened, or cannot be asked.
     package func installedLook(bundleID: String) -> ShellLook? {
+        guard let now = status(bundleID: bundleID).map(current), now.glueVersion == ShellHotInstall.glueVersion, let name = now.name else { return nil }
+        return ShellLook(name: name, picture: now.picture)
+    }
+
+    private func status(bundleID: String) -> ShellHotInstall.HostBeacon? {
         do {
-            let beacon = try JSONDecoder().decode(ShellHotInstall.HostBeacon.self, from: fetch((ShellHotInstall.beaconRemotePath as NSString).lastPathComponent, bundleID: bundleID))
-            guard beacon.glueVersion == ShellHotInstall.glueVersion, let name = beacon.name else { return nil }
-            return ShellLook(name: name, picture: beacon.picture)
+            return try JSONDecoder().decode(ShellHotInstall.HostBeacon.self, from: fetch((ShellHotInstall.beaconRemotePath as NSString).lastPathComponent, bundleID: bundleID))
         } catch {
             log("theme: the app on \(deviceName) does not say how it looks: \(error.localizedDescription)\n")
             return nil
@@ -165,18 +237,27 @@ extension ShellInstaller {
     }
 
     /// Gives the installed app the Mac's look, which it shows when it next opens. Returns a note when that failed, which costs no install.
-    /// `beacon` is what the app says it has, when it was asked.
-    package func sendLook(bundleID: String, beacon: ShellHotInstall.HostBeacon? = nil) -> [String] {
+    /// `beacon` is what the app says it has, when it was asked. `installed`: this Mac has just installed the app its project makes.
+    package func sendLook(bundleID: String, beacon: ShellHotInstall.HostBeacon? = nil, installed: Bool = false) -> [String] {
         guard let source = look else { return [] }
-        if let beacon, beacon.macLook == ShellLook.digest(source.macFile) || (beacon.macLook == nil && !source.isCustomized) { return [] }
+        let digest = ShellLook.digest(source.macFile)
+        if let has = beacon.map(current), has.macLook == digest || (has.macLook == nil && !source.isCustomized) { return [] }
+        let sent = sendFile(source, bundleID: bundleID)
+        if sent || installed {
+            remember(bundleID: bundleID, status: beacon ?? status(bundleID: bundleID),
+                     installed: installed ? ShellHotInstall.projectLook(root: root) : nil, sent: sent ? digest : nil)
+        }
+        return sent ? [] : [fmt("shell.look.notSent", deviceName)]
+    }
+
+    private func sendFile(_ source: ShellLookSource, bundleID: String) -> Bool {
         let copy = NSTemporaryDirectory() + "nspb-look-\(UUID().uuidString.prefix(8)).json"
         defer { try? FileManager.default.removeItem(atPath: copy) }
         do { try source.macFile.write(to: URL(fileURLWithPath: copy)) } catch {
             log("theme: \(copy): \(error.localizedDescription)\n")
-            return [fmt("shell.look.notSent", deviceName)]
+            return false
         }
         let command = AmiiboDeviceSync.copyFileCommand(device: device, bundleID: bundleID, sourcePath: copy, destinationPath: "Documents/" + source.macFileName)
-        let sent = run([xcrun, "devicectl"] + command, env: nil, label: "theme", step: { _ in nil })
-        return sent.status == 0 ? [] : [fmt("shell.look.notSent", deviceName)]
+        return run([xcrun, "devicectl"] + command, env: nil, label: "theme", step: { _ in nil }).status == 0
     }
 }

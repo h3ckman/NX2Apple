@@ -140,7 +140,7 @@ import os
         change(&next)
         guard next != options else { return }
         options = next
-        applying = .idle
+        if applying != .running { applying = .idle }
         show()
         save(next, Self.key)
     }

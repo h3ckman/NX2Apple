@@ -25,7 +25,7 @@ targets:
         type: folder
         buildPhase: resources
       - path: Gen/Assets.xcassets
-      - path: Gen/Look        # a small copy of the player's own picture (build_shell.sh), empty without one
+      - path: Gen/Look        # the player's own picture (build_shell.sh), empty without one
         type: folder
         buildPhase: resources
       - path: ${DM_SHELL_PACKAGE}/AppIcon.icon   # the app icon, an Icon Composer document, shared with the demo app

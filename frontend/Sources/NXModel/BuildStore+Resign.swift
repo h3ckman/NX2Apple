@@ -5,8 +5,8 @@ extension BuildStore {
     /// Renew the shared app's signature (a free Apple ID's profile lasts 7 days). The same xcodebuild parameters as
     /// the install, run on the cached project and derived data: Xcode reuses the compiled products and only signs
     /// again, then devicectl installs the app over itself. PRODUCT_BUNDLE_IDENTIFIER is the one shell.json holds, so the
-    /// device keeps the app's Documents (game data, saves).
-    package func resignOnDevice(app: String, device: String, then: (() -> Void)? = nil) {
+    /// device keeps the app's Documents (game data, saves). `look` is the one to build in when the caller has already asked the device.
+    package func resignOnDevice(app: String, device: String, look: ShellInstaller.WantedLook? = nil, then: (() -> Void)? = nil) {
         installedOn = ""
         guard !device.isEmpty, !app.isEmpty else { then?(); return }
         guard !devices.signingTeam.isEmpty else {
@@ -137,7 +137,7 @@ extension BuildStore {
                                 then?(); return
                             }
                             DispatchQueue.global(qos: .userInitiated).async {
-                                let notSent = installer.sendLook(bundleID: bundle)
+                                let notSent = installer.sendLook(bundleID: bundle, installed: true)
                                 hop {
                                     ShellLibrary.recordInstalled(root: shell.root, device: device)
                                     self.installedOn = device
@@ -159,7 +159,7 @@ extension BuildStore {
         DispatchQueue.global(qos: .userInitiated).async {
             var deviceShellIncompatible = false
             var mismatchDetail = ""
-            let looked = Result { gamesForResign.isEmpty ? nil : try installer.wantedLook(bundleID: bundle) }
+            let looked = Result { gamesForResign.isEmpty ? nil : try look ?? installer.wantedLook(bundleID: bundle) }
             let newLook = (try? looked.get()).map { ShellHotInstall.projectLook(root: shell.root) != $0.look } ?? false
             if !gamesForResign.isEmpty, !bundle.isEmpty {
                 let beaconFile = NSTemporaryDirectory() + "nspb-resign-beacon-\(UUID().uuidString.prefix(8)).json"

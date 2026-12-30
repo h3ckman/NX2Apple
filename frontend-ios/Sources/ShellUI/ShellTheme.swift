@@ -8,7 +8,7 @@ public struct InstalledLook: Equatable, Sendable {
     public var name: String
     /// The first 16 hexadecimal digits of the picture's SHA-256 (`ThemeIcon.picture`).
     public var picture: String?
-    /// A small copy of the picture, for this app's settings.
+    /// The picture itself, for this app's settings.
     public var pictureFile: URL?
 
     public init(name: String, picture: String? = nil, pictureFile: URL? = nil) {

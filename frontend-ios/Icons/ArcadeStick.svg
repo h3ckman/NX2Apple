@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+<defs>
+<linearGradient id="background-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A2466"/><stop offset="1" stop-color="#2A0B24"/></linearGradient>
+<linearGradient id="base-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DF2F5"/><stop offset="1" stop-color="#3CC5CF"/></linearGradient>
+<linearGradient id="ball-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB1E6"/><stop offset="1" stop-color="#F25BBE"/></linearGradient>
+</defs>
+<rect id="background" width="130" height="130" fill="url(#background-fill)"/>
+<path id="base" fill-rule="evenodd" d="M30 80h70a10 10 0 0 1 10 10v10a10 10 0 0 1-10 10H30a10 10 0 0 1-10-10V90a10 10 0 0 1 10-10z" fill="url(#base-fill)" data-tint="0.55"/>
+<ellipse id="collar" cx="65" cy="81" rx="21" ry="7" fill="#1B5E6B" data-tint="0.15"/>
+<rect id="shaft" x="60" y="44" width="10" height="38" rx="3" fill="#FFEAF8" data-tint="0.8"/>
+<circle id="ball" cx="65" cy="39" r="22" fill="url(#ball-fill)" data-tint="0.75"/>
+<ellipse id="shine" cx="57" cy="31" rx="6" ry="5" fill="#FFFFFF"/>
+<path id="buttons" d="M31 95a6 6 0 1 0 12 0a6 6 0 1 0-12 0zM87 95a6 6 0 1 0 12 0a6 6 0 1 0-12 0z" fill="#FFF08A"/>
+</svg>

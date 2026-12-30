@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="ball-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB1E6" /><stop offset="1" stop-color="#F25BBE" /></linearGradient>
+</defs><circle id="ball" cx="65" cy="39" r="22" fill="url(#ball-fill)" /></svg>

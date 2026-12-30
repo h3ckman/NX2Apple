@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+<defs>
+<linearGradient id="background-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B3185"/><stop offset="1" stop-color="#1B0D2B"/></linearGradient>
+<linearGradient id="hull-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE8FF"/><stop offset="1" stop-color="#D9A2FF"/></linearGradient>
+</defs>
+<rect id="background" width="130" height="130" fill="url(#background-fill)"/>
+<path id="stars" d="M22 34h6v6h-6zM102 24h6v6h-6zM107 82h6v6h-6zM17 84h5v5h-5z" fill="#B6F7C8" data-tint="0.6"/>
+<path id="flame" d="M51.5 87h27v9h-9v9h-9v-9h-9z" fill="#FFB07A" data-tint="0.85"/>
+<path id="fins" d="M42.5 60h45v9h9v18h-9v-9h-45v9h-9V69h9z" fill="#FF7FC8" data-tint="0.35"/>
+<path id="hull" fill-rule="evenodd" d="M60.5 15h9v9h9v63h-27V24h9zM60.5 42v9h9v-9z" fill="url(#hull-fill)" data-tint="0.7"/>
+<rect id="window" x="60.5" y="42" width="9" height="9" fill="#46CDEB"/>
+</svg>

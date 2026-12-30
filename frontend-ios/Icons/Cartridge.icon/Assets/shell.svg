@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="shell-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ADBFF" /><stop offset="1" stop-color="#4FAFF0" /></linearGradient>
+</defs><path id="shell" fill-rule="evenodd" d="M38 22h54a10 10 0 0 1 10 10v66a10 10 0 0 1-10 10h-3V94h-9v14h-7V94h-9v14h-7V94h-9v14h-7V94h-9v14h-3a10 10 0 0 1-10-10V32a10 10 0 0 1 10-10zM44 29a2.5 2.5 0 0 0 0 5h42a2.5 2.5 0 0 0 0-5z" fill="url(#shell-fill)" /></svg>

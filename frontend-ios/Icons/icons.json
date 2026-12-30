@@ -1,0 +1,11 @@
+[
+  {"name": "AppIcon", "title": {"de": "NX", "en": "NX", "es": "NX", "fr": "NX", "it": "NX", "ja": "NX", "ko": "NX", "pt-br": "NX", "sv": "NX", "zh": "NX"}},
+  {"name": "Controller", "title": {"de": "Controller", "en": "Controller", "es": "Mando", "fr": "Manette", "it": "Controller", "ja": "コントローラ", "ko": "컨트롤러", "pt-br": "Controle", "sv": "Handkontroll", "zh": "手柄"}},
+  {"name": "ArcadeStick", "title": {"de": "Arcade-Stick", "en": "Arcade stick", "es": "Palanca arcade", "fr": "Stick arcade", "it": "Leva arcade", "ja": "アーケードスティック", "ko": "아케이드 스틱", "pt-br": "Manche arcade", "sv": "Arkadspak", "zh": "街机摇杆"}},
+  {"name": "Cartridge", "title": {"de": "Spielmodul", "en": "Cartridge", "es": "Cartucho", "fr": "Cartouche", "it": "Cartuccia", "ja": "カートリッジ", "ko": "카트리지", "pt-br": "Cartucho", "sv": "Spelkassett", "zh": "卡带"}},
+  {"name": "DPad", "title": {"de": "Steuerkreuz", "en": "D-pad", "es": "Cruceta", "fr": "Croix directionnelle", "it": "Croce direzionale", "ja": "十字ボタン", "ko": "십자 버튼", "pt-br": "Direcional", "sv": "Styrkors", "zh": "方向键"}},
+  {"name": "ExtraLife", "title": {"de": "Extraleben", "en": "Extra life", "es": "Vida extra", "fr": "Vie en plus", "it": "Vita extra", "ja": "エクストラライフ", "ko": "추가 목숨", "pt-br": "Vida extra", "sv": "Extraliv", "zh": "额外生命"}},
+  {"name": "InsertCoin", "title": {"de": "Münzeinwurf", "en": "Insert coin", "es": "Inserta moneda", "fr": "Insérez une pièce", "it": "Inserisci moneta", "ja": "コイン投入", "ko": "동전 넣기", "pt-br": "Insira a ficha", "sv": "Lägg i mynt", "zh": "投币"}},
+  {"name": "OldTV", "title": {"de": "Röhrenfernseher", "en": "Old TV", "es": "Tele antigua", "fr": "Vieille télé", "it": "Vecchia TV", "ja": "ブラウン管テレビ", "ko": "브라운관 TV", "pt-br": "TV antiga", "sv": "Gammal TV", "zh": "老电视"}},
+  {"name": "PixelRocket", "title": {"de": "Pixelrakete", "en": "Pixel rocket", "es": "Cohete de píxeles", "fr": "Fusée en pixels", "it": "Razzo di pixel", "ja": "ピクセルロケット", "ko": "픽셀 로켓", "pt-br": "Foguete de pixels", "sv": "Pixelraket", "zh": "像素火箭"}}
+]

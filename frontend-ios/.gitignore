@@ -14,3 +14,5 @@ DemoArt/
 
 # Static app icon used when Icon Composer has no iOS Simulator runtime.
 !/AppIcon.png
+# Previews of the app icons, written by tools/app_icons.py.
+!/Sources/ShellUI/Resources/Icons/Icon-*.png

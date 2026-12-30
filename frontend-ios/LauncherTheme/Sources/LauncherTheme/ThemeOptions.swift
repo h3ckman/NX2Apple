@@ -10,6 +10,31 @@ public enum ThemeIcon: Hashable, Sendable {
     public static let standard = ThemeIcon.builtIn("AppIcon")
 }
 
+/// An icon that comes with the iPhone app. The list is `BuiltInIcon.all`, made from frontend-ios/Icons.
+public struct BuiltInIcon: Hashable, Identifiable, Sendable {
+    /// The name iOS knows it by, and the one of its preview, `Icon-<name>.png` in frontend-ios/Sources/ShellUI/Resources/Icons.
+    public let name: String
+    let titles: [String: String]
+
+    public var id: String { name }
+    public var icon: ThemeIcon { .builtIn(name) }
+    public var previewName: String { "Icon-\(name)" }
+
+    /// The title in a language, by the launcher's code (`pt-br`, `zh`) or Apple's (`pt-BR`, `zh-Hans`), else in English.
+    public func title(in language: String) -> String {
+        let code = language.lowercased()
+        return titles[code] ?? titles[String(code.prefix { $0 != "-" })] ?? titles["en"] ?? name
+    }
+
+    /// nil for a picture, and for a name this version of the app does not have.
+    public init?(_ icon: ThemeIcon) {
+        guard case .builtIn(let name) = icon, let found = Self.all.first(where: { $0.name == name }) else { return nil }
+        self = found
+    }
+
+    init(name: String, titles: [String: String]) { (self.name, self.titles) = (name, titles) }
+}
+
 /// The name under the iPhone app's icon: 1 to 30 characters on one line.
 public struct AppName: Hashable, Sendable {
     public static let longest = 30

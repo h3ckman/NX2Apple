@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+<defs>
+<linearGradient id="background-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A2242"/><stop offset="1" stop-color="#300A18"/></linearGradient>
+<linearGradient id="heart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFAFC0"/><stop offset="1" stop-color="#FF7C99"/></linearGradient>
+</defs>
+<rect id="background" width="130" height="130" fill="url(#background-fill)"/>
+<path id="heart" d="M30 26H50V36H60V46H70V36H80V26H100V36H110V66H100V76H90V86H80V96H70V106H60V96H50V86H40V76H30V66H20V36H30Z" fill="url(#heart-fill)" data-tint="0.65"/>
+<path id="shade" d="M100 36H110V66H100V76H90V86H80V96H70V106H60V96H70V86H80V76H90V66H100Z" fill="#E2476E" data-tint="0.3"/>
+<path id="shine" d="M30 36H50V46H40V56H30Z" fill="#FFFFFF"/>
+</svg>

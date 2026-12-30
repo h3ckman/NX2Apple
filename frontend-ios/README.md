@@ -19,7 +19,7 @@ xcodebuild -project frontend-ios/Demo/ShellDemo.xcodeproj -scheme ShellDemo \
 
 `ShellDemo` is also an executable package target for previews on the Mac. The Xcode app target is `ShellDemoApp`.
 
-The app icon of the demo app and of the shell app (`frontend-ios/Shell/project-shell.yml`) is `frontend-ios/AppIcon.icon`. It is edited in Icon Composer. `frontend-ios/Shell/` also holds `build_shell.sh` and `App/` (`ShellApp.swift`, `ShellMain.m`, `SegSnap.h` and the glue headers), which build `DmShell.app` without linking engine C code.
+The app icon of the demo app and of the shell app (`frontend-ios/Shell/project-shell.yml`) is `frontend-ios/AppIcon.icon`. It is edited in Icon Composer. The icons a player can pick instead, and how to add one, are in [Icons/README.md](Icons/README.md). `frontend-ios/Shell/` also holds `build_shell.sh` and `App/` (`ShellApp.swift`, `ShellMain.m`, `SegSnap.h` and the glue headers), which build `DmShell.app` without linking engine C code.
 
 ### A shell built from the scripts alone
 

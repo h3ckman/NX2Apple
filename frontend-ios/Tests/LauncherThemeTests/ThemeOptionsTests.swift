@@ -33,6 +33,16 @@ import Testing
         #expect(ThemeOptions.resolve(mac: laterMac, device: device).accent == .palette(.violet))
     }
 
+    @Test func anIconHasATitleInEveryLanguageOfBothApps() throws {
+        let pad = try #require(BuiltInIcon(.builtIn("DPad")))
+        #expect(BuiltInIcon.all.first?.icon == .standard)
+        #expect(pad.title(in: "en") == "D-pad")
+        #expect(pad.title(in: "pt-br") == "Direcional" && pad.title(in: "pt-BR") == "Direcional", "the Mac's code and iOS's")
+        #expect(pad.title(in: "zh") == "方向键" && pad.title(in: "zh-Hans") == "方向键")
+        #expect(pad.title(in: "nl") == "D-pad", "a language the launcher does not have")
+        #expect(BuiltInIcon(.builtIn("FromALaterVersion")) == nil && BuiltInIcon(.picture("0123456789abcdef")) == nil)
+    }
+
     /// Choosing the default on the iPhone is a choice too: it must not fall back to the Mac's color.
     @Test func theDefaultCanBeChosenAgainstTheMac() {
         let t = ThemeOptions.resolve(mac: Self.mac, device: ThemeOptions(accent: .standard, icon: .standard))

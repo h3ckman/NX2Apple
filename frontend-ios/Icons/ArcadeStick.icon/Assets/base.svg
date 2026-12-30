@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="base-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8DF2F5" /><stop offset="1" stop-color="#3CC5CF" /></linearGradient>
+</defs><path id="base" fill-rule="evenodd" d="M30 80h70a10 10 0 0 1 10 10v10a10 10 0 0 1-10 10H30a10 10 0 0 1-10-10V90a10 10 0 0 1 10-10z" fill="url(#base-fill)" /></svg>

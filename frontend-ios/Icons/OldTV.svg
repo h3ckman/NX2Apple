@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 130 130">
+<defs>
+<linearGradient id="background-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33539E"/><stop offset="1" stop-color="#0F1A38"/></linearGradient>
+<linearGradient id="case-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F7FF"/><stop offset="1" stop-color="#B4CCF7"/></linearGradient>
+<linearGradient id="screen-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F4B92"/><stop offset="1" stop-color="#121F42"/></linearGradient>
+</defs>
+<rect id="background" width="130" height="130" fill="url(#background-fill)"/>
+<path id="antenna" d="M43 17L65 40L87 17M39 98v9M91 98v9" fill="none" stroke="#C9DAFA" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" data-tint="0.45"/>
+<path id="case" fill-rule="evenodd" d="M33 38h64a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H33a14 14 0 0 1-14-14V52a14 14 0 0 1 14-14zM94 60a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM94 76a5 5 0 1 0 10 0a5 5 0 1 0-10 0z" fill="url(#case-fill)" data-tint="0.65"/>
+<rect id="screen" x="28" y="47" width="59" height="46" rx="10" fill="url(#screen-fill)" data-tint="0.1"/>
+<path id="play" d="M48.5 60a2.5 2.5 0 0 1 3.8-2.1l16.5 10a2.5 2.5 0 0 1 0 4.2l-16.5 10a2.5 2.5 0 0 1-3.8-2.1z" fill="#FFCF9C"/>
+</svg>

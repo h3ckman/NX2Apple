@@ -1,0 +1,2 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="hull-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBE8FF" /><stop offset="1" stop-color="#D9A2FF" /></linearGradient>
+</defs><path id="hull" fill-rule="evenodd" d="M60.5 15h9v9h9v63h-27V24h9zM60.5 42v9h9v-9z" fill="url(#hull-fill)" /></svg>

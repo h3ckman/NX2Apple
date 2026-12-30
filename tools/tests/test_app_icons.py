@@ -95,9 +95,10 @@ class AppIconsTests(unittest.TestCase):
                 with self.assertRaisesRegex(app_icons.IconError, expected):
                     app_icons.write(self.root)
                 self.list.write_text(before, encoding='utf-8')
-                (self.root / f"frontend-ios/Icons/{entry.get('name', 'Star')}.svg").unlink(missing_ok=True)
+                if entry.get('svg', STAR):   # not for `controller`, which is Controller.svg on a Mac's disk
+                    (self.root / f"frontend-ios/Icons/{entry.get('name', 'Star')}.svg").unlink()
         problem('letters and digits', name='my star')
-        problem('already', name='Controller')
+        problem('already', name='controller', svg=None)
         problem('Star.svg', svg=None)
         problem('title in de', title={'en': 'Star'})
         problem('square', svg=STAR.replace('0 0 100 100', '0 0 100 90'))

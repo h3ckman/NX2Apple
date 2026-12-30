@@ -8,13 +8,15 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
 
 /// The theme files in the app's Documents: the Mac writes one, this app the other (frontend-ios/LauncherTheme/Schemas).
 @MainActor @Suite struct ThemeHostTests {
-    private final class Seen: @unchecked Sendable { var colors: [ThemeColors] = []; var log: [String] = []; var icon = ThemeIcon.standard; var refuses = false }
+    private final class Seen: @unchecked Sendable { var colors: [ThemeColors] = []; var log: [String] = []; var icon = ThemeIcon.standard; var refuses = false; var saved = 0; var installed = InstalledLook.standard }
 
     private func model(_ box: Sandbox, _ seen: Seen) -> ShellHostModel {
         var config = box.config()
         config.applyTheme = { seen.colors.append($0) }
         config.logLine = { seen.log.append($0) }
         config.shownIcon = { seen.icon }
+        config.installedLook = { seen.installed }
+        config.lookSaved = { seen.saved += 1 }
         config.showIcon = { icon in
             if seen.refuses { throw CocoaError(.featureUnsupported) }
             seen.icon = icon
@@ -65,7 +67,7 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
         let box = try Sandbox(), seen = Seen()
         try macSends(ThemeOptions(icon: .builtIn("OldTV")), box)
         let model = model(box, seen)
-        #expect(seen.icon == .standard && model.theme.newIcon?.name == "OldTV")
+        #expect(seen.icon == .standard && model.theme.newIcon == .builtIn("OldTV"))
         model.changeTheme(ThemeOptions(background: .black))
         await model.iconChange?.value
         #expect(seen.icon == .standard, "a new background is not a yes to the icon")
@@ -80,7 +82,7 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
         seen.refuses = true
         model.changeTheme(ThemeOptions(icon: .builtIn("DPad")))
         await model.iconChange?.value
-        #expect(model.theme.shownIcon == .standard && model.theme.newIcon?.name == "DPad")
+        #expect(model.theme.shownIcon == .standard && model.theme.newIcon == .builtIn("DPad"))
         #expect(model.notice != nil && seen.log.last?.contains("DPad") == true)
     }
 
@@ -119,5 +121,74 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
         model.changeTheme(ThemeOptions(background: .black))
         #expect(seen.colors.last?.page.hex == "#000000", "it still shows")
         #expect(model.notice != nil && !seen.log.isEmpty)
+    }
+
+    // MARK: Name and picture, which an install from the Mac brings
+
+    @Test func aNameWaitsForTheMac() throws {
+        let box = try Sandbox(), seen = Seen()
+        try macSends(ThemeOptions(), box)
+        let model = model(box, seen)
+        #expect(!model.theme.waitsForName)
+        model.changeTheme(ThemeOptions(name: AppName("Kids")))
+        #expect(model.theme.waitsForName && seen.saved == 1, "and the app's status file says so")
+        #expect(try ThemeFile.decode(Data(contentsOf: file(box, ThemeFile.fromDevice))).options.name == AppName("Kids"))
+        seen.installed = InstalledLook(name: "Kids")
+        #expect(!self.model(box, seen).theme.waitsForName, "after the install")
+    }
+
+    @Test func aPictureWaitsForTheMacAndIsThenOffered() async throws {
+        let box = try Sandbox(), seen = Seen(), png = Data("picture".utf8), icon = ThemePicture.icon(png)
+        guard case .picture(let digest) = icon else { return }
+        try macSends(ThemeOptions(), box)
+        let model = model(box, seen)
+        model.usePicture(png)
+        await model.iconChange?.value
+        #expect(try Data(contentsOf: file(box, ThemeFile.devicePicture)) == png)
+        #expect(model.theme.device.icon == icon && model.theme.waitsForPicture && model.theme.newIcon == nil && seen.icon == .standard)
+        #expect(model.theme.pictures[digest] == file(box, ThemeFile.devicePicture))
+
+        seen.installed = InstalledLook(name: "NX2Apple", picture: digest)
+        let next = self.model(box, seen)
+        #expect(!next.theme.waitsForPicture && next.theme.newIcon == icon)
+        next.useNewIcon()
+        await next.iconChange?.value
+        #expect(seen.icon == icon && next.theme.newIcon == nil)
+    }
+
+    @Test func aPictureThatCannotBeSavedIsNotChosen() throws {
+        let box = try Sandbox(), seen = Seen(), model = model(box, seen)
+        try FileManager.default.createDirectory(at: file(box, ThemeFile.devicePicture), withIntermediateDirectories: true)
+        try Data().write(to: file(box, ThemeFile.devicePicture).appendingPathComponent("x"))
+        model.usePicture(Data("picture".utf8))
+        #expect(model.theme.device.icon == nil && model.notice != nil)
+    }
+
+    @Test func theInstalledLookIsReadFromTheApp() {
+        #expect(InstalledLook(info: [:]) == .standard)
+        let icons: [String: Any] = ["CFBundleAlternateIcons": ["DPad": [:], "Picture-0123456789abcdef": [:]] as [String: Any]]
+        #expect(InstalledLook(info: ["CFBundleDisplayName": "Kids", "CFBundleIcons": icons]) == InstalledLook(name: "Kids", picture: "0123456789abcdef"))
+        #expect(InstalledLook(info: ["CFBundleIcons~ipad": icons]).picture == "0123456789abcdef", "an iPad's own list")
+    }
+
+    /// What the Mac reads before a quick install (frontend/Sources/NXCore/ShellHotInstall.swift).
+    @Test func theStatusFileTellsTheMacHowTheAppLooks() throws {
+        let box = try Sandbox(), documents = box.appData.deletingLastPathComponent()
+        func beacon() throws -> ShellHostBeacon {
+            ShellHostBeacon.write(to: documents)
+            return try JSONDecoder().decode(ShellHostBeacon.self, from: Data(contentsOf: documents.appendingPathComponent(ShellHostBeacon.fileName)))
+        }
+        var now = try beacon()
+        #expect(now.name == InstalledLook(info: Bundle.main.infoDictionary ?? [:]).name && now.picture == nil && now.ownLook == false && now.macLook == nil)
+        try Data("abc".utf8).write(to: file(box, ThemeFile.fromMac))
+        try ThemeFile.encode(ThemeOptions(accent: .palette(.ice))).write(to: file(box, ThemeFile.fromDevice))
+        now = try beacon()
+        #expect(now.macLook == "ba7816bf8f01cfea" && now.ownLook == false, "colors need no install")
+        for own in [ThemeOptions(icon: .builtIn("DPad")), ThemeOptions(name: AppName("Kids"))] {
+            try ThemeFile.encode(own).write(to: file(box, ThemeFile.fromDevice))
+            #expect(try beacon().ownLook == true)
+        }
+        try Data("{".utf8).write(to: file(box, ThemeFile.fromDevice))
+        #expect(try beacon().ownLook == true, "a damaged file is for the Mac to ask about")
     }
 }

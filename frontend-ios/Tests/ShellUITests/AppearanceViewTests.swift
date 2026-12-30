@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import CoreGraphics
+import ImageIO
 import LauncherTheme
 import SwiftUI
 import Testing
@@ -103,6 +104,51 @@ import Testing
     @Test func theOpenPageTakesTheController() {
         #expect(FocusLayer.isLive("apr.color.ocean", under: .appearance))
         #expect(!FocusLayer.isLive("shs.appearance", under: .appearance), "the settings below it are not reached")
+    }
+
+    @Test func theNameAndAPhotoNeedAnAppFromTheMac() {
+        let alone = Page(ShellTheme()); defer { alone.close() }
+        #expect(!alone.ids.contains("apr.name") && !alone.ids.contains("apr.icon.choose"), "nothing would ever bring them")
+        let page = Page(ShellTheme(mac: ThemeOptions())); defer { page.close() }
+        #expect(page.ids.isSuperset(of: ["apr.name", "apr.icon.choose"]) && !page.ids.contains("apr.name.useMac"))
+    }
+
+    @Test func aPictureIsATileOfItsOwn() throws {
+        let digest = "0123456789abcdef"
+        let page = Page(ShellTheme(mac: ThemeOptions(icon: .picture(digest)), installed: InstalledLook(name: "NX2Apple", picture: digest))); defer { page.close() }
+        try page.press("apr.icon.\(digest)")
+        #expect(page.changes.last == ThemeOptions(icon: .picture(digest)))
+        try page.press("apr.icon.new")
+        #expect(page.usedNewIcon == 1)
+    }
+
+    @Test func aNameIsGivenBackToTheMac() throws {
+        let page = Page(ShellTheme(mac: ThemeOptions(), device: ThemeOptions(accent: .palette(.ice), name: AppName("Kids")))); defer { page.close() }
+        try page.press("apr.name.useMac")
+        #expect(page.changes.last == ThemeOptions(accent: .palette(.ice)))
+    }
+
+    /// An empty field follows the Mac, and a name that cannot be used is not saved.
+    @Test func whatIsTypedBecomesAName() {
+        #expect(AppearanceView.nameChange("  ") == .some(nil))
+        #expect(AppearanceView.nameChange(" Kids ") == .some(AppName("Kids")))
+        #expect(AppearanceView.nameChange(String(repeating: "x", count: 31)) == nil)
+    }
+
+    @Test func aCropForAnIconIsASquarePng() throws {
+        let context = try #require(CGContext(data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                             bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+        let image = try #require(context.makeImage()), frame = CoverCropView.cropFrameSize(in: CGSize(width: 390, height: 600), shape: .icon)
+        #expect(frame.width == frame.height && frame.width == 350)
+        let data = try #require(CoverCropShape.icon.render(image, viewport: .initial(imageSize: CGSize(width: 400, height: 200), viewportSize: frame), viewportSize: frame))
+        let made = try #require(CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        #expect(made.width == 1024 && made.height == 1024)
+    }
+
+    @Test func textsThatNameThisAppUseItsCurrentName() {
+        for text in [ShellStrings.shortcutsStep(appName: "Kids"), ShellStrings.homeButtonNote(appName: "Kids"), ShellStrings.homeButtonStep(appName: "Kids")] {
+            #expect(text.contains("Kids") && !text.contains("NX2Apple") && !text.contains("%"), "\(text)")
+        }
     }
 }
 #endif

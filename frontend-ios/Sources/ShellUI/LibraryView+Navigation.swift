@@ -128,7 +128,7 @@ extension LibraryView {
                 .modifier(SecondaryEdgeSwipeBackModifier { clearSecondaryMenuRouteFromNavigationPop() })
                 .onPreferenceChange(FocusTargets.self) { targets.values = visibleTargets($0) }
         case .appearance:
-            AppearanceView(theme: theme, onChange: { menuActions.onChangeTheme?($0) })
+            AppearanceView(theme: theme, onChange: { menuActions.onChangeTheme?($0) }, onUseNewIcon: { menuActions.onUseNewIcon?() })
                 .navigationTitle(ShellStrings.text("Appearance"))
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

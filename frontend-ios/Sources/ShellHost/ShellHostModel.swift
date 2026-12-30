@@ -57,6 +57,9 @@ public struct ShellHostConfig: Sendable {
     public var joinPartSize: Int64
     /// Shows a theme's colors in every open view.
     public var applyTheme: @MainActor @Sendable (ThemeColors) -> Void = { LiveTheme.shared.colors = $0 }
+    /// The icon on the Home Screen, and the switch to another one. iOS shows its own alert when it is done.
+    public var shownIcon: @MainActor @Sendable () -> ThemeIcon = ShellHostConfig.systemShownIcon
+    public var showIcon: @MainActor @Sendable (ThemeIcon) async throws -> Void = ShellHostConfig.systemShowIcon
     /// Writes one line to the app's log.
     public var logLine: @Sendable (String) -> Void = { fputs("shell: \($0)\n", stderr) }
     var onJoinProgress: (@Sendable (DataParts.Progress) -> Void)?
@@ -170,6 +173,8 @@ public struct ShellHostConfig: Sendable {
     public private(set) var entries: [CatalogueEntry] = []
     public internal(set) var activityLog: ActivityLogSnapshot = .empty
     public internal(set) var theme = ShellTheme()
+    /// The last switch of the Home Screen icon.
+    @ObservationIgnored var iconChange: Task<Void, Never>?
     public private(set) var controllers: [ControllerInfo] = []
     public private(set) var input = ShellInputLog()
     /// A short message the host view shows as an alert.
@@ -1255,7 +1260,8 @@ public struct ShellHostConfig: Sendable {
                 guard let self else { return .cancelled }
                 return await self.exportSaveNow(for: id)
             },
-            onChangeTheme: { [weak self] options in self?.changeTheme(options) })
+            onChangeTheme: { [weak self] options in self?.changeTheme(options) },
+            onUseNewIcon: { [weak self] in self?.useNewIcon() })
     }
 
     // MARK: Sideload .p12 certificate management

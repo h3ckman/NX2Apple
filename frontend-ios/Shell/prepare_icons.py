@@ -24,39 +24,42 @@ def has_ios_runtime():
 
 
 def prepare_icons(spec, package):
-    """Use the existing Icon Composer document where actool can render it, otherwise ordinary PNG resources."""
+    """Use the existing Icon Composer documents where actool can render them, otherwise ordinary PNG resources."""
     if has_ios_runtime():
         return False
     spec, package = Path(spec), Path(package)
     icons = spec.parent / 'Gen' / 'LegacyIcons'
     icons.mkdir(parents=True, exist_ok=True)
-    for name, size in (
-        ('AppIcon60x60@2x.png', 120), ('AppIcon60x60@3x.png', 180),
-        ('AppIcon76x76@2x.png', 152), ('AppIcon83.5x83.5@2x.png', 167),
-    ):
-        subprocess.run(
-            ['/usr/bin/sips', '-z', str(size), str(size), str(package / 'AppIcon.png'), '--out', str(icons / name)],
-            stdout=subprocess.DEVNULL, check=True,
-        )
+    # The other icons' previews, drawn by tools/app_icons.py as iOS shows them.
+    previews = sorted((package / 'Sources/ShellUI/Resources/Icons').glob('Icon-*.png'))
+    others = {p.stem: p for p in previews if p.stem != 'Icon-AppIcon'}
+    for icon, picture in {'AppIcon': package / 'AppIcon.png', **others}.items():
+        for name, size in (('60x60@2x', 120), ('60x60@3x', 180), ('76x76@2x', 152), ('83.5x83.5@2x', 167)):
+            subprocess.run(
+                ['/usr/bin/sips', '-z', str(size), str(size), str(picture), '--out', str(icons / f'{icon}{name}.png')],
+                stdout=subprocess.DEVNULL, check=True,
+            )
+
+    def entries(indent, points):
+        files = lambda icon: 'CFBundleIconFiles: [' + ', '.join(f'{icon}{p}' for p in points) + ']'
+        chosen = [f'{indent}    {icon.removeprefix("Icon-")}: {{{files(icon)}}}' for icon in others]
+        return [indent + '  CFBundlePrimaryIcon:', indent + '    ' + files('AppIcon'),
+                *([indent + '  CFBundleAlternateIcons:', *chosen] if chosen else [])]
+
     lines = []
     for line in spec.read_text().splitlines():
         stripped = line.lstrip()
         indent = line[:len(line) - len(stripped)]
-        if stripped.startswith('- path: Gen/Assets.xcassets') or stripped.startswith('ASSETCATALOG_COMPILER_APPICON_NAME:'):
+        if stripped.startswith(('- path: Gen/Assets.xcassets', 'ASSETCATALOG_COMPILER_APPICON_NAME:',
+                                'ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS:', '- path: ${DM_SHELL_PACKAGE}/Icons', 'includes: ["*.icon"]')):
             continue
         if stripped.startswith('- path: ${DM_SHELL_PACKAGE}/AppIcon.icon'):
             lines.extend([indent + '- path: Gen/LegacyIcons', indent + '  buildPhase: resources'])
             continue
         lines.append(line)
         if stripped.startswith('CFBundleDisplayName:'):
-            lines.extend([
-                indent + 'CFBundleIcons:',
-                indent + '  CFBundlePrimaryIcon:',
-                indent + '    CFBundleIconFiles: [AppIcon60x60]',
-                indent + 'CFBundleIcons~ipad:',
-                indent + '  CFBundlePrimaryIcon:',
-                indent + '    CFBundleIconFiles: [AppIcon60x60, AppIcon76x76, AppIcon83.5x83.5]',
-            ])
+            lines.extend([indent + 'CFBundleIcons:', *entries(indent, ['60x60']),
+                          indent + 'CFBundleIcons~ipad:', *entries(indent, ['60x60', '76x76', '83.5x83.5'])])
     spec.write_text('\n'.join(lines) + '\n')
     return True
 

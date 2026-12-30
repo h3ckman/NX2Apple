@@ -1,6 +1,7 @@
 import SwiftUI
 import ShellUI
 import ShellControllers
+import ShellHost
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -26,7 +27,7 @@ struct DemoScreen: View {
     @State private var padMap = PadMap()
     @State private var padSnapshot: PadSnapshot?
     @State private var games = SampleData.games
-    @State private var theme = ShellTheme()
+    @State private var theme = ShellTheme(shownIcon: ShellHostConfig.systemShownIcon())
     @State private var notice: String?
     @State private var libraryModalPresented = false
     @State private var input = ShellInputLog()
@@ -243,9 +244,20 @@ struct DemoScreen: View {
         }, onLoadCheats: { id in
             GameCheatsSnapshot(gameID: id, gameTitle: games.first(where: { $0.id == id })?.game.title ?? id)
         }, onChangeTheme: { options in
+            let choseIcon = options.icon != theme.device.icon
             theme.device = options
             theme.show()
-        })
+            if choseIcon { useNewIcon() }
+        }, onUseNewIcon: { useNewIcon() })
+    }
+
+    private func useNewIcon() {
+        guard let icon = theme.newIcon?.icon else { return }
+        theme.shownIcon = icon
+        Task {
+            do { try await ShellHostConfig.systemShowIcon(icon) } catch { notice = error.localizedDescription }
+            theme.shownIcon = ShellHostConfig.systemShownIcon()
+        }
     }
 }
 

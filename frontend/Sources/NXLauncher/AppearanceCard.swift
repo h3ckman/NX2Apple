@@ -1,4 +1,6 @@
+import ImageIO
 import LauncherTheme
+import NXCore
 import NXModel
 import SwiftUI
 
@@ -36,6 +38,12 @@ package struct AppearanceCard: View {
                 .accessibilityElement(children: .contain).accessibilityLabel(loc.t("appearance.background"))
                 .padTarget("appearance.background", scope: "main", activate: { moveBackground(1) }, adjust: { moveBackground($0) })
             }
+        }
+        CardGroup(loc.t("appearance.icon")) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: DS.Space.xs)], spacing: DS.Space.m) {
+                ForEach(BuiltInIcon.all) { tile($0) }
+            }
+            .padding(DS.Space.m)
         }
     }
 
@@ -79,5 +87,41 @@ package struct AppearanceCard: View {
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .padTarget("appearance.palette." + palette.rawValue, scope: "main", radius: 12) { theme.choose(.palette(palette)) }
+    }
+
+    private func tile(_ icon: BuiltInIcon) -> some View {
+        let selected = theme.icon == icon.icon, name = icon.title(in: loc.lang.code)
+        return Button { theme.choose(icon.icon) } label: {
+            VStack(spacing: DS.Space.xs) {
+                Group {
+                    if let preview = icon.preview { Image(decorative: preview, scale: 1).resizable() }
+                }
+                .frame(width: 56, height: 56)
+                .overlay {
+                    if selected { RoundedRectangle(cornerRadius: 17).inset(by: -4).strokeBorder(.white, lineWidth: 2) }
+                }
+                Text(name).font(selected ? DS.Font.callout.weight(.semibold) : DS.Font.callout)
+                    .foregroundStyle(selected ? DS.Color.textPrimary : DS.Color.textSecondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(DS.Space.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .padTarget("appearance.icon." + icon.name, scope: "main", radius: 12) { theme.choose(icon.icon) }
+    }
+}
+
+extension BuiltInIcon {
+    /// The iPhone app's own picture of it. The launcher carries that app's source, and a source checkout has it next to the launcher.
+    var preview: CGImage? {
+        let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../..").standardized.path
+        guard let package = ShellInstall.shellPackage(resources: Bundle.main.resourceURL?.path, repo: checkout),
+              let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: package + "/Sources/ShellUI/Resources/Icons/\(previewName).png") as CFURL, nil)
+        else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 }

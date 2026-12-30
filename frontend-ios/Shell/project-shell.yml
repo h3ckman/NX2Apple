@@ -26,6 +26,8 @@ targets:
         buildPhase: resources
       - path: Gen/Assets.xcassets
       - path: ${DM_SHELL_PACKAGE}/AppIcon.icon   # the app icon, an Icon Composer document, shared with the demo app
+      - path: ${DM_SHELL_PACKAGE}/Icons   # the icons a player can choose (tools/app_icons.py), every one in the folder
+        includes: ["*.icon"]
     dependencies:
       - package: ShellUI
         product: ShellUI
@@ -92,6 +94,7 @@ targets:
       # No SYMROOT / OBJROOT of its own (project.yml has them): Swift packages need Xcode's own build locations. Products go to the
       # derived data xcodebuild is given (-derivedDataPath; build_shell.sh, the Mac launcher)
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES   # lists every other icon in CFBundleAlternateIcons
       TARGETED_DEVICE_FAMILY: "1,2"
       ENABLE_BITCODE: NO
       STRIP_BITCODE_FROM_COPIED_FILES: NO   # the embed phase would run bitcode_strip on every Mach-O file in a framework, the pipeline archive's GPU binaries (pso/*.mtl4a) too, and fail

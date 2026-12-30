@@ -9,19 +9,27 @@
 /* Begin PBXBuildFile section */
 		04DDB120651415BA54DE685E /* ReviewCatalog in Resources */ = {isa = PBXBuildFile; fileRef = C3B39C7F7FBAF097366F0B69 /* ReviewCatalog */; };
 		0A794660C32B92327759DA96 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = 80B29691CA12A696245D564A /* AppIcon.icon */; };
+		1119473D65EA478176F304D1 /* Controller.icon in Resources */ = {isa = PBXBuildFile; fileRef = 1BCAAAEFE9E787DC4AE344B6 /* Controller.icon */; };
+		22DCB4C16724B69D8ECDD0CE /* PixelRocket.icon in Resources */ = {isa = PBXBuildFile; fileRef = 424381C36FE5BC8569AF2461 /* PixelRocket.icon */; };
 		2861C1407044359116FE0A66 /* ShellCaptureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8694319745E3759D50772855 /* ShellCaptureTests.swift */; };
 		2BF462D88A6CE3993C4AEB9A /* ShellHostUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3902CFEF269CA462AFE8048 /* ShellHostUITests.swift */; };
 		2EEF6A8F9A7D58C09181EAB5 /* RealArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF911DEE5C19B0D069418726 /* RealArt.swift */; };
+		377F624AF3373848A8AC101C /* ArcadeStick.icon in Resources */ = {isa = PBXBuildFile; fileRef = E8A9D68917264FDD4D8F5235 /* ArcadeStick.icon */; };
+		3AC4C50FBF66279FA96F6693 /* Cartridge.icon in Resources */ = {isa = PBXBuildFile; fileRef = 2ECB10A57AC46E8454B72AD6 /* Cartridge.icon */; };
 		3E143B39E0F97A669D2F6EFF /* ShellAdditionalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF3DBBE6BC067DDD34E3560C /* ShellAdditionalTests.swift */; };
 		428AC87D2C2B85E2830198F8 /* catalog.json in Resources */ = {isa = PBXBuildFile; fileRef = BDBE5D47A83709E6DF504BAC /* catalog.json */; };
 		44E0EBFDB9557A0C8BB741BE /* ShellUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7F6858A53523100F9E10590E /* ShellUI */; };
 		4749F987D74B27CAA0E02480 /* ShellDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E0A7AE45425C5BA9689FE4 /* ShellDemoApp.swift */; };
 		47DB35565D19F0ACFF1E2F7E /* ShellHost in Frameworks */ = {isa = PBXBuildFile; productRef = D80A22588F977AEE019B7CFE /* ShellHost */; };
+		4BB53A69B234BE3C24FCC4BC /* OldTV.icon in Resources */ = {isa = PBXBuildFile; fileRef = D1673402FD135BD0C2989B36 /* OldTV.icon */; };
 		876E4B3FCD4C78C4085BCE30 /* ShellControllers in Frameworks */ = {isa = PBXBuildFile; productRef = D58DB30045BDC25980479EF9 /* ShellControllers */; };
+		962D1A683ECFD295674BD531 /* DPad.icon in Resources */ = {isa = PBXBuildFile; fileRef = 22BBB4CF541541AFF3235164 /* DPad.icon */; };
 		C12D9CC70DEF69CCB48F44E7 /* Games in Resources */ = {isa = PBXBuildFile; fileRef = 3FAC070A229B08BED4005826 /* Games */; };
+		D999B1CEEF2555B651C04D6A /* ExtraLife.icon in Resources */ = {isa = PBXBuildFile; fileRef = 963956BC97EEEDDA490480D3 /* ExtraLife.icon */; };
 		DF097C40B129901722DD4DF3 /* ShellDemoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916109EC3198FC9C0E9D655B /* ShellDemoUITests.swift */; };
 		E71FEFEAE303CA4343BBDE2E /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE23919FFDC3D06EF0D3065 /* SampleData.swift */; };
 		F15D381F62331B5172AD6D22 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D1591481D38DDC20A1A9B215 /* Localizable.xcstrings */; };
+		F257C4AC3AA67AF41385881E /* InsertCoin.icon in Resources */ = {isa = PBXBuildFile; fileRef = B329285488AF0E1E42327E7E /* InsertCoin.icon */; };
 		FAE394E91FBBBC0FD28A1C39 /* HostDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B516EC05EC6F1241E8281A82 /* HostDemo.swift */; };
 /* End PBXBuildFile section */
 
@@ -36,12 +44,18 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1BCAAAEFE9E787DC4AE344B6 /* Controller.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Controller.icon; sourceTree = "<group>"; };
+		22BBB4CF541541AFF3235164 /* DPad.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = DPad.icon; sourceTree = "<group>"; };
+		2ECB10A57AC46E8454B72AD6 /* Cartridge.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = Cartridge.icon; sourceTree = "<group>"; };
 		3FAC070A229B08BED4005826 /* Games */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Games; path = ../Tests/ShellHostTests/Fixtures/Games; sourceTree = SOURCE_ROOT; };
+		424381C36FE5BC8569AF2461 /* PixelRocket.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = PixelRocket.icon; sourceTree = "<group>"; };
 		59E0A7AE45425C5BA9689FE4 /* ShellDemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDemoApp.swift; sourceTree = "<group>"; };
 		80B29691CA12A696245D564A /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		8694319745E3759D50772855 /* ShellCaptureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellCaptureTests.swift; sourceTree = "<group>"; };
 		916109EC3198FC9C0E9D655B /* ShellDemoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDemoUITests.swift; sourceTree = "<group>"; };
+		963956BC97EEEDDA490480D3 /* ExtraLife.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = ExtraLife.icon; sourceTree = "<group>"; };
 		B1D199F3FD9C677BD245559E /* ShellDemoApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ShellDemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B329285488AF0E1E42327E7E /* InsertCoin.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = InsertCoin.icon; sourceTree = "<group>"; };
 		B516EC05EC6F1241E8281A82 /* HostDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostDemo.swift; sourceTree = "<group>"; };
 		B88394C7E11B302B2B420DF2 /* frontend-ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "frontend-ios"; path = ..; sourceTree = SOURCE_ROOT; };
 		BDBE5D47A83709E6DF504BAC /* catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = catalog.json; sourceTree = "<group>"; };
@@ -49,8 +63,10 @@
 		CBE23919FFDC3D06EF0D3065 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		CEB77983EFFD9EA46FE3DFDF /* ShellDemoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ShellDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D1591481D38DDC20A1A9B215 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		D1673402FD135BD0C2989B36 /* OldTV.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = OldTV.icon; sourceTree = "<group>"; };
 		D3902CFEF269CA462AFE8048 /* ShellHostUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellHostUITests.swift; sourceTree = "<group>"; };
 		DF3DBBE6BC067DDD34E3560C /* ShellAdditionalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellAdditionalTests.swift; sourceTree = "<group>"; };
+		E8A9D68917264FDD4D8F5235 /* ArcadeStick.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = ArcadeStick.icon; sourceTree = "<group>"; };
 		FF911DEE5C19B0D069418726 /* RealArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealArt.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -87,6 +103,22 @@
 			);
 			name = ShellDemo;
 			path = ../Sources/ShellDemo;
+			sourceTree = "<group>";
+		};
+		82C3B34DC9A99CC8FC020DDB /* Icons */ = {
+			isa = PBXGroup;
+			children = (
+				E8A9D68917264FDD4D8F5235 /* ArcadeStick.icon */,
+				2ECB10A57AC46E8454B72AD6 /* Cartridge.icon */,
+				1BCAAAEFE9E787DC4AE344B6 /* Controller.icon */,
+				22BBB4CF541541AFF3235164 /* DPad.icon */,
+				963956BC97EEEDDA490480D3 /* ExtraLife.icon */,
+				B329285488AF0E1E42327E7E /* InsertCoin.icon */,
+				D1673402FD135BD0C2989B36 /* OldTV.icon */,
+				424381C36FE5BC8569AF2461 /* PixelRocket.icon */,
+			);
+			name = Icons;
+			path = ../Icons;
 			sourceTree = "<group>";
 		};
 		85D1F85CF9A0EBBD520F89DC /* frontend-ios */ = {
@@ -134,6 +166,7 @@
 				3FAC070A229B08BED4005826 /* Games */,
 				C3B39C7F7FBAF097366F0B69 /* ReviewCatalog */,
 				85D1F85CF9A0EBBD520F89DC /* frontend-ios */,
+				82C3B34DC9A99CC8FC020DDB /* Icons */,
 				2152F5714F5AA74B9FBBB0F0 /* Packages */,
 				5928E24F76B598AD8FD0D1AB /* ShellDemo */,
 				B149173B288581EEEA22408A /* UITests */,
@@ -191,7 +224,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					BBE3C0425143E6EB56C6DE55 = {
 						TestTargetID = 85AF0342F954D1F33C949240;
@@ -227,8 +260,16 @@
 			buildActionMask = 2147483647;
 			files = (
 				0A794660C32B92327759DA96 /* AppIcon.icon in Resources */,
+				377F624AF3373848A8AC101C /* ArcadeStick.icon in Resources */,
+				3AC4C50FBF66279FA96F6693 /* Cartridge.icon in Resources */,
+				1119473D65EA478176F304D1 /* Controller.icon in Resources */,
+				962D1A683ECFD295674BD531 /* DPad.icon in Resources */,
+				D999B1CEEF2555B651C04D6A /* ExtraLife.icon in Resources */,
 				C12D9CC70DEF69CCB48F44E7 /* Games in Resources */,
+				F257C4AC3AA67AF41385881E /* InsertCoin.icon in Resources */,
 				F15D381F62331B5172AD6D22 /* Localizable.xcstrings in Resources */,
+				4BB53A69B234BE3C24FCC4BC /* OldTV.icon in Resources */,
+				22DCB4C16724B69D8ECDD0CE /* PixelRocket.icon in Resources */,
 				04DDB120651415BA54DE685E /* ReviewCatalog in Resources */,
 				428AC87D2C2B85E2830198F8 /* catalog.json in Resources */,
 			);
@@ -275,6 +316,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -390,6 +432,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";

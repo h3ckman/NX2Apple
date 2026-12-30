@@ -17,12 +17,15 @@ import os
 
     package var accent: ThemeAccent { options.accent ?? .standard }
     package var background: ThemeBackground { options.background ?? .standard }
+    /// The iPhone app's icon.
+    package var icon: ThemeIcon { options.icon ?? .standard }
 
     /// Draws the whole app in this look. Making a store does not, so a second one (a gallery scene) leaves the colors alone.
     package func show() { LiveTheme.shared.colors = ThemeColors(accent: accent, background: background) }
 
     package func choose(_ accent: ThemeAccent) { update { $0.accent = accent == .standard ? nil : accent } }
     package func choose(_ background: ThemeBackground) { update { $0.background = background == .standard ? nil : background } }
+    package func choose(_ icon: ThemeIcon) { update { $0.icon = icon == .standard ? nil : icon } }
 
     private func update(_ change: (inout ThemeOptions) -> Void) {
         var next = options

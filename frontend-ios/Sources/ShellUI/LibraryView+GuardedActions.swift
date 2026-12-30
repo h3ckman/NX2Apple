@@ -41,6 +41,9 @@ extension LibraryView {
         a.onChangeTheme = o.onChangeTheme.map { change in
             { if !echo() { change($0) } }
         }
+        a.onUseNewIcon = o.onUseNewIcon.map { use in
+            { if !echo() { use() } }
+        }
         if let add = o.onAddToHomeScreen {
             a.onAddToHomeScreen = { @MainActor id in
                 guard !gate.isSystemEcho else { return false }

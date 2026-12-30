@@ -564,6 +564,8 @@ public struct ShellActions {
     public var onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)?
     /// Shows and keeps the theme choices of this device. Nil hides Settings > Appearance.
     public var onChangeTheme: ((ThemeOptions) -> Void)?
+    /// Puts the chosen icon on the Home Screen, when the Mac chose it and this app still shows another one.
+    public var onUseNewIcon: (() -> Void)?
 
     public var supportsTheme: Bool { onChangeTheme != nil }
 
@@ -641,7 +643,8 @@ public struct ShellActions {
                 onConfirmSaveImport: (@MainActor (_ gameID: String, _ token: String, _ mode: SaveImportMode) async -> SaveImportCommitOutcome)? = nil,
                 onCancelSaveImport: ((_ gameID: String, _ token: String) -> Void)? = nil,
                 onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)? = nil,
-                onChangeTheme: ((ThemeOptions) -> Void)? = nil) {
+                onChangeTheme: ((ThemeOptions) -> Void)? = nil,
+                onUseNewIcon: (() -> Void)? = nil) {
         self.onSelect = onSelect
         self.onPlay = onPlay
         self.onChange = onChange
@@ -704,5 +707,6 @@ public struct ShellActions {
         self.onCancelSaveImport = onCancelSaveImport
         self.onExportSave = onExportSave
         self.onChangeTheme = onChangeTheme
+        self.onUseNewIcon = onUseNewIcon
     }
 }

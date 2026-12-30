@@ -95,7 +95,7 @@ import XCTest
     func testEveryIconHasItsPreviewAndATitleInEveryLanguage() {
         for icon in BuiltInIcon.all {
             XCTAssertNotNil(icon.preview, icon.name)
-            for language in Lang.allCases { XCTAssertFalse(icon.title(in: language.rawValue).isEmpty, icon.name) }
+            for language in Lang.all { XCTAssertFalse(icon.title(in: language.code).isEmpty, icon.name) }
         }
     }
 

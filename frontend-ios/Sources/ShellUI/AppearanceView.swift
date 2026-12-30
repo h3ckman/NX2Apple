@@ -1,10 +1,12 @@
+import ImageIO
 import LauncherTheme
 import SwiftUI
 
-/// Settings > Appearance: this app's colors and background. An option follows the Mac until it is chosen here, each on its own.
+/// Settings > Appearance: this app's colors, background and icon. An option follows the Mac until it is chosen here, each on its own.
 struct AppearanceView: View {
     let theme: ShellTheme
     let onChange: (ThemeOptions) -> Void
+    var onUseNewIcon: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.shellFocus) private var focus
     @ScaledMetric(relativeTo: .caption) private var swatchWidth = 84
@@ -17,6 +19,7 @@ struct AppearanceView: View {
             ShellForm {
                 colors
                 backgrounds
+                icons
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -85,6 +88,67 @@ struct AppearanceView: View {
         }
     }
 
+    private var icons: some View {
+        Section {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: swatchWidth), spacing: 14)], spacing: 16) {
+                ForEach(BuiltInIcon.all) { icon in tile(icon) }
+            }
+            .padding(.vertical, 8)
+            if let new = theme.newIcon {
+                Button(action: onUseNewIcon) {
+                    HStack(spacing: 12) {
+                        picture(new, size: 32)
+                        Text(ShellStrings.text("Use the new icon"))
+                        Spacer()
+                        Text(Self.name(new)).foregroundStyle(.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("appearance.icon.new")
+                .shellTarget("apr.icon.new", action: onUseNewIcon)
+            }
+            if theme.device.icon != nil { useMac("icon") { $0.icon = nil } }
+        } header: {
+            Text(ShellStrings.text("App icon"))
+        } footer: {
+            source(ownChoice: theme.device.icon != nil)
+        }
+    }
+
+    /// The check is on the icon that is on the Home Screen now.
+    private func tile(_ icon: BuiltInIcon) -> some View {
+        let selected = theme.shownIcon == icon.icon
+        let pick = { choose { $0.icon = icon.icon } }
+        return Button(action: pick) {
+            VStack(spacing: 8) {
+                picture(icon, size: 64)
+                    .overlay {
+                        if selected { RoundedRectangle(cornerRadius: 19).inset(by: -4).strokeBorder(.white, lineWidth: 2) }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold)).foregroundStyle(.black, .white).offset(x: 6, y: 6)
+                        }
+                    }
+                Text(Self.name(icon)).shellText(13, selected ? .semibold : .regular, relativeTo: .footnote)
+                    .foregroundStyle(selected ? .primary : .secondary)
+                    .lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Self.name(icon))
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("appearance.icon.\(icon.name)")
+        .shellTarget("apr.icon.\(icon.name)", action: pick)
+    }
+
+    @ViewBuilder private func picture(_ icon: BuiltInIcon, size: CGFloat) -> some View {
+        if let preview = icon.preview {
+            Image(decorative: preview, scale: 1).resizable().frame(width: size, height: size)
+        }
+    }
+
     private func swatch(_ palette: ThemePalette) -> some View {
         let selected = accent == .palette(palette), shape = RoundedRectangle(cornerRadius: 12)
         let pick = { choose { $0.accent = .palette(palette) } }
@@ -143,6 +207,8 @@ struct AppearanceView: View {
         onChange(options)
     }
 
+    static func name(_ icon: BuiltInIcon) -> String { icon.title(in: ShellStrings.bundle.preferredLocalizations.first ?? "en") }
+
     static func name(_ palette: ThemePalette) -> String {
         switch palette {
         case .cream: ShellStrings.text("Cream")
@@ -171,5 +237,14 @@ struct AppearanceView: View {
         case .warning: ShellStrings.text("This color looks like the one for warnings.")
         case .error: ShellStrings.text("This color looks like the one for errors.")
         }
+    }
+}
+
+extension BuiltInIcon {
+    /// As iOS draws it, rounded corners included (tools/app_icons.py).
+    var preview: CGImage? {
+        guard let file = Bundle.module.url(forResource: previewName, withExtension: "png"),
+              let source = CGImageSourceCreateWithURL(file as CFURL, nil) else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, nil)
     }
 }

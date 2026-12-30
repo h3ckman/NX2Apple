@@ -10,6 +10,15 @@ public enum ThemeIcon: Hashable, Sendable {
     public static let standard = ThemeIcon.builtIn("AppIcon")
 }
 
+extension ThemeIcon: CustomStringConvertible {
+    public var description: String {
+        switch self {
+        case .builtIn(let name): name
+        case .picture(let digest): "picture \(digest)"
+        }
+    }
+}
+
 /// An icon that comes with the iPhone app. The list is `BuiltInIcon.all`, made from frontend-ios/Icons.
 public struct BuiltInIcon: Hashable, Identifiable, Sendable {
     /// The name iOS knows it by, and the one of its preview, `Icon-<name>.png` in frontend-ios/Sources/ShellUI/Resources/Icons.

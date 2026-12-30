@@ -1,0 +1,240 @@
+import Foundation
+import XCTest
+@testable import NXCore
+
+/// The iPhone app's name and picture through an install (ShellLook.swift), against a stand-in iPhone: folders for the devices' files,
+/// and a runner that answers for xcodebuild, devicectl and build_shell.sh.
+final class ShellLookTests: XCTestCase {
+    private let fm = FileManager.default
+    private var temporary: URL!
+    private let titleID = "0100000000010000", bundle = ShellLibrary.defaultBundleID, team = "TEAM123456"
+    private let clock = Date(timeIntervalSince1970: 1_800_000_000)
+
+    override func setUpWithError() throws {
+        temporary = fm.temporaryDirectory.appendingPathComponent("nx-look-" + UUID().uuidString)
+        try write("repo/frontend-ios/Package.swift", Data())
+        try write("work/DmGame\(titleID).framework/DmGame\(titleID)", Data("code".utf8))
+        try write("work/DmGame\(titleID).framework/game.manifest.json",
+                  Data(#"{"schema":1,"title_id":"\#(titleID)","name":"Game","loader":"FH","framework_executable":"DmGame\#(titleID)"}"#.utf8))
+    }
+
+    override func tearDown() { try? fm.removeItem(at: temporary) }
+
+    private func path(_ name: String) -> String { temporary.path + "/" + name }
+    private func write(_ name: String, _ data: Data) throws {
+        try fm.createDirectory(atPath: (path(name) as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+        try data.write(to: URL(fileURLWithPath: path(name)))
+    }
+    private func onDevice(_ file: String, _ device: String = "PHONE-A") -> String { "devices/\(device)/\(bundle)/Documents/\(file)" }
+
+    /// The iPhone's own file, reduced to what matters here. A real one is a theme file (frontend-ios/LauncherTheme/Schemas).
+    private struct Choices: Codable { var name: String?; var picture: String? }
+    private struct Damaged: Error {}
+
+    private final class Phone: ProcessRunner, @unchecked Sendable {
+        var root = "", commands: [String] = [], environments: [[String: String]] = [], decisions: [ShellLookDecision] = [], asked: [String] = []
+        /// Words of a devicectl command that fails, as with a locked iPhone.
+        var refuses: String?
+        var project: [String: String] { environments.last ?? [:] }
+        func ran(_ words: String) -> Int { commands.filter { $0.contains(words) }.count }
+
+        func capture(_ launch: ProcessLaunch) -> ProcessResult { answer(launch) }
+        func stream(_ launch: ProcessLaunch, line: @escaping (String) -> Void) -> Bool { answer(launch).ok }
+        func streamLines(_ launch: ProcessLaunch, started: @escaping (RunningProcess) -> Void, line: @escaping (String) -> Void) -> ProcessResult {
+            let result = answer(launch)
+            if !result.out.isEmpty { line(result.out) }
+            return result
+        }
+        func start(_ launch: ProcessLaunch, onOutput: @escaping (Data) -> Void, onExit: @escaping (Int32) -> Void) throws -> RunningProcess { throw Damaged() }
+
+        private func answer(_ launch: ProcessLaunch) -> ProcessResult {
+            let a = launch.arguments, fm = FileManager.default, words = a.joined(separator: " ")
+            commands.append(words)
+            func value(_ flag: String) -> String { a.firstIndex(of: flag).map { a[$0 + 1] } ?? "" }
+            func json(_ result: Any) { try? JSONSerialization.data(withJSONObject: ["result": result]).write(to: URL(fileURLWithPath: value("--json-output"))) }
+            if let refuses, words.contains(refuses) { return ProcessResult(status: 1, out: "ERROR: The device is locked.") }
+            let device = root + "/devices/" + value("--device"), documents = device + "/" + value("--domain-identifier")
+            if words.contains("build_shell.sh") {
+                environments.append(launch.environment ?? [:])
+                try? fm.createDirectory(atPath: launch.environment!["SHELL_DIR"]! + "/DmShell.xcodeproj", withIntermediateDirectories: true)
+            } else if a.first == "xcodebuild" {
+                try? fm.createDirectory(atPath: value("-derivedDataPath") + "/Build/Products/Release-iphoneos/DmShell.app", withIntermediateDirectories: true)
+            } else if words.contains("list devices") {
+                json(["devices": ["PHONE-A", "PHONE-B"].map { ["hardwareProperties": ["udid": $0, "reality": "physical", "platform": "iOS"],
+                                                               "deviceProperties": ["name": $0], "connectionProperties": ["pairingState": "paired", "transportType": "wired"]] }])
+            } else if words.contains("device info apps") {
+                json(["apps": ((try? fm.contentsOfDirectory(atPath: device)) ?? []).map { ["bundleIdentifier": $0, "name": "x"] }])
+            } else if words.contains("device info files") {
+                guard let names = try? fm.contentsOfDirectory(atPath: documents + "/" + value("--subdirectory")) else { return ProcessResult(status: 1, out: "ERROR: no such file") }
+                json(["files": names.map { ["relativePath": $0, "metadata": ["size": 1]] }])
+            } else if words.contains("device copy from") {
+                do { try fm.copyItem(atPath: documents + "/" + value("--source"), toPath: value("--destination")) } catch { return ProcessResult(status: 1, out: "ERROR: no such file") }
+            } else if words.contains("device copy to") {
+                let to = documents + "/" + value("--destination")
+                try? fm.createDirectory(atPath: (to as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+                try? fm.removeItem(atPath: to)
+                try? fm.copyItem(atPath: value("--source"), toPath: to)
+            } else if words.contains("device install app") {
+                try? fm.createDirectory(atPath: device + "/" + ShellLibrary.defaultBundleID + "/Documents", withIntermediateDirectories: true)
+            }
+            return ProcessResult()
+        }
+    }
+
+    private func installer(_ phone: Phone, device: String = "PHONE-A", mac: ShellLook = .standard, macFile: String? = nil) -> ShellInstaller {
+        phone.root = temporary.path
+        var i = ShellInstaller(repo: path("repo"), python: "/usr/bin/python3", root: path("shell"), device: device, team: team)
+        i.runner = phone
+        i.resources = nil
+        i.home = path("home")
+        i.now = { self.clock }
+        i.ensureBanner = { _, _ in nil }
+        i.hotSigningIdentity = { _, _, _ in "-" }
+        let pictures = path("mac-pictures")
+        i.look = ShellLookSource(
+            macFileName: ".from-mac", deviceFileName: ".from-device", devicePictureName: ".picture",
+            macFile: Data((macFile ?? "standard").utf8), isCustomized: macFile != nil,
+            macPicture: { let file = "\(pictures)/\($0).png"; return FileManager.default.fileExists(atPath: file) ? file : nil },
+            resolve: { data in
+                guard let data else { return mac }
+                guard let own = try? JSONDecoder().decode(Choices.self, from: data) else { throw Damaged() }
+                return ShellLook(name: own.name ?? mac.name, picture: own.picture ?? mac.picture)
+            },
+            decide: { why in phone.asked.append(why); return phone.decisions.isEmpty ? .stop : phone.decisions.removeFirst() })
+        return i
+    }
+
+    @discardableResult private func install(_ i: ShellInstaller) -> ShellInstaller.Outcome {
+        i.install(framework: path("work/DmGame\(titleID).framework"), titleID: titleID, name: "Game", archive: "")
+    }
+
+    private func phoneSays(name: String = "NX2Apple", picture: String? = nil, ownLook: Bool = false, macLook: String? = nil, _ device: String = "PHONE-A") throws {
+        let beacon = ShellHotInstall.HostBeacon(bundleID: bundle, teamID: team, chain: "", version: "1", expiresAtEpoch: 1_800_500_000, allowsHotPush: true,
+                                                certSHA1: String(repeating: "A", count: 40), name: name, picture: picture, ownLook: ownLook, macLook: macLook)
+        try write(onDevice(".shell-host.json", device), JSONEncoder().encode(beacon))
+    }
+
+    func testAnInstallBuildsTheMacsNameAndPictureIn() throws {
+        let picture = Data("mac picture".utf8), digest = ShellLook.digest(picture), phone = Phone()
+        try write("mac-pictures/\(digest).png", picture)
+        XCTAssertTrue(install(installer(phone, mac: ShellLook(name: "My \"games\" 🎮", picture: digest), macFile: "ocean")).ok)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "My \"games\" 🎮")
+        XCTAssertEqual(phone.project["DM_SHELL_PICTURE"], path("mac-pictures/\(digest).png"))
+        XCTAssertEqual(try String(contentsOfFile: path(onDevice(".from-mac")), encoding: .utf8), "ocean", "and the iPhone gets the Mac's colors")
+        XCTAssertEqual(phone.asked, [], "a first install has nothing to ask about")
+    }
+
+    func testTheIphonesOwnNameAndPictureWin() throws {
+        let picture = Data("phone picture".utf8), digest = ShellLook.digest(picture), phone = Phone()
+        try write(onDevice(".from-device"), JSONEncoder().encode(Choices(name: "我的游戏", picture: digest)))
+        try write(onDevice(".picture"), picture)
+        XCTAssertTrue(install(installer(phone, mac: ShellLook(name: "Mac's"))).ok)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "我的游戏")
+        XCTAssertEqual(try Data(contentsOf: URL(fileURLWithPath: XCTUnwrap(phone.project["DM_SHELL_PICTURE"]))), picture)
+    }
+
+    func testTwoIphonesKeepTheirOwnNames() throws {
+        try write(onDevice(".from-device", "PHONE-B"), JSONEncoder().encode(Choices(name: "Kids")))
+        let phone = Phone()
+        for (device, name) in [("PHONE-A", "Family"), ("PHONE-B", "Kids"), ("PHONE-A", "Family")] {
+            XCTAssertTrue(install(installer(phone, device: device, mac: ShellLook(name: "Family"))).ok)
+            XCTAssertEqual(phone.project["DM_SHELL_NAME"], name)
+        }
+        XCTAssertTrue(ShellHotInstall.projectStampMatches(root: path("shell"), expectedChain: nil, look: ShellLook(name: "Family")))
+        XCTAssertFalse(ShellHotInstall.projectStampMatches(root: path("shell"), expectedChain: nil, look: ShellLook(name: "Kids")),
+                       "renewing the other iPhone's signature makes the project again")
+    }
+
+    func testAQuickInstallNeverSkipsANewNameOrPicture() throws {
+        let phone = Phone()
+        install(installer(phone))
+        func builds(_ i: ShellInstaller) -> Int { phone.commands = []; XCTAssertTrue(install(i).ok); return phone.ran("xcodebuild") }
+
+        try phoneSays()
+        XCTAssertEqual(builds(installer(phone)), 0, "the same name keeps the quick install")
+        XCTAssertEqual(phone.ran("info files"), 0, "which asks the iPhone nothing more")
+        XCTAssertEqual(phone.ran(".from-mac"), 0, "and sends no look when there is none")
+        XCTAssertEqual(builds(installer(phone, mac: ShellLook(name: "New"))), 1)
+        try phoneSays(name: "New")
+        XCTAssertEqual(builds(installer(phone, mac: ShellLook(name: "New"))), 0)
+        try phoneSays(name: "New", picture: "0123456789abcdef")
+        XCTAssertEqual(builds(installer(phone, mac: ShellLook(name: "New"))), 1, "a picture that is no longer wanted")
+
+        try write(onDevice(".from-device"), JSONEncoder().encode(Choices(name: "Phone's")))
+        try phoneSays(name: "New", ownLook: true)
+        XCTAssertEqual(builds(installer(phone, mac: ShellLook(name: "New"))), 1, "a name asked for on the iPhone")
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Phone's")
+        try phoneSays(name: "Phone's", ownLook: true)
+        XCTAssertEqual(builds(installer(phone, mac: ShellLook(name: "New"))), 0)
+    }
+
+    func testAQuickInstallSendsTheMacsColorsOnlyWhenTheyAreNew() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays(macLook: ShellLook.digest(Data("ocean".utf8)))
+        phone.commands = []
+        install(installer(phone, macFile: "ocean"))
+        XCTAssertEqual(phone.ran("--destination Documents/.from-mac"), 0)
+        install(installer(phone, macFile: "violet"))
+        XCTAssertEqual(phone.ran("--destination Documents/.from-mac"), 1)
+        XCTAssertEqual(phone.ran("xcodebuild"), 0, "colors need no new app")
+        install(installer(phone))
+        XCTAssertEqual(try String(contentsOfFile: path(onDevice(".from-mac")), encoding: .utf8), "standard", "back to the standard look")
+    }
+
+    func testAnIphoneThatCannotBeReadIsAskedAboutAndNeverOverruledSilently() throws {
+        try write(onDevice(".from-device"), JSONEncoder().encode(Choices(name: "Phone's")))
+        let phone = Phone(), i = installer(phone, mac: ShellLook(name: "Mac's"))
+        phone.refuses = "device info"
+        XCTAssertFalse(install(i).ok, "stopped")
+        XCTAssertEqual(phone.asked, ["ERROR: The device is locked."])
+        XCTAssertEqual(phone.ran("xcodebuild") + phone.ran("build_shell.sh"), 0)
+
+        phone.decisions = [.tryAgain, .useMac]
+        XCTAssertTrue(install(i).ok)
+        XCTAssertEqual(phone.asked.count, 3)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Mac's")
+
+        phone.refuses = nil
+        try write(onDevice(".from-device"), Data("{".utf8))
+        phone.decisions = [.useMac]
+        XCTAssertTrue(install(i).ok)
+        XCTAssertEqual(phone.asked.count, 4, "a damaged file asks too")
+    }
+
+    func testAPictureThatIsNotTheChosenOneIsNeverBuiltIn() throws {
+        let phone = Phone()
+        try write(onDevice(".from-device"), JSONEncoder().encode(Choices(picture: "0123456789abcdef")))
+        try write(onDevice(".picture"), Data("half a pict".utf8))
+        XCTAssertFalse(install(installer(phone)).ok)
+        XCTAssertEqual(phone.asked.count, 1)
+        let missing = install(installer(phone, device: "PHONE-B", mac: ShellLook(name: "x", picture: "fedcba9876543210")))
+        XCTAssertFalse(missing.ok, "the Mac's own picture is gone")
+        XCTAssertEqual(phone.ran("build_shell.sh"), 0)
+    }
+
+    func testALookThatCannotBeSentIsANoteNotAFailure() {
+        let phone = Phone()
+        phone.refuses = "--destination Documents/.from-mac"
+        let outcome = install(installer(phone, macFile: "ocean"))
+        XCTAssertTrue(outcome.ok)
+        XCTAssertTrue(outcome.message.contains(String(format: L10n.string("shell.look.notSent", .en), "iPhone")), outcome.message)
+    }
+
+    func testAnExportTakesTheMacsLookAndAsksNoIphone() throws {
+        try write(onDevice(".from-device", ""), JSONEncoder().encode(Choices(name: "Phone's")))
+        let phone = Phone()
+        _ = installer(phone, device: "", mac: ShellLook(name: "Mac's")).export(framework: path("work/DmGame\(titleID).framework"), titleID: titleID, name: "Game")
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Mac's")
+        XCTAssertEqual(phone.ran("devicectl"), 0)
+    }
+
+    func testAnInstallerWithoutALookWorksAsBefore() {
+        let phone = Phone()
+        var i = installer(phone)
+        i.look = nil
+        XCTAssertTrue(install(i).ok)
+        XCTAssertNil(phone.project["DM_SHELL_NAME"])
+        XCTAssertEqual(phone.ran("device copy") + phone.ran("info files"), 0)
+    }
+}

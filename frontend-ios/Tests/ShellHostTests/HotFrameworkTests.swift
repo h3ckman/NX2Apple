@@ -57,7 +57,7 @@ import Testing
                                      expiresAtEpoch: Int64(expiry.timeIntervalSince1970),
                                      allowsHotPush: true,
                                      certSHA1: sampleSHA1)
-        #expect(beacon.glueVersion == 3)
+        #expect(beacon.glueVersion == 4)
         #expect(beacon.allowsHotPush == true)
         #expect(beacon.certSHA1 == sampleSHA1)
         let encoded = try JSONEncoder().encode(beacon)
@@ -68,7 +68,7 @@ import Testing
         let writtenURL = box.documents.appendingPathComponent(ShellHostBeacon.fileName)
         let writtenBeacon = try JSONDecoder().decode(ShellHostBeacon.self, from: Data(contentsOf: writtenURL))
         #expect(writtenBeacon.schema == 1)
-        #expect(writtenBeacon.glueVersion == 3)
+        #expect(writtenBeacon.glueVersion == 4)
         #expect(writtenBeacon.allowsHotPush == false)
     }
 

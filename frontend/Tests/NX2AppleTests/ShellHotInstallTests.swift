@@ -192,8 +192,8 @@ import XCTest
     }
 
     func testLegacyGlueVersionAndMismatchedChainBeaconsFallBackToFullAppUpgradeThenResumeHotPush() throws {
-        XCTAssertEqual(ShellHotInstall.glueVersion, 3)
-        for staleGlue in [1, 2] {
+        XCTAssertEqual(ShellHotInstall.glueVersion, 4)
+        for staleGlue in [1, 2, 3] {
             let legacyBeacon = ShellHotInstall.HostBeacon(
                 schema: 1, glueVersion: staleGlue, bundleID: ShellLibrary.defaultBundleID,
                 teamID: team, chain: "b-3f9a2c", version: "1.5.0", expiresAtEpoch: 1_800_500_000,
@@ -233,15 +233,15 @@ import XCTest
         XCTAssertEqual(calls.filter { $0.hasPrefix("xcodebuild") }.count, 1, "legacy glueVersion 2 shell must trigger full app rebuild")
         XCTAssertEqual(calls.filter { $0.hasPrefix("devicectl device install app") }.count, 1)
 
-        // Matching glueVersion == 3 but stale shader chain -> must also trigger full app rebuild.
-        try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-df1800562702", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
+        // Matching the current glueVersion but stale shader chain -> must also trigger full app rebuild.
+        try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-df1800562702", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
         try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)
         let chainUpgradeOut = inst.installBuilt(framework: fw2, titleID: secondID, name: "Second Game")
         XCTAssertTrue(chainUpgradeOut.ok, chainUpgradeOut.message)
         XCTAssertEqual(calls.filter { $0.hasPrefix("xcodebuild") }.count, 1, "mismatched shader chain shell must trigger full app rebuild")
 
-        // Upgraded DmShell.app writes glueVersion == 3 and matching chain -> subsequent installs resume ~2s hot push.
-        try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-108c5f92c3c4", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
+        // Upgraded DmShell.app writes the current glueVersion and matching chain -> subsequent installs resume ~2s hot push.
+        try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-108c5f92c3c4", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
         try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)
         let hotOut = inst.installBuilt(framework: fw2, titleID: secondID, name: "Second Game")
         XCTAssertTrue(hotOut.ok, hotOut.message)
@@ -469,7 +469,7 @@ import XCTest
 
         // Multi-game installBatch with mismatched chain beacon -> full xcodebuild + devicectl install app, single beacon check, EN update note.
         inst.lang = .en
-        try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-df1800562702", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
+        try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-df1800562702", expiresIn: 5 * 86400, nowEpoch: nowEpoch)
         try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)
         let batchOut = inst.installBatch([
             .init(framework: fw2, titleID: secondID, name: "Second Game", archive: arch2),
@@ -487,7 +487,7 @@ import XCTest
         // Disallowed or missing hot-push privilege (e.g. non-dev .p12/distribution shell without get-task-allow) must also
         // forbid pushing into Documents/Frameworks and fall back to a full app bundle install across single & batch paths.
         for unsupportedFlag in [false, nil] as [Bool?] {
-            try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-108c5f92c3c4",
+            try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-108c5f92c3c4",
                                   expiresIn: 5 * 86400, nowEpoch: nowEpoch, allowsHotPush: unsupportedFlag)
             try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)
             let fullSingle = inst.install(framework: fw2, titleID: secondID, name: "Second Game", archive: arch2)
@@ -510,7 +510,7 @@ import XCTest
             XCTAssertFalse(calls.contains { $0.contains("Documents/Frameworks/.staging-") })
         }
         // Certificate fingerprint missing or mismatched under the same team -> must also fall back to full bundle install.
-        try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-108c5f92c3c4",
+        try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-108c5f92c3c4",
                               expiresIn: 5 * 86400, nowEpoch: nowEpoch, allowsHotPush: true, certSHA1: nil)
         try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)
         let missingCertOut = inst.install(framework: fw2, titleID: secondID, name: "Second Game", archive: arch2)
@@ -526,7 +526,7 @@ import XCTest
         mismatchedCertInst.hotSigningIdentity = { beacon, _, _ in
             beacon.certSHA1 == otherSHA1 ? "-" : nil
         }
-        try writeDeviceBeacon(teamID: team, glueVersion: 3, chain: "b-108c5f92c3c4",
+        try writeDeviceBeacon(teamID: team, glueVersion: ShellHotInstall.glueVersion, chain: "b-108c5f92c3c4",
                               expiresIn: 5 * 86400, nowEpoch: nowEpoch, allowsHotPush: true,
                               certSHA1: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
         try "".write(toFile: state + "/calls.txt", atomically: true, encoding: .utf8)

@@ -574,18 +574,17 @@ public struct LibraryView: View {
         }
         ToolbarItemGroup(placement: donePlacement) {
             ForEach(items.filter { $0.placement == .done }) { item in
-                toolbarButton(ShellStrings.text(item.title), item.symbol, item.id, item.target, item.action)
+                toolbarButton(ShellStrings.text(item.title), item.symbol, item.id, item.target, ink: ShellPalette.onFill, item.action)
                     .disabled(item.id == "touchLayout.done" && touchLayout?.invalidPlacement == true)
-                    .buttonStyle(.borderedProminent).tint(ShellPalette.fill).foregroundStyle(ShellPalette.onFill)
+                    .buttonStyle(.borderedProminent).tint(ShellPalette.fill)
             }
         }
         if settingsOpen, !controllersOpen, !shellSettingsOpen, !activityLogOpen, !playersOpen, let selected {
             ToolbarItem(placement: .primaryAction) {
-                toolbarButton(selected.game.state.actionTitle, selected.game.state.actionSymbol, "state.action", "set.play") { primary(selected, fromSettings: true) }
+                toolbarButton(selected.game.state.actionTitle, selected.game.state.actionSymbol, "state.action", "set.play", ink: ShellPalette.onFill) { primary(selected, fromSettings: true) }
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderedProminent)
                     .tint(ShellPalette.fill)
-                    .foregroundStyle(ShellPalette.onFill)
                     .disabled(selected.game.state.isJoining)
             }
         }
@@ -719,10 +718,11 @@ public struct LibraryView: View {
 
     var donePlacement: ToolbarItemPlacement { .confirmationAction }
 
-    func toolbarButton(_ label: String, _ symbol: String, _ identifier: String, _ target: String,
+    /// `ink`: the symbol's color on a filled button.
+    func toolbarButton(_ label: String, _ symbol: String, _ identifier: String, _ target: String, ink: Color? = nil,
                                _ action: @escaping () -> Void) -> some View {
         return Button { if !fromSystemEcho { action() } } label: {
-            Label(label, systemImage: symbol)
+            Label { Text(label) } icon: { ToolbarSymbol(name: symbol, ink: ink) }
         }
             .accessibilityIdentifier(identifier)
             .shellTarget(target, radius: 22, action: action)

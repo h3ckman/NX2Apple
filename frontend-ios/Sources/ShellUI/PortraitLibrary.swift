@@ -103,7 +103,7 @@ struct PortraitLibrary: View, Equatable {
                                 .safeAreaBar(edge: .bottom, spacing: 0) { bottomBar }
                         }
                         .arrangementViewStyle(.split.axes(.vertical))
-                        .background(Color.black)
+                        .background(ShellPalette.backdrop)
                     } else if expanded {
                         // Resize the scroll viewport with the hero so newly exposed tiles also receive touches.
                         VStack(spacing: 0) {
@@ -226,15 +226,15 @@ struct PortraitLibrary: View, Equatable {
         }
         .scrollPosition($position)
         .scrollIndicators(.hidden)
-        .background { Color.black.ignoresSafeArea() }
+        .background { ShellPalette.backdrop.ignoresSafeArea() }
         .scrollEdgeEffectStyle(.soft, for: .top)
         .scrollEdgeEffectHidden(tabletop || !expanded, for: .top)
         .accessibilityIdentifier("library.grid")
         .overlay(alignment: .top) {
             if tabletop {
-                LinearGradient(stops: [.init(color: .black, location: 0),
-                                       .init(color: .black.opacity(0.75), location: 0.22),
-                                       .init(color: .black.opacity(0.25), location: 0.62),
+                LinearGradient(stops: [.init(color: ShellPalette.backdrop, location: 0),
+                                       .init(color: ShellPalette.backdrop.opacity(0.75), location: 0.22),
+                                       .init(color: ShellPalette.backdrop.opacity(0.25), location: 0.62),
                                        .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
                     .frame(height: 28)
@@ -308,8 +308,8 @@ struct PortraitLibrary: View, Equatable {
         .matchedGeometryEffect(id: "library.heading", in: poseNamespace, properties: .position)
         .background {
             if !tabletop {
-                LinearGradient(stops: [.init(color: .black, location: 0),
-                                       .init(color: .black, location: 0.55),
+                LinearGradient(stops: [.init(color: ShellPalette.backdrop, location: 0),
+                                       .init(color: ShellPalette.backdrop, location: 0.55),
                                        .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
                     .padding(.bottom, -12)
@@ -600,11 +600,11 @@ private struct PortraitHeroBackdrop: View {
         }
             .animation(.easeInOut(duration: reduceMotion ? 0.12 : 0.35), value: game.id)
             .overlay {
-                LinearGradient(stops: [.init(color: .black.opacity(0.3), location: 0),
-                                       .init(color: .black.opacity(0.15), location: 0.3),
-                                       .init(color: .black.opacity(0.8), location: 0.58),
-                                       .init(color: .black, location: 0.95),
-                                       .init(color: .black, location: 1)],
+                LinearGradient(stops: [.init(color: ShellPalette.backdrop.opacity(0.3), location: 0),
+                                       .init(color: ShellPalette.backdrop.opacity(0.15), location: 0.3),
+                                       .init(color: ShellPalette.backdrop.opacity(0.8), location: 0.58),
+                                       .init(color: ShellPalette.backdrop, location: 0.95),
+                                       .init(color: ShellPalette.backdrop, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
             .clipped()

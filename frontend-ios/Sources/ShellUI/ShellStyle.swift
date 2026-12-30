@@ -9,6 +9,11 @@ public enum ShellPalette {
     // What the theme changes. Read them while drawing, never keep one in a `let`: a view that reads one follows the theme.
     public static var background: Color { LiveTheme.shared.colors.page.color }
     public static var surface: Color { LiveTheme.shared.colors.surface.color }
+    /// What the portrait library's artwork fades into: black, or the page when a tint gives it a color of its own.
+    static var backdrop: Color {
+        let colors = LiveTheme.shared.colors
+        return colors.page == ThemeColors.standard.page ? .init(.sRGB, red: 0, green: 0, blue: 0) : colors.page.color
+    }
     /// The cards of a settings page. nil keeps the system's own, which go with the standard dark gray.
     static var card: Color? {
         let colors = LiveTheme.shared.colors

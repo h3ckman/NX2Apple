@@ -26,6 +26,7 @@ import Testing
         "MetalFX": ["de", "sv", "fr", "it", "ja"],                          // a name
         "Standard": ["de", "sv", "fr", "it"],                         // launch.opt: the game's standard mode, a word in each
         "Controller": ["de", "it"],
+        "Arcade": ["de", "fr", "it"], "Violet": ["fr"],                // the theme's color names
         "Cheats": ["de"],
         "Handheld": ["de"],
         "Interface": ["fr"],

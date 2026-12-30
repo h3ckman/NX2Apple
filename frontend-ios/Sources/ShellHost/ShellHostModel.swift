@@ -1,4 +1,5 @@
 import Foundation
+import LauncherTheme
 import Observation
 import ShellControllers
 import ShellUI
@@ -54,6 +55,10 @@ public struct ShellHostConfig: Sendable {
     public var supportsHotFrameworkLoading: @Sendable () -> Bool
     /// Split-part byte size used by startup `DataParts.joinAll` (defaults to 512 MiB).
     public var joinPartSize: Int64
+    /// Shows a theme's colors in every open view.
+    public var applyTheme: @MainActor @Sendable (ThemeColors) -> Void = { LiveTheme.shared.colors = $0 }
+    /// Writes one line to the app's log.
+    public var logLine: @Sendable (String) -> Void = { fputs("shell: \($0)\n", stderr) }
     var onJoinProgress: (@Sendable (DataParts.Progress) -> Void)?
     var directoryWatchDebounceInterval: TimeInterval = 0.6
     var directoryWatchPartStableWindow: TimeInterval = 1.0
@@ -164,6 +169,7 @@ public struct ShellHostConfig: Sendable {
     public private(set) var details: [GameDetail] = []
     public private(set) var entries: [CatalogueEntry] = []
     public internal(set) var activityLog: ActivityLogSnapshot = .empty
+    public internal(set) var theme = ShellTheme()
     public private(set) var controllers: [ControllerInfo] = []
     public private(set) var input = ShellInputLog()
     /// A short message the host view shows as an alert.
@@ -753,6 +759,7 @@ public struct ShellHostConfig: Sendable {
     }
 
     private func reload(afterClaim: Bool) {
+        loadTheme()
         forgetCheckedRomfsImages()
         resolvedProfiles.removeAll()
         if let hotRoot = config.hotFrameworksRoot {

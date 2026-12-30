@@ -14081,6 +14081,70 @@
         }
       }
     },
+    "Your choice could not be saved. It lasts until the app closes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Auswahl konnte nicht gesichert werden. Sie gilt, bis die App geschlossen wird."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your choice could not be saved. It lasts until the app closes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar tu elección. Durará hasta que se cierre la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre choix n’a pas pu être enregistré. Il reste actif jusqu’à la fermeture de l’app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare la scelta. Resta valida fino alla chiusura dell’app."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択を保存できませんでした。アプリを終了するまで有効です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택을 저장할 수 없습니다. 앱을 닫을 때까지만 유지됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar sua escolha. Ela vale até o app ser fechado."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valet kunde inte sparas. Det gäller tills appen stängs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存你的选择。它会保留到 App 关闭为止。"
+          }
+        }
+      }
+    },
     "Your cloud save will sync on the next launch.": {
       "localizations": {
         "de": {

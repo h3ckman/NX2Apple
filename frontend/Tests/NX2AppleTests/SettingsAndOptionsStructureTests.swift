@@ -8,7 +8,7 @@ import XCTest
 /// The structure of Settings (#678), the options sheet (#675) and the appearance (#683).
 final class SettingsAndOptionsStructureTests: IsolatedDefaultsTestCase {
     func testSettingsCategoriesAreInTheSpecifiedOrder() {
-        XCTAssertEqual(SettingsCategory.allCases.map(\.rawValue), ["general", "library", "controls", "tools"])
+        XCTAssertEqual(SettingsCategory.allCases.map(\.rawValue), ["general", "appearance", "library", "controls", "tools"])
     }
 
     func testOptionsCategoriesAreInTheSpecifiedOrder() {

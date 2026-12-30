@@ -271,7 +271,7 @@ import NXModel
     @MainActor func testEverySettingsRowControlFitsInEveryLanguage() throws {
         for scenario in scenarios {
             for lang in Lang.all {
-                // Settings has four parts (General, Library, Controls, Tools) and shows one: the page is every part in turn
+                // Settings has five parts (General, Appearance, Library, Controls, Tools) and shows one: the page is every part in turn
                 let samples = scenario.page == .settings ? try SettingsCategory.allCases.flatMap { try measure(scenario, lang, category: $0) } : try measure(scenario, lang)
                 let at = "\(lang), \(scenario.name)"
                 XCTAssertGreaterThanOrEqual(samples.count, scenario.atLeast, "\(at): the page showed fewer controls than expected")

@@ -92,7 +92,7 @@ import XCTest
                 let library = GameLibrary(file: root.appendingPathComponent("library.json"))
                 let page = SettingsPage(build: stores.build, updates: stores.appUpdates, repo: stores.repo,
                     engine: stores.engineSync, dependencies: stores.dependencies, library: library,
-                    players: stores.players, sticks: stores.sticks, saveSettings: stores.saveSettings,
+                    players: stores.players, sticks: stores.sticks, theme: stores.theme, saveSettings: stores.saveSettings,
                     onRunSetup: {}, category: .constant(category))
                     .environmentObject(stores.localizer).environmentObject(focus).padScope("main", focus)
                     .background(LauncherPalette.background)

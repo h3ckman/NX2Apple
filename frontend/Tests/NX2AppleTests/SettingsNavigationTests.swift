@@ -1,3 +1,4 @@
+import LauncherTheme
 import SwiftUI
 import XCTest
 @testable import NX2Apple
@@ -48,6 +49,7 @@ import XCTest
     func testEverySettingsCategoryExposesItsControls() throws {
         let expected: [(SettingsCategory, Set<String>)] = [
             (.general, ["set.category", "set.language", "set.defaultDisplay", "set.returnAfterPlay"]),
+            (.appearance, Set(ThemePalette.allCases.map { "appearance.palette." + $0.rawValue }).union(["appearance.background"])),
             (.library, ["set.folder", "saves.global.cloud", "players.add"]),
             (.controls, ["set.controls", "set.controllers", "sticks.custom", "set.padMerge"]),
             (.tools, ["set.xcodeChoose", "set.deps.expand", "set.repoAuto", "set.setup"])]
@@ -57,6 +59,43 @@ import XCTest
                 XCTAssertTrue(ids.isSuperset(of: expected), "Missing \(expected.subtracting(ids)) in \(category)")
             }
         }
+    }
+
+    /// The system's color picker needs a mouse, so a controller reaches every palette and background.
+    func testPalettesAndBackgroundsAreChosenByControllerAndShowAtOnce() throws {
+        defer { LiveTheme.shared.colors = .standard }
+        try withSettings(.appearance) { stores, focus, pad, _ in
+            for palette in ThemePalette.allCases.reversed() {
+                aim("appearance.palette." + palette.rawValue, focus); pad.perform(.a); settle()
+                XCTAssertEqual(stores.theme.accent, .palette(palette))
+                XCTAssertEqual(LiveTheme.shared.colors, ThemeColors(accent: .palette(palette), background: .gray))
+            }
+            aim("appearance.palette.ocean", focus); pad.perform(.a); settle()
+            aim("appearance.background", focus)
+            for expected in [ThemeBackground.black, .tinted, .gray, .black] {
+                pad.perform(.right); settle()
+                XCTAssertEqual(stores.theme.background, expected)
+                XCTAssertEqual(LiveTheme.shared.colors, ThemeColors(accent: .palette(.ocean), background: expected))
+                XCTAssertEqual(focus.focused, "appearance.background", "a new look keeps the place on the page")
+            }
+        }
+    }
+
+    func testTheSavedLookShowsFromTheStart() {
+        defer { LiveTheme.shared.colors = .standard }
+        let stores = LauncherStores(defaults: testDefaults)
+        stores.theme.choose(.palette(.emerald))
+        LiveTheme.shared.colors = .standard
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let session = LauncherSession(stores: LauncherStores(defaults: testDefaults), library: GameLibrary(file: folder.appendingPathComponent("library.json")))
+        XCTAssertEqual(session.stores.theme.accent, .palette(.emerald))
+        XCTAssertEqual(LiveTheme.shared.colors, ThemeColors(accent: .palette(.emerald), background: .gray))
+    }
+
+    func testEveryThemeOptionHasAName() {
+        let keys = ThemePalette.allCases.map { "appearance.palette." + $0.rawValue } + ThemeBackground.allCases.map { "appearance.background." + $0.rawValue }
+        for key in keys { XCTAssertNotNil(L10n.table[key], key) }
     }
 
     func testPlayerNamingAndRemovalOwnInputAndCancelSafely() throws {

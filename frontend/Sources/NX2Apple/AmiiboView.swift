@@ -285,7 +285,7 @@ struct AmiiboView: View {
             HStack(alignment: .top, spacing: DS.Space.s) {
                 Image(systemName: isSelected ? "checkmark.square.fill" : "square")
                     .font(DS.Font.headline)
-                    .foregroundStyle(isSelected ? DS.Color.accent : DS.Color.symbolDefault)
+                    .foregroundStyle(isSelected ? DS.Color.accentText : DS.Color.symbolDefault)
                     .frame(width: DS.Control.leadingSlot, alignment: .center)
                     .padding(.top, 1)
                 VStack(alignment: .leading, spacing: DS.Space.xxs) {

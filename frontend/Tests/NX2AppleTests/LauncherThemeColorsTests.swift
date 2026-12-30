@@ -120,7 +120,10 @@ import XCTest
         let bitmap = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 40, pixelsHigh: 160, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
                                                     isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?.retagging(with: .sRGB))
         view.cacheDisplay(in: view.bounds, to: bitmap)
-        return try (0..<4).map { hex(try XCTUnwrap(bitmap.colorAt(x: 20, y: $0 * 40 + 20))) }
+        return try (0..<4).map { row in
+            let color = try XCTUnwrap(bitmap.colorAt(x: 20, y: row * 40 + 20))   // its channels are sRGB already
+            return ThemeColor(clampingRed: color.redComponent, green: color.greenComponent, blue: color.blueComponent).hex
+        }
     }
 
     // MARK: how the screens use the colors
@@ -145,7 +148,7 @@ import XCTest
         var themed: [String] = []
         for file in ["LauncherPalette.swift", "Generated/DesignTokens.swift"] {
             let text = try String(contentsOf: frontend.appendingPathComponent("Sources/NXLauncher/" + file), encoding: .utf8)
-            themed += text.matches(of: /static var (\w+): (?:SwiftUI\.)?(?:Color|NSColor)/).map { String($0.1) }
+            themed += text.matches(of: #/static var (\w+): (?:SwiftUI\.)?(?:Color|NSColor)/#).map { String($0.1) }
         }
         XCTAssertTrue(themed.contains("accent") && themed.contains("card") && themed.contains("nsBackground"), "\(themed)")
         let kept = try lines(matching: #"static let .*\b(LauncherPalette|DS\.Color)\.("# + themed.joined(separator: "|") + #")\b"#)

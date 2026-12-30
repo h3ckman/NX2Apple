@@ -205,7 +205,7 @@ enum ConsoleCloudSaves {
             VStack(alignment: .leading, spacing: 6) {
                 if !gameOnly { Text(row.title).font(.manrope(compact ? 18 : 23, .semibold)).lineLimit(2) }
                 Text(statusLine(row)).font(.manrope(compact ? 14 : 17, .medium))
-                    .foregroundStyle(row.status == .synced ? LauncherPalette.cream : row.status.tint)
+                    .foregroundStyle(row.status == .synced ? LauncherPalette.accent : row.status.tint)
                     .lineLimit(gameOnly ? nil : 2).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)

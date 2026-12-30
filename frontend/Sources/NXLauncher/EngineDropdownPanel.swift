@@ -408,7 +408,7 @@ package struct EngineDropdownPanel: View {
                         ZStack(alignment: .leading) {
                             Capsule().fill(LauncherPalette.ink(0.12))
                             Capsule()
-                                .fill(LauncherPalette.accent)
+                                .fill(DS.Color.highlight)
                                 .frame(width: max(6, geo.size.width * clamped))
                         }
                     }

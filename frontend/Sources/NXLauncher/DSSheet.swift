@@ -244,7 +244,7 @@ package struct DSSheetPrimaryButton: View {
 extension View {
     /// The sheet's page: the dark background, the body font, the dark appearance and the cream tint.
     package func dsSheetSurface() -> some View {
-        background(DS.Color.background).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).launcherAppearance().tint(DS.Color.accent)
+        background(DS.Color.background).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary).launcherAppearance().tint(DS.Color.accentText)
     }
 }
 

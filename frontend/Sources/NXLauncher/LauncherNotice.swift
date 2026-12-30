@@ -35,7 +35,7 @@ package struct LauncherNoticeItem: Identifiable {
 /// The calm surface of a notice: a filled rounded rectangle on the dark page, not blurred and not a coloured field.
 package enum LauncherNoticeStyle {
     package static let radius: CGFloat = 12
-    package static let fill = LauncherPalette.surface.opacity(0.94)
+    package static var fill: Color { LauncherPalette.surface.opacity(0.94) }
     package static let minHeight: CGFloat = 52
 }
 

@@ -151,7 +151,7 @@ package struct LauncherTargetOptionLabel: View {
                     .foregroundStyle(selected ? LauncherPalette.accent : .secondary).accessibilityHidden(true)
                 Spacer(minLength: DS.Space.xs)
                 if selected {   // the chosen card says so with a check, not only a border (#1458)
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(DS.Color.accent)
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(DS.Color.accentText)
                         .accessibilityHidden(true)
                 }
                 if let badge {

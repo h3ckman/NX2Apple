@@ -127,7 +127,7 @@ enum ConsoleInput: Equatable {
         .background(DS.Color.background)
         .foregroundStyle(DS.Color.textPrimary)
         .font(DS.Console.Font.body)
-        .tint(DS.Color.accent)
+        .tint(DS.Color.accentText)
         .consoleDarkAppearance()   // the console stays dark in Light: every token resolves to its Dark value here
         .environmentObject(pad)
         .padScope("console", pad)
@@ -447,7 +447,7 @@ enum ConsoleInput: Equatable {
                             HStack(spacing: 14) {
                                 Text(languageName(code)).font(.manrope(compact ? 18 : 21, chosen ? .bold : .medium))
                                 Spacer(minLength: 8)
-                                if chosen { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(LauncherPalette.cream) }
+                                if chosen { Image(systemName: "checkmark").font(.system(size: 16, weight: .bold)).foregroundStyle(LauncherPalette.accent) }
                             }
                             .padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: compact ? 56 : 62)
                             .background(LauncherPalette.surface, in: RoundedRectangle(cornerRadius: 14)).contentShape(RoundedRectangle(cornerRadius: 14))
@@ -490,7 +490,7 @@ enum ConsoleInput: Equatable {
     private func homeButtonHint(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             Image(systemName: "house.circle").font(.system(size: compact ? 44 : 60, weight: .light))
-                .foregroundStyle(LauncherPalette.cream).accessibilityHidden(true)
+                .foregroundStyle(LauncherPalette.accent).accessibilityHidden(true)
             Text(t("console.homeHint.body")).font(.manrope(compact ? 20 : 26)).fixedSize(horizontal: false, vertical: true)
             Text(t("console.homeHint.how")).font(.manrope(compact ? 17 : 21)).foregroundStyle(LauncherPalette.secondaryText).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 24)

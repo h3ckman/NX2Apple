@@ -23,7 +23,7 @@ struct ConsoleCloudSaveView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 14 : 18) {
-            Text(question.gameName).font(.manrope(compact ? 19 : 24, .semibold)).foregroundStyle(LauncherPalette.cream)
+            Text(question.gameName).font(.manrope(compact ? 19 : 24, .semibold)).foregroundStyle(LauncherPalette.accent)
             if question.outcome == .unreadable {
                 note(String(format: t("cloudCheck.unreadable.note"), question.gameName))
                 if let reason = question.reason { Text(reason).font(.manrope(compact ? 14 : 17)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
@@ -64,7 +64,7 @@ struct ConsoleCloudSaveView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(primary ? LauncherPalette.background : .white)
+            .foregroundStyle(primary ? LauncherPalette.onCream : .white)
             .padding(.horizontal, 22).padding(.vertical, compact ? 16 : 20)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(primary ? LauncherPalette.cream : LauncherPalette.surface, in: RoundedRectangle(cornerRadius: 16))

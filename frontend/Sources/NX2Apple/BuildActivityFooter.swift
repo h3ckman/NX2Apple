@@ -123,7 +123,7 @@ struct BuildActivityFooter: View {
             GeometryReader { line in
                 ZStack(alignment: .leading) {
                     LauncherPalette.hairline
-                    if !completed { LauncherPalette.accent.opacity(0.7).frame(width: line.size.width * min(max(progress, 0), 1)) }
+                    if !completed { DS.Color.highlight.opacity(0.7).frame(width: line.size.width * min(max(progress, 0), 1)) }
                 }
             }.frame(height: 1).allowsHitTesting(false).accessibilityHidden(true)
         }

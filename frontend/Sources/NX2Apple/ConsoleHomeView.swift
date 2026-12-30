@@ -18,7 +18,7 @@ struct ConsoleHint: View {
             HStack(alignment: .center, spacing: 10) { ConsoleGlyphView(glyph: glyph, size: compact ? 20 : 24); Text(label).lineLimit(1).minimumScaleFactor(0.8) }
                 .font(.manrope(compact ? 15 : 20, .semibold))
                 .padding(.horizontal, compact ? 12 : (primary ? 20 : 8)).frame(maxWidth: compact ? .infinity : nil, minHeight: 48)
-                .foregroundStyle(primary ? LauncherPalette.background : .white.opacity(0.8))
+                .foregroundStyle(primary ? LauncherPalette.onCream : .white.opacity(0.8))
                 .background(primary ? LauncherPalette.cream : (compact ? .white.opacity(0.07) : .clear), in: Capsule())
                 .contentShape(Capsule())
         }
@@ -359,7 +359,7 @@ enum ConsoleHomeMotion {
 
     private var empty: some View {
         VStack(spacing: 24) {
-            Image(systemName: "rectangle.stack").font(.system(size: compact ? 44 : 64, weight: .light)).foregroundStyle(LauncherPalette.cream.opacity(0.65)).accessibilityHidden(true)
+            Image(systemName: "rectangle.stack").font(.system(size: compact ? 44 : 64, weight: .light)).foregroundStyle(LauncherPalette.accent.opacity(0.65)).accessibilityHidden(true)
             Text(t("console.empty")).font(.manrope(compact ? 34 : 54, .bold)).accessibilityAddTraits(.isHeader)
             Text(t("console.emptyNote")).font(.manrope(compact ? 20 : 26)).foregroundStyle(LauncherPalette.secondaryText)
             ConsolePrimaryButton(label: t("console.desktop"), id: "console.empty.desktop", scope: "console") { driver.exitToDesktop() }.frame(maxWidth: 340)
@@ -444,7 +444,7 @@ struct ConsolePrimaryButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(label).font(.manrope(21, .bold)).foregroundStyle(LauncherPalette.background)
+            Text(label).font(.manrope(21, .bold)).foregroundStyle(LauncherPalette.onCream)
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8).padding(.horizontal, 20)   // a long label wraps or shrinks, the button keeps its width
                 .frame(maxWidth: .infinity, minHeight: 60).background(LauncherPalette.cream, in: Capsule()).contentShape(Capsule())
         }

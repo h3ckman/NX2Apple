@@ -88,7 +88,7 @@ import NXLauncher
                             Text(place(button)).font(.manrope(24, .semibold))
                             Image(systemName: "arrow.right").font(.system(size: 16, weight: .bold)).foregroundStyle(.white.opacity(0.45))
                             ConsolePadGlyph(button: output, lit: layout.changed(button), size: 1.5)
-                            Text(name(output)).font(.manrope(24, .semibold)).foregroundStyle(layout.changed(button) ? LauncherPalette.cream : .white)
+                            Text(name(output)).font(.manrope(24, .semibold)).foregroundStyle(layout.changed(button) ? LauncherPalette.accent : .white)
                         }
                         .lineLimit(1).minimumScaleFactor(0.7)
                     } else {
@@ -222,7 +222,7 @@ import NXLauncher
                 .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                 .padding(.horizontal, 6)
                 .frame(maxWidth: .infinity, minHeight: compact ? 44 : 50)
-                .foregroundStyle(chosen ? LauncherPalette.background : .white.opacity(0.85))
+                .foregroundStyle(chosen ? LauncherPalette.onCream : .white.opacity(0.85))
                 .background(chosen ? LauncherPalette.cream : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 10))
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
                 .contentShape(RoundedRectangle(cornerRadius: 10))
@@ -347,7 +347,7 @@ import NXLauncher
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
                 .overlay(alignment: .topTrailing) {
                     // The button's own place: what it sends when nothing is changed.
-                    if isDefault { Circle().fill(chosen ? .black.opacity(0.5) : .white.opacity(0.35)).frame(width: 6, height: 6).padding(8) }
+                    if isDefault { Circle().fill(chosen ? LauncherPalette.onCream.opacity(0.5) : .white.opacity(0.35)).frame(width: 6, height: 6).padding(8) }
                 }
                 .contentShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -370,7 +370,7 @@ import NXLauncher
                 if chosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).accessibilityHidden(true) }
             }
             .padding(.horizontal, 18).frame(minHeight: compact ? 56 : 64)
-            .foregroundStyle(chosen ? LauncherPalette.background : .white.opacity(0.85))
+            .foregroundStyle(chosen ? LauncherPalette.onCream : .white.opacity(0.85))
             .background(chosen ? LauncherPalette.cream : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
             .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -392,7 +392,7 @@ import NXLauncher
                 if chosen { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).accessibilityHidden(true) }
             }
             .padding(.horizontal, 18).frame(minHeight: compact ? 56 : 64)
-            .foregroundStyle(chosen ? LauncherPalette.background : .white.opacity(0.85))
+            .foregroundStyle(chosen ? LauncherPalette.onCream : .white.opacity(0.85))
             .background(chosen ? LauncherPalette.cream : .white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(chosen ? 0 : 0.08)))
             .contentShape(RoundedRectangle(cornerRadius: 12))
@@ -421,8 +421,8 @@ struct ConsolePadGlyph: View {
     var dim = false
     var size: CGFloat = 1
     var body: some View {
-        let ink: Color = inverted ? LauncherPalette.background : lit ? LauncherPalette.cream : .white.opacity(dim ? 0.45 : 0.9)
-        let line: Color = inverted ? LauncherPalette.background.opacity(0.55) : lit ? LauncherPalette.cream.opacity(0.9) : .white.opacity(dim ? 0.2 : 0.4)
+        let ink: Color = inverted ? LauncherPalette.onCream : lit ? LauncherPalette.accent : .white.opacity(dim ? 0.45 : 0.9)
+        let line: Color = inverted ? LauncherPalette.onCream.opacity(0.55) : lit ? LauncherPalette.accent.opacity(0.9) : .white.opacity(dim ? 0.2 : 0.4)
         let s = size
         Group {
             switch button {

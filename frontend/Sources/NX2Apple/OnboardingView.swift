@@ -104,7 +104,7 @@ import NXLauncher
         .background(ConsoleKeyboardInput(perform: keyboardAction, accepts: { !pickerOpen && !keysHelpOpen && [.left, .right, .up, .down, .activate, .back].contains($0) }))
         .launcherAppearance()
         .ignoresSafeArea(.container, edges: .top)
-        .tint(DS.Color.accent)
+        .tint(DS.Color.accentText)
         .frame(minWidth: 900, idealWidth: 1280, minHeight: 680, idealHeight: 900)
         .padScope("onboarding", padFocus)
         .environmentObject(padFocus)

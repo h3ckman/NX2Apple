@@ -1,9 +1,12 @@
 import SwiftUI
+import Combine
 import CoreText
+import LauncherTheme
 
 package struct LauncherWindowChrome: NSViewRepresentable {
     package init() {}
     package final class ChromeView: NSView {
+        private var theme: AnyCancellable?
         package override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
@@ -12,6 +15,10 @@ package struct LauncherWindowChrome: NSViewRepresentable {
             window.styleMask.insert(.fullSizeContentView)
             window.appearance = NSAppearance(named: .darkAqua)   // the launcher is dark only (#1458)
             window.backgroundColor = LauncherPalette.backgroundNSColor
+            // sent before the change, so the color is read on the next turn of the run loop
+            theme = LiveTheme.shared.objectWillChange.receive(on: RunLoop.main).sink { [weak window] in
+                window?.backgroundColor = LauncherPalette.backgroundNSColor
+            }
             window.isMovableByWindowBackground = true
         }
     }
@@ -170,8 +177,8 @@ private struct LauncherRowControlFrame: ViewModifier {
 /// The colour of everything inside a button: its label, its symbols and its spinner (DSSpinner). Each button style sets it once
 /// from its role, so nothing inside a button picks its own colour (a cream spinner on the cream primary was invisible, #1458).
 package enum DSButtonForeground {
-    /// The primary action: black on the cream.
-    package static let primary = DS.Color.accentOn
+    /// The primary action: black or white, whichever reads on the accent.
+    package static var primary: Color { DS.Color.accentOn }
     /// Every flat or glass secondary button and icon button.
     package static let flat = DS.Color.textPrimary
     /// A destructive button: white on the error fill.

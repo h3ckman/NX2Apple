@@ -21,7 +21,7 @@ struct ConsolePageHeader: View {
             VStack(alignment: .leading, spacing: compact ? 6 : 10) {
                 Text(title).font(.manrope(compact ? 30 : 44, .bold)).tracking(-0.8).accessibilityAddTraits(.isHeader)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.manrope(compact ? 16 : 21, .semibold)).foregroundStyle(LauncherPalette.cream).lineLimit(1)
+                    Text(subtitle).font(.manrope(compact ? 16 : 21, .semibold)).foregroundStyle(LauncherPalette.accent).lineLimit(1)
                 }
                 if let note, !note.isEmpty {
                     Text(note).font(.manrope(compact ? 15 : 19)).foregroundStyle(LauncherPalette.secondaryText).fixedSize(horizontal: false, vertical: true)
@@ -85,7 +85,7 @@ struct ConsoleQuestion: View {
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 16 : 20) {
             Image(systemName: symbol).font(.system(size: compact ? 34 : 42, weight: .light))
-                .foregroundStyle(LauncherPalette.cream).accessibilityHidden(true)
+                .foregroundStyle(LauncherPalette.accent).accessibilityHidden(true)
             Text(title).font(.manrope(compact ? 26 : 34, .bold)).accessibilityAddTraits(.isHeader)
                 .fixedSize(horizontal: false, vertical: true)
             Text(message).font(.manrope(compact ? 16 : 20)).foregroundStyle(LauncherPalette.secondaryText)
@@ -108,7 +108,7 @@ struct ConsoleQuestion: View {
     private func button(_ label: String, id: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(label).font(.manrope(compact ? 18 : 20, .bold)).lineLimit(1).minimumScaleFactor(0.8)
-                .foregroundStyle(primary ? LauncherPalette.background : .white.opacity(0.9))
+                .foregroundStyle(primary ? LauncherPalette.onCream : .white.opacity(0.9))
                 .frame(maxWidth: .infinity, minHeight: compact ? 52 : 58)
                 .background(primary ? LauncherPalette.cream : .white.opacity(0.09), in: Capsule()).contentShape(Capsule())
         }

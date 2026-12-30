@@ -70,7 +70,7 @@ struct BuildMetadataHero<Trailing: View>: View {
                 if let op = standaloneOperation, op.titleID == nil {
                     Image(systemName: standaloneOperationSymbol(op.kind))
                         .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(LauncherPalette.cream)
+                        .foregroundStyle(LauncherPalette.accent)
                         .frame(width: DS.Control.headerIcon, height: DS.Control.headerIcon)
                         .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.sheet))
                         .accessibilityHidden(true)

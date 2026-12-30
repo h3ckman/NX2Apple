@@ -262,7 +262,7 @@ struct ConsoleKeyButton: View {
                 if let symbol { Image(systemName: symbol).font(.system(size: compact ? 16 : 20, weight: .semibold)) }
                 else { Text(label).font(.manrope(compact ? 16 : 21, .semibold)).lineLimit(1).minimumScaleFactor(0.7) }
             }
-            .foregroundStyle(primary ? LauncherPalette.background : .white)
+            .foregroundStyle(primary ? LauncherPalette.onCream : .white)
             .frame(width: width ?? size.width, height: size.height)
             .background(primary ? LauncherPalette.cream : LauncherPalette.surface, in: RoundedRectangle(cornerRadius: 10))
             .contentShape(RoundedRectangle(cornerRadius: 10))

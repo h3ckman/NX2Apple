@@ -158,7 +158,7 @@ import NXLauncher
                 let index = { (f: ConsoleLibraryFilter) in ConsoleLibraryFilter.allCases.firstIndex(of: f) ?? 0 }
                 Button { driver.stepLibraryFilter(index(filter) - index(state.libraryFilter)) } label: {
                     Text(t(filter.titleKey)).font(.manrope(compact ? 14 : 17, .semibold)).lineLimit(1)
-                        .foregroundStyle(on ? LauncherPalette.background : .white.opacity(0.8))
+                        .foregroundStyle(on ? LauncherPalette.onCream : .white.opacity(0.8))
                         .padding(.horizontal, compact ? 12 : 18).frame(height: compact ? 34 : 42)
                         .background(on ? LauncherPalette.cream : .white.opacity(0.075), in: Capsule()).contentShape(Capsule())
                 }

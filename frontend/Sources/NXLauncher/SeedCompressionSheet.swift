@@ -399,7 +399,7 @@ package struct SeedCompressionSheet: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(DS.Color.separator)
                         Capsule()
-                            .fill(DS.Color.accent)
+                            .fill(DS.Color.highlight)
                             .frame(width: summary.afterBytes > 0 ? max(8, geo.size.width * ratioFraction) : 0)
                     }
                 }

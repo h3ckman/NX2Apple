@@ -10,7 +10,7 @@ struct LauncherPrimaryButtonStyle: ButtonStyle {
             .font(.manrope(13, .bold)).lineLimit(1)
             .padding(.horizontal, 15).padding(.vertical, 9)
             .background(LauncherPalette.cream.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
-            .foregroundStyle(LauncherPalette.background)
+            .foregroundStyle(LauncherPalette.onCream)
             .contentShape(Capsule())
     }
 }
@@ -48,7 +48,7 @@ struct ConsoleConnectionPrompt: View {
                     .buttonStyle(LauncherSecondaryButtonStyle()).keyboardShortcut(.cancelAction)
                     .padTarget("console.entry.later", scope: "console.entry", activate: dismissPrompt)
                     Button(action: enterConsole) {
-                        HStack(spacing: 7) { ConsoleGlyphView(glyph: glyphs.glyph(for: .activate), size: 15).foregroundStyle(LauncherPalette.background); Text(t("console.entry")) }
+                        HStack(spacing: 7) { ConsoleGlyphView(glyph: glyphs.glyph(for: .activate), size: 15).foregroundStyle(LauncherPalette.onCream); Text(t("console.entry")) }
                     }
                     .buttonStyle(LauncherPrimaryButtonStyle()).keyboardShortcut(.defaultAction)
                     .padTarget("console.entry.enter", scope: "console.entry", activate: enterConsole)

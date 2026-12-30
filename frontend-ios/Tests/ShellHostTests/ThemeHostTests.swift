@@ -65,15 +65,15 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
     /// iOS shows an alert with every switch, so a new choice on the Mac waits for a tap.
     @Test func theMacsNewIconWaitsForATap() async throws {
         let box = try Sandbox(), seen = Seen()
-        try macSends(ThemeOptions(icon: .builtIn("OldTV")), box)
+        try macSends(ThemeOptions(icon: .builtIn("PixelRocket")), box)
         let model = model(box, seen)
-        #expect(seen.icon == .standard && model.theme.newIcon == .builtIn("OldTV"))
+        #expect(seen.icon == .standard && model.theme.newIcon == .builtIn("PixelRocket"))
         model.changeTheme(ThemeOptions(background: .black))
         await model.iconChange?.value
         #expect(seen.icon == .standard, "a new background is not a yes to the icon")
         model.useNewIcon()
         await model.iconChange?.value
-        #expect(seen.icon == .builtIn("OldTV") && model.theme.newIcon == nil)
+        #expect(seen.icon == .builtIn("PixelRocket") && model.theme.newIcon == nil)
         #expect(model.theme.device.icon == nil, "it still follows the Mac")
     }
 

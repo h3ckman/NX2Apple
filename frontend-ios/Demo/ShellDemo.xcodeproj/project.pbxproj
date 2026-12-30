@@ -21,7 +21,6 @@
 		44E0EBFDB9557A0C8BB741BE /* ShellUI in Frameworks */ = {isa = PBXBuildFile; productRef = 7F6858A53523100F9E10590E /* ShellUI */; };
 		4749F987D74B27CAA0E02480 /* ShellDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59E0A7AE45425C5BA9689FE4 /* ShellDemoApp.swift */; };
 		47DB35565D19F0ACFF1E2F7E /* ShellHost in Frameworks */ = {isa = PBXBuildFile; productRef = D80A22588F977AEE019B7CFE /* ShellHost */; };
-		4BB53A69B234BE3C24FCC4BC /* OldTV.icon in Resources */ = {isa = PBXBuildFile; fileRef = D1673402FD135BD0C2989B36 /* OldTV.icon */; };
 		876E4B3FCD4C78C4085BCE30 /* ShellControllers in Frameworks */ = {isa = PBXBuildFile; productRef = D58DB30045BDC25980479EF9 /* ShellControllers */; };
 		962D1A683ECFD295674BD531 /* DPad.icon in Resources */ = {isa = PBXBuildFile; fileRef = 22BBB4CF541541AFF3235164 /* DPad.icon */; };
 		C12D9CC70DEF69CCB48F44E7 /* Games in Resources */ = {isa = PBXBuildFile; fileRef = 3FAC070A229B08BED4005826 /* Games */; };
@@ -29,7 +28,6 @@
 		DF097C40B129901722DD4DF3 /* ShellDemoUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 916109EC3198FC9C0E9D655B /* ShellDemoUITests.swift */; };
 		E71FEFEAE303CA4343BBDE2E /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBE23919FFDC3D06EF0D3065 /* SampleData.swift */; };
 		F15D381F62331B5172AD6D22 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = D1591481D38DDC20A1A9B215 /* Localizable.xcstrings */; };
-		F257C4AC3AA67AF41385881E /* InsertCoin.icon in Resources */ = {isa = PBXBuildFile; fileRef = B329285488AF0E1E42327E7E /* InsertCoin.icon */; };
 		FAE394E91FBBBC0FD28A1C39 /* HostDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B516EC05EC6F1241E8281A82 /* HostDemo.swift */; };
 /* End PBXBuildFile section */
 
@@ -55,7 +53,6 @@
 		916109EC3198FC9C0E9D655B /* ShellDemoUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellDemoUITests.swift; sourceTree = "<group>"; };
 		963956BC97EEEDDA490480D3 /* ExtraLife.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = ExtraLife.icon; sourceTree = "<group>"; };
 		B1D199F3FD9C677BD245559E /* ShellDemoApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = ShellDemoApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B329285488AF0E1E42327E7E /* InsertCoin.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = InsertCoin.icon; sourceTree = "<group>"; };
 		B516EC05EC6F1241E8281A82 /* HostDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HostDemo.swift; sourceTree = "<group>"; };
 		B88394C7E11B302B2B420DF2 /* frontend-ios */ = {isa = PBXFileReference; lastKnownFileType = folder; name = "frontend-ios"; path = ..; sourceTree = SOURCE_ROOT; };
 		BDBE5D47A83709E6DF504BAC /* catalog.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = catalog.json; sourceTree = "<group>"; };
@@ -63,7 +60,6 @@
 		CBE23919FFDC3D06EF0D3065 /* SampleData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleData.swift; sourceTree = "<group>"; };
 		CEB77983EFFD9EA46FE3DFDF /* ShellDemoUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ShellDemoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D1591481D38DDC20A1A9B215 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
-		D1673402FD135BD0C2989B36 /* OldTV.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = OldTV.icon; sourceTree = "<group>"; };
 		D3902CFEF269CA462AFE8048 /* ShellHostUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellHostUITests.swift; sourceTree = "<group>"; };
 		DF3DBBE6BC067DDD34E3560C /* ShellAdditionalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellAdditionalTests.swift; sourceTree = "<group>"; };
 		E8A9D68917264FDD4D8F5235 /* ArcadeStick.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = ArcadeStick.icon; sourceTree = "<group>"; };
@@ -113,8 +109,6 @@
 				1BCAAAEFE9E787DC4AE344B6 /* Controller.icon */,
 				22BBB4CF541541AFF3235164 /* DPad.icon */,
 				963956BC97EEEDDA490480D3 /* ExtraLife.icon */,
-				B329285488AF0E1E42327E7E /* InsertCoin.icon */,
-				D1673402FD135BD0C2989B36 /* OldTV.icon */,
 				424381C36FE5BC8569AF2461 /* PixelRocket.icon */,
 			);
 			name = Icons;
@@ -266,9 +260,7 @@
 				962D1A683ECFD295674BD531 /* DPad.icon in Resources */,
 				D999B1CEEF2555B651C04D6A /* ExtraLife.icon in Resources */,
 				C12D9CC70DEF69CCB48F44E7 /* Games in Resources */,
-				F257C4AC3AA67AF41385881E /* InsertCoin.icon in Resources */,
 				F15D381F62331B5172AD6D22 /* Localizable.xcstrings in Resources */,
-				4BB53A69B234BE3C24FCC4BC /* OldTV.icon in Resources */,
 				22DCB4C16724B69D8ECDD0CE /* PixelRocket.icon in Resources */,
 				04DDB120651415BA54DE685E /* ReviewCatalog in Resources */,
 				428AC87D2C2B85E2830198F8 /* catalog.json in Resources */,

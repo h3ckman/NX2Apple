@@ -9,8 +9,6 @@ extension BuiltInIcon {
         BuiltInIcon(name: "Cartridge", titles: ["de": "Spielmodul", "en": "Cartridge", "es": "Cartucho", "fr": "Cartouche", "it": "Cartuccia", "ja": "カートリッジ", "ko": "카트리지", "pt-br": "Cartucho", "sv": "Spelkassett", "zh": "卡带"]),
         BuiltInIcon(name: "DPad", titles: ["de": "Steuerkreuz", "en": "D-pad", "es": "Cruceta", "fr": "Croix directionnelle", "it": "Croce direzionale", "ja": "十字ボタン", "ko": "십자 버튼", "pt-br": "Direcional", "sv": "Styrkors", "zh": "方向键"]),
         BuiltInIcon(name: "ExtraLife", titles: ["de": "Extraleben", "en": "Extra life", "es": "Vida extra", "fr": "Vie en plus", "it": "Vita extra", "ja": "エクストラライフ", "ko": "추가 목숨", "pt-br": "Vida extra", "sv": "Extraliv", "zh": "额外生命"]),
-        BuiltInIcon(name: "InsertCoin", titles: ["de": "Münzeinwurf", "en": "Insert coin", "es": "Inserta moneda", "fr": "Insérez une pièce", "it": "Inserisci moneta", "ja": "コイン投入", "ko": "동전 넣기", "pt-br": "Insira a ficha", "sv": "Lägg i mynt", "zh": "投币"]),
-        BuiltInIcon(name: "OldTV", titles: ["de": "Röhrenfernseher", "en": "Old TV", "es": "Tele antigua", "fr": "Vieille télé", "it": "Vecchia TV", "ja": "ブラウン管テレビ", "ko": "브라운관 TV", "pt-br": "TV antiga", "sv": "Gammal TV", "zh": "老电视"]),
         BuiltInIcon(name: "PixelRocket", titles: ["de": "Pixelrakete", "en": "Pixel rocket", "es": "Cohete de píxeles", "fr": "Fusée en pixels", "it": "Razzo di pixel", "ja": "ピクセルロケット", "ko": "픽셀 로켓", "pt-br": "Foguete de pixels", "sv": "Pixelraket", "zh": "像素火箭"]),
     ]
 }

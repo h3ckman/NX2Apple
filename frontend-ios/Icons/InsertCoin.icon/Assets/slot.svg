@@ -1,2 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="slot-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD2BC" /><stop offset="1" stop-color="#FF9A78" /></linearGradient>
-</defs><path id="slot" fill-rule="evenodd" d="M28 78h74a10 10 0 0 1 10 10v12a10 10 0 0 1-10 10H28a10 10 0 0 1-10-10V88a10 10 0 0 1 10-10zM36 89.5a4.5 4.5 0 0 0 0 9h58a4.5 4.5 0 0 0 0-9z" fill="url(#slot-fill)" /></svg>

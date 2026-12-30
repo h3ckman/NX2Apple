@@ -52,22 +52,6 @@
           "glass": true,
           "image-name": "pad.svg",
           "name": "pad"
-        },
-        {
-          "fill-specializations": [
-            {
-              "value": "automatic"
-            },
-            {
-              "appearance": "tinted",
-              "value": {
-                "solid": "extended-gray:0.20000,1.00000"
-              }
-            }
-          ],
-          "glass": true,
-          "image-name": "plate.svg",
-          "name": "plate"
         }
       ],
       "lighting": "individual",

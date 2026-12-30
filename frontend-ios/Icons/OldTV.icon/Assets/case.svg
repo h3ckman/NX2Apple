@@ -1,2 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 130 130"><defs><linearGradient id="case-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2F7FF" /><stop offset="1" stop-color="#B4CCF7" /></linearGradient>
-</defs><path id="case" fill-rule="evenodd" d="M33 38h64a14 14 0 0 1 14 14v36a14 14 0 0 1-14 14H33a14 14 0 0 1-14-14V52a14 14 0 0 1 14-14zM94 60a5 5 0 1 0 10 0a5 5 0 1 0-10 0zM94 76a5 5 0 1 0 10 0a5 5 0 1 0-10 0z" fill="url(#case-fill)" /></svg>

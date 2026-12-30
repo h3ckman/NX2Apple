@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import LauncherTheme
 import NXCore
 import NXModel
 import NXLauncher
@@ -228,6 +229,11 @@ import NXLauncher
         case .settings:
             root = AnyView(launcher(.settings))
         case .settingsAppearance:
+            stores.theme.choose(AppName("Living room")!)
+            if let photo = try? Data(contentsOf: artworkFolder.appendingPathComponent(catalog[0].titleID.uppercased() + ".jpg")) {
+                try? stores.theme.usePicture(photo)
+            }
+            stores.theme.choose(ThemeIcon.standard)
             root = AnyView(launcher(.settings, category: .appearance))
         case .settingsLibrary:
             root = AnyView(launcher(.settings, category: .library))
@@ -309,7 +315,7 @@ import NXLauncher
         let runner = GalleryProcessRunner()
         let stores = LauncherStores(localizer: Localizer(lang), runner: runner, gitCheckout: SystemGitCheckout(runner: runner),
                                     releases: GalleryReleases(), xcrun: "/usr/bin/false", volumesRoot: directory.appendingPathComponent("Volumes").path,
-                                    defaults: defaults,
+                                    defaults: defaults, themePictures: directory.appendingPathComponent("theme"),
                                     // a scene that changes the engine checks the tools again: the fixture's answer, never xcrun (#1474)
                                     dependencyScan: { _, _ in Self.dependencyResult })
         stores.repo.path = sharedEnginePath

@@ -1,5 +1,6 @@
 import Foundation
 import NXCore
+import NXModel
 
 /// `NSPortBuilder --install-shell ...`: steps 3 to 7 without a window and without questions, for a terminal or a script.
 enum ShellCLI {
@@ -46,6 +47,10 @@ enum ShellCLI {
             case .pending: break
             }
         }
+        // Nobody is there to answer: an iPhone whose own look cannot be read stops the install, and the reason is in the output
+        var look = MainActor.assumeIsolated { ThemeStore(defaults: defaults).source(deviceName: installer.deviceName) }
+        look.decide = { _ in .stop }
+        installer.look = look
         let result = installer.install(framework: o["framework"]!, titleID: o["title-id"]!, name: o["name"]!, archive: archive)
         out((result.ok ? "OK: " : "FAIL: ") + result.message + "\n")
         return result.ok ? 0 : 1

@@ -230,10 +230,15 @@ package enum ShellHotInstall {
         try? data.write(to: URL(fileURLWithPath: projectStampFile(root: root)), options: .atomic)
     }
 
-    package static func projectStampMatches(root: String, expectedChain: String?, look: ShellLook? = nil, fm: FileManager = .default) -> Bool {
-        guard let data = fm.contents(atPath: projectStampFile(root: root)),
-              let stamp = try? JSONDecoder().decode(ProjectStamp.self, from: data),
-              stamp.glueVersion == glueVersion, stamp.look == look else {
+    private static func projectStamp(root: String, fm: FileManager) -> ProjectStamp? {
+        fm.contents(atPath: projectStampFile(root: root)).flatMap { try? JSONDecoder().decode(ProjectStamp.self, from: $0) }
+    }
+
+    /// The name and picture the project on this Mac was last made with.
+    package static func projectLook(root: String, fm: FileManager = .default) -> ShellLook? { projectStamp(root: root, fm: fm)?.look }
+
+    package static func projectStampMatches(root: String, expectedChain: String?, fm: FileManager = .default) -> Bool {
+        guard let stamp = projectStamp(root: root, fm: fm), stamp.glueVersion == glueVersion else {
             return false
         }
         if let expectedChain, !expectedChain.isEmpty {

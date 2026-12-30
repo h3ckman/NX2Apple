@@ -54,7 +54,7 @@ struct SettingsPage: View {
             EngineSyncBanner(engine: engine, m: build, inContent: true)
             switch category {
             case .general: general
-            case .appearance: if let theme { AppearanceCard(theme: theme) }
+            case .appearance: if let theme { AppearanceCard(theme: theme, build: build) }
             case .library: libraryCategory
             case .controls: controls
             case .tools: tools

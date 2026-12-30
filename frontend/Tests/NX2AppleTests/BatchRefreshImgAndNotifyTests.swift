@@ -147,6 +147,9 @@ import XCTest
             bundle = open(app + '/bundle.txt').read().strip()
             os.makedirs(CONT + '/' + bundle + '/Documents', exist_ok=True)
             print('100%', flush=True)
+        elif a[:4] == ['devicectl', 'device', 'info', 'apps']:
+            apps = [{'bundleIdentifier': b, 'name': b} for b in (os.listdir(CONT) if os.path.isdir(CONT) else [])]
+            json.dump({'info': {'outcome': 'success'}, 'result': {'apps': apps}}, open(val('--json-output'), 'w'))
         elif a[:4] == ['devicectl', 'device', 'info', 'files']:
             base = CONT + '/' + val('--domain-identifier') + '/' + val('--subdirectory')
             out = val('--json-output')

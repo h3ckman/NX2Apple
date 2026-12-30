@@ -53,7 +53,7 @@ import NXModel
     ///   - defaults: where the stores keep their settings: a test passes its own suite, so it neither reads nor writes the shared ones.
     init(localizer: Localizer = Localizer(), runner: ProcessRunner? = nil, gitCheckout: GitCheckout? = nil,
          releases: ReleaseSource = GitHubReleases(), xcrun: String = "/usr/bin/xcrun", volumesRoot: String = "/Volumes",
-         defaults: UserDefaults = .standard, dependencyScan: (@Sendable (String, Bool) -> DependencyCheck.Result)? = nil) {
+         defaults: UserDefaults = .standard, themePictures: URL? = nil, dependencyScan: (@Sendable (String, Bool) -> DependencyCheck.Result)? = nil) {
         _ = Self.endGroupsWhenQuitting
         let runner = runner ?? SystemProcessRunner(defaults: defaults)
         let git = gitCheckout ?? SystemGitCheckout(runner: runner)
@@ -162,7 +162,8 @@ import NXModel
             (saveSettings?.global ?? SaveGlobalSettings(), saveSettings?.game(tid) ?? SaveGameOverride())
         }
         self.sticks = StickDeadzoneStore(defaults: defaults)
-        self.theme = ThemeStore(defaults: defaults)
+        self.theme = ThemeStore(defaults: defaults, pictures: themePictures)
+        build.theme = theme
         self.players = PlayerProfileStore(defaults: defaults, defaultName: { localizer.t("players.default") })
         self.playSessions = PlaySessionStore(file: defaults === UserDefaults.standard ? PlaySessionStore.defaultFile : nil)
         // A build that ended settles the queue's running entry and starts the next. The hop lets the install step that follows a

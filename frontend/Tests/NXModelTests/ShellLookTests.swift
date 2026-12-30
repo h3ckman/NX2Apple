@@ -37,6 +37,8 @@ final class ShellLookTests: XCTestCase {
         var root = "", commands: [String] = [], environments: [[String: String]] = [], decisions: [ShellLookDecision] = [], asked: [String] = []
         /// Words of a devicectl command that fails, as with a locked iPhone.
         var refuses: String?
+        /// Called with the words of every command.
+        var hears: (String) -> Void = { _ in }
         var project: [String: String] { environments.last ?? [:] }
         func ran(_ words: String) -> Int { commands.filter { $0.contains(words) }.count }
 
@@ -57,13 +59,17 @@ final class ShellLookTests: XCTestCase {
         private func answer(_ launch: ProcessLaunch) -> ProcessResult {
             let a = launch.arguments, fm = FileManager.default, words = a.joined(separator: " ")
             commands.append(words)
+            hears(words)
             func value(_ flag: String) -> String { a.firstIndex(of: flag).map { a[$0 + 1] } ?? "" }
             func json(_ result: Any) { try? JSONSerialization.data(withJSONObject: ["result": result]).write(to: URL(fileURLWithPath: value("--json-output"))) }
             if let refuses, words.contains(refuses) { return ProcessResult(status: 1, out: "ERROR: The device is locked.") }
             let device = root + "/devices/" + value("--device"), documents = device + "/" + value("--domain-identifier")
             if words.contains("build_shell.sh") {
                 environments.append(launch.environment ?? [:])
-                try? fm.createDirectory(atPath: launch.environment!["SHELL_DIR"]! + "/DmShell.xcodeproj", withIntermediateDirectories: true)
+                let project = launch.environment!["SHELL_DIR"]!
+                for folder in ["/DmShell.xcodeproj", "/Gen"] { try? fm.createDirectory(atPath: project + folder, withIntermediateDirectories: true) }
+                try? Data("CODE_SIGN_ENTITLEMENTS = x".utf8).write(to: URL(fileURLWithPath: project + "/Gen/dm.xcconfig"))
+                try? Data("com.apple.developer.kernel.increased-memory-limit".utf8).write(to: URL(fileURLWithPath: project + "/Gen/DmShell.entitlements"))
             } else if a.first == "xcodebuild" {
                 try? fm.createDirectory(atPath: value("-derivedDataPath") + "/Build/Products/Release-iphoneos/DmShell.app", withIntermediateDirectories: true)
             } else if words.contains("list devices") {
@@ -259,7 +265,7 @@ final class ShellLookTests: XCTestCase {
     private final class Target: InstallTarget {
         var installDevice = "PHONE-A", signingTeam = "TEAM123456", exportIPA = false, exportOneGame = false, driveFolder = ""
         var devices: [AppleDevice] = [], xcrun = "/usr/bin/xcrun"
-        var readTeams: @Sendable () -> [SigningTeam] = { [] }
+        var readTeams: @Sendable () -> [SigningTeam] = { [SigningTeam(id: "TEAM123456", identity: "x")] }
         func deviceName(_ udid: String) -> String { udid }
         nonisolated func askCopy(_ plan: ShellCopyPlan) -> ShellCopyDecision { .skip }
         nonisolated func setWaiting(_ on: Bool) {}
@@ -327,6 +333,23 @@ final class ShellLookTests: XCTestCase {
         l.theme.choose(AppName("Family")!)
         guard case .failed(let why) = apply(l) else { return XCTFail() }
         XCTAssertTrue(why.contains("The device is locked."), why)
+    }
+
+    @MainActor func testStopEndsApply() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        let l = launcher(phone)
+        for (step, name) in [("device info files", "One"), ("xcodebuild", "Two")] {
+            l.theme.choose(AppName(name)!)
+            phone.hears = { words in
+                guard words.contains(step) else { return }
+                if Thread.isMainThread { MainActor.assumeIsolated { l.build.stopping = true } }
+                else { DispatchQueue.main.sync { MainActor.assumeIsolated { l.build.stop() } } }
+            }
+            XCTAssertEqual(apply(l), .failed(l.build.t("msg.stopped")), step)
+            XCTAssertEqual(phone.ran("device install app"), 1, "only the first install")
+        }
     }
 
     /// The project on this Mac was last made for another iPhone, or before the name changed.

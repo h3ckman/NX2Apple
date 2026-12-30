@@ -19,7 +19,7 @@ enum GallerySheet: String, CaseIterable {
     case rename, renameCustom, buildSelected, buildSelectedEmpty, supportedGames, supportedGamesExpanded
     case batchRefresh, batchRefreshEmpty, imgGuide, imgGuideNoPackage, rebuildMode, refreshCompletion
     case saves, saveImport, saveImportMismatch, saveImportSnapshots
-    case skippedItems, appUpdate, playerName, playerRename, buildSteps, sendSelectedDevice, shellCopy
+    case skippedItems, appUpdate, playerName, playerRename, buildSteps, sendSelectedDevice, shellCopy, lookQuestion
     case cheats, cheatsFetchPreview, cheatSlipsToken, amiibo, invalidXcode
     case activityLog, activityLogEmpty
     case seedCompressionPrompt, seedCompressionProgress, seedCompressionDone, seedCompressionDonePartial, seedCompressionDoneStopped
@@ -77,6 +77,7 @@ enum GallerySheet: String, CaseIterable {
         case .buildSteps: return "Build steps"
         case .sendSelectedDevice: return "Send game data: no shared app"
         case .shellCopy: return "Copy game data: USB link speed"
+        case .lookQuestion: return "iPhone look could not be read"
         case .cheats: return "Cheats: no files yet"
         case .cheatsFetchPreview: return "Cheats: online comparison preview"
         case .cheatSlipsToken: return "Cheats: CheatSlips API token"
@@ -375,6 +376,8 @@ extension GalleryFixtures {
                 connectionText: String(format: t("shell.copyUSB2"), "480 Mbps", "15.0 GB", 7, 9, "iPhone")
             )
             return AnyView(ShellCopySheet(devices: stores.deviceStore, previewPlan: plan))
+        case .lookQuestion:
+            return AnyView(LookQuestionSheet(question: .init(device: "iPhone", why: "ERROR: The device is locked."), stop: {}, answer: { _ in }))
         case .cheats:
             return AnyView(CheatsView(m: stores.build, library: library, gameID: game.id, cheatSlipsTokenStore: InMemoryCheatSlipsTokenStore()))
         case .amiibo:

@@ -30,15 +30,18 @@ package struct ShellLookSource {
     package var macPicture: (String) -> String?
     /// The name and picture for an iPhone with this file of its own, nil for one without. Throws for a file that cannot be read.
     package var resolve: (Data?) throws -> ShellLook
+    /// Told what the iPhone's file held whenever it was asked for, nil when it has none.
+    package var deviceRead: (Data?) -> Void
     /// Asked on the install's queue, with the reason.
     package var decide: (String) -> ShellLookDecision
 
     package init(macFileName: String, deviceFileName: String, devicePictureName: String, macFile: Data, isCustomized: Bool,
                  macPicture: @escaping (String) -> String?, resolve: @escaping (Data?) throws -> ShellLook,
+                 deviceRead: @escaping (Data?) -> Void,
                  decide: @escaping (String) -> ShellLookDecision) {
         self.macFileName = macFileName; self.deviceFileName = deviceFileName; self.devicePictureName = devicePictureName
         self.macFile = macFile; self.isCustomized = isCustomized
-        self.macPicture = macPicture; self.resolve = resolve; self.decide = decide
+        self.macPicture = macPicture; self.resolve = resolve; self.deviceRead = deviceRead; self.decide = decide
     }
 }
 
@@ -87,6 +90,7 @@ extension ShellInstaller {
     private func deviceLook(_ source: ShellLookSource, bundleID: String) throws -> WantedLook {
         let names = try documents(bundleID: bundleID)
         let own = names.contains(source.deviceFileName) ? try fetch(source.deviceFileName, bundleID: bundleID) : nil
+        source.deviceRead(own)
         guard own != nil else { return try macLook(source) }
         let damaged = LookProblem(errorDescription: t("shell.look.damaged"))
         let look: ShellLook
@@ -146,6 +150,18 @@ extension ShellInstaller {
             log("hot-install: the choices on \(deviceName) could not be read (\(error.localizedDescription)), using full app build\n")
         }
         return false
+    }
+
+    /// The name and picture the app on the device says it has. nil: it is too old to say, or cannot be asked.
+    package func installedLook(bundleID: String) -> ShellLook? {
+        do {
+            let beacon = try JSONDecoder().decode(ShellHotInstall.HostBeacon.self, from: fetch((ShellHotInstall.beaconRemotePath as NSString).lastPathComponent, bundleID: bundleID))
+            guard beacon.glueVersion == ShellHotInstall.glueVersion, let name = beacon.name else { return nil }
+            return ShellLook(name: name, picture: beacon.picture)
+        } catch {
+            log("theme: the app on \(deviceName) does not say how it looks: \(error.localizedDescription)\n")
+            return nil
+        }
     }
 
     /// Gives the installed app the Mac's look, which it shows when it next opens. Returns a note when that failed, which costs no install.

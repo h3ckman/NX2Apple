@@ -41,7 +41,7 @@ extension BuildStore {
         buildingGame = false; runningTarget = BuildTarget.ios
         beginOperation(.renewingSignature, game: nil, titleID: nil, destination: .device(name))
         setInstallRecovery(.resign(app: app, device: device, then: then))
-        stopping = false; stoppedByPlayer = false; installPhaseActive = true
+        stopping = false; stoppedByPlayer = false; installCancel.set(false); installPhaseActive = true
         needsReplaceOldImgReminder = false; updatedImgPath = ""; shellUpdatedOnDevice = false
         failure = nil; done = false; doneNote = ""
         running = true
@@ -52,6 +52,10 @@ extension BuildStore {
         let gamesForResign = library.games
         // The shared app is signed again under the identifier shell.json holds, so the device keeps its Documents
         let command = ShellInstall.buildCommand(xcrun: xcrun, root: shell.root, device: device, team: team, bundleID: bundle)
+
+        // The project may have been made for another device, or before the name or picture changed
+        let installer = lookInstaller(root: shell.root, device: device)
+        var wanted: ShellInstaller.WantedLook?
 
         func runProject(disableEntitlements: Bool, onReady: @escaping () -> Void) {
             guard let package = ShellInstall.shellPackage(resources: resources, repo: repoPath) else {
@@ -65,6 +69,7 @@ extension BuildStore {
                                                       team: team, python: python, path: toolPath, home: NSHomeDirectory(), user: NSUserName(),
                                                       tmp: NSTemporaryDirectory(), package: package, engine: engineRoot)
             env.merge(extraEnv) { $1 }
+            env.merge(wanted?.environment ?? [:]) { $1 }
             if disableEntitlements { env["DM_ENTITLEMENTS"] = "" }
             self.runTool(id: ShellInstaller.projectStageID, name: self.t("shell.projectStage"),
                          ShellInstall.projectCommand(package: package), environment: env, nameKey: "shell.projectStage", step: { _ in nil }) { projectError in
@@ -75,7 +80,7 @@ extension BuildStore {
                     then?(); return
                 }
                 ShellInstall.writeProjectFrameworks(root: shell.root, games: gamesForResign)
-                ShellHotInstall.writeProjectStamp(root: shell.root, resources: resources, repo: repoPath)
+                ShellHotInstall.writeProjectStamp(root: shell.root, resources: resources, repo: repoPath, look: wanted?.look)
                 onReady()
             }
         }
@@ -128,16 +133,23 @@ extension BuildStore {
                             if let installError {
                                 self.doneNote = String(format: self.t("dev.installFailed"), installError)
                                 self.noteInstallFailure(.install, error: installError)
-                            } else {
-                                ShellLibrary.recordInstalled(root: shell.root, device: device)
-                                self.installedOn = device
-                                self.installedAppPath = app
-                                self.shellUpdatedOnDevice = shellUpgraded
-                                let base = String(format: self.t("dev.resigned"), name)
-                                self.doneNote = shellUpgraded ? base + "\n" + self.t("shell.updatedShell") : base
+                                self.running = false
+                                then?(); return
                             }
-                            self.running = false
-                            then?()
+                            DispatchQueue.global(qos: .userInitiated).async {
+                                let notSent = installer.sendLook(bundleID: bundle)
+                                hop {
+                                    ShellLibrary.recordInstalled(root: shell.root, device: device)
+                                    self.installedOn = device
+                                    self.installedAppPath = app
+                                    self.shellUpdatedOnDevice = shellUpgraded
+                                    self.doneNote = ([String(format: self.t("dev.resigned"), name)]
+                                        + (shellUpgraded ? [self.t("shell.updatedShell")] : []) + notSent).joined(separator: "\n")
+                                    self.stopping = false   // the app is on the device already
+                                    self.running = false
+                                    then?()
+                                }
+                            }
                         }
                     }
                 }
@@ -147,6 +159,8 @@ extension BuildStore {
         DispatchQueue.global(qos: .userInitiated).async {
             var deviceShellIncompatible = false
             var mismatchDetail = ""
+            let looked = Result { gamesForResign.isEmpty ? nil : try installer.wantedLook(bundleID: bundle) }
+            let newLook = (try? looked.get()).map { ShellHotInstall.projectLook(root: shell.root) != $0.look } ?? false
             if !gamesForResign.isEmpty, !bundle.isEmpty {
                 let beaconFile = NSTemporaryDirectory() + "nspb-resign-beacon-\(UUID().uuidString.prefix(8)).json"
                 defer { try? FileManager.default.removeItem(atPath: beaconFile) }
@@ -162,7 +176,7 @@ extension BuildStore {
                 }
             }
             let missingMemoryEntitlement = !gamesForResign.isEmpty && !ShellInstall.projectHasMemoryEntitlement(root: shell.root)
-            let regenerateProject = !gamesForResign.isEmpty && (needsProjectUpdate || !stampMatches || deviceShellIncompatible || missingMemoryEntitlement)
+            let regenerateProject = !gamesForResign.isEmpty && (needsProjectUpdate || !stampMatches || deviceShellIncompatible || missingMemoryEntitlement || newLook)
             let shellUpgraded = !gamesForResign.isEmpty && (!stampMatches || deviceShellIncompatible)
             hop {
                 if !mismatchDetail.isEmpty {
@@ -177,6 +191,14 @@ extension BuildStore {
                     self.failure = nil; self.clearInstallRecovery(includeFastRefresh: true)
                     self.running = false
                     self.doneNote = self.t("msg.stopped")
+                    then?(); return
+                }
+                switch looked {
+                case .success(let look): wanted = look
+                case .failure(let error):
+                    self.installPhaseActive = false
+                    self.running = false
+                    self.doneNote = String(format: self.t("dev.resignFailed"), error.localizedDescription)
                     then?(); return
                 }
                 guard regenerateProject else {

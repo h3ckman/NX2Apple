@@ -382,6 +382,8 @@ func hop(_ body: @escaping @MainActor () -> Void) {
     package var macFallbackIconArguments: (String) -> [String] = { _ in [] }
     /// The transfer queue (#1036), which the app wires. Sending data goes through it so that a build can run beside it.
     package weak var transfers: TransferQueueStore?
+    /// The look an install brings to the iPhone app. nil: installs leave it alone.
+    package weak var theme: ThemeStore?
     /// The build queue (#943), wired by the app so the Build page's start actions can run a staged queue batch.
     package weak var queue: BuildQueueStore? {
         didSet {

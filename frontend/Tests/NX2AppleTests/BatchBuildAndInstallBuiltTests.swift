@@ -105,6 +105,9 @@ import XCTest
             bundle = open(app + '/bundle.txt').read().strip()
             os.makedirs(CONT + '/' + bundle + '/Documents', exist_ok=True)
             print('100%', flush=True)
+        elif a[:4] == ['devicectl', 'device', 'info', 'apps']:
+            apps = [{'bundleIdentifier': b, 'name': b} for b in (os.listdir(CONT) if os.path.isdir(CONT) else [])]
+            json.dump({'info': {'outcome': 'success'}, 'result': {'apps': apps}}, open(val('--json-output'), 'w'))
         elif a[:4] == ['devicectl', 'device', 'info', 'files']:
             base = CONT + '/' + val('--domain-identifier') + '/' + val('--subdirectory')
             out = val('--json-output')
@@ -441,9 +444,9 @@ import XCTest
         let xcrunCalls = lines(in: "xcrun-calls.txt")
         XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("xcodebuild ") }.count, 1)
         XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("devicectl device install app") }.count, 1)
-        XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("devicectl device info files") }.count, 0,
+        XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("devicectl device info files") && !$0.contains("--no-recurse") }.count, 0,
                        "Mode B must not inspect device romfs.img files during app-only install")
-        XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("devicectl device copy to") }.count, 0,
+        XCTAssertEqual(xcrunCalls.filter { $0.hasPrefix("devicectl device copy to") && !$0.contains("Documents/.theme-from-mac.json") }.count, 0,
                        "Mode B must not transfer romfs.img game data during app-only install")
 
         let appPath = ShellInstall.appPath(root: env.shellRoot)

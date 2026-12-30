@@ -127,6 +127,7 @@ extension BuildStore {
         // The size and the connection are shown with Start, "Wait for a cable" and "Not now" (ShellCopySheet)
         let target = devices
         let cancel = installCancel
+        installer.look = theme?.source(deviceName: installer.deviceName, isCancelled: { cancel.value })
         installer.usbSpeedLookup = target.usbSpeedLookup
         installer.decideCopy = { plan in
             if cancel.value { return .skip }
@@ -392,6 +393,7 @@ extension BuildStore {
         devices.cancelCopy()
         guard running, !stopping else { return false }
         installCancel.set(true)
+        theme?.answer(.stop)
         if proc?.isRunning == true { return false }
         guard installPhaseActive else { return false }
         stopping = true
@@ -664,6 +666,7 @@ extension BuildStore {
                     self.stopping = false; self.running = false
                     self.failure = nil; self.clearInstallRecovery(includeFastRefresh: true)
                     self.resetProgress(); self.doneNote = self.t("msg.stopped"); self.cleanupStaging()
+                    if self.theme?.applying == .running { self.theme?.applying = .failed(self.doneNote) }   // `then` is not called
                     return
                 }
                 let ok = status == 0

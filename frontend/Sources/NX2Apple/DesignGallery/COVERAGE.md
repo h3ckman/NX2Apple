@@ -4,9 +4,9 @@ Written by `GalleryCoverageTests` from `GalleryCoverage.swift`: every View type 
 popover and alert, every notice and every case of the state enums the views switch on, with the gallery's scenes
 (`GalleryScene.id`) that show it, or the reason none can. After a change:
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
-351 scenes.
+352 scenes.
 
-## Views: 246 of 256 in a scene
+## Views: 248 of 258 in a scene
 
 | View | Scenes |
 |---|---|
@@ -206,6 +206,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `LibraryGameCard` | `libraryGames`, `cardStates` |
 | `LibraryProfileChip` | `desktop-heroUnverified` |
 | `LogCard` | `desktop-logOpen` |
+| `LookQuestionSheet` | `lookQuestion` |
 | `MacNativeGamesNotice` | Reason: Not used by the launcher: no view creates it, only tests host it. |
 | `ManageButtonLabel` | Reason: Not used by the launcher: no view creates it, only tests host it. |
 | `ManageMenuPanel` | `desktop-manageMenu`, `desktop-manageMenuPad` |
@@ -260,6 +261,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `SupportedGameRow` | `supportedGames` |
 | `SupportedGamesSheet` | `supportedGames` |
 | `TargetCard` | `gamePage`, `wizardPlatform` |
+| `ThemePictureThumbnail` | `settingsAppearance` |
 | `ToolsCard` | `settingsTools` |
 | `TransferCard` | `desktop-transfersEveryState` |
 | `UpdateSheet` | `appUpdate` |
@@ -267,7 +269,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `UpstreamPicker` | `nxkitEngine`, `desktop-mngBlocked` |
 | `UpstreamVersionPill` | `buildsIdle`, `desktop-engineDropdown` |
 
-## Presentations: 37 of 44 in a scene
+## Presentations: 38 of 45 in a scene
 
 | Presentation | Scenes |
 |---|---|
@@ -304,6 +306,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `LauncherView.swift .sheet LauncherConfirmSheet 2` | `confirmUninstall` |
 | `LauncherView.swift .sheet SavesView` | `saves` |
 | `LibraryArtworkState.swift .popover Text` | Reason: A popover or an alert: AppKit draws it in its own window, which a capture of the scene cannot hold. The scene shows what opens it. |
+| `LookQuestionSheet.swift .sheet LookQuestionSheet` | `lookQuestion` |
 | `MissingImgGuideSheet.swift .sheet BatchRefreshSheet` | `batchRefresh` |
 | `MissingImgGuideSheet.swift .sheet MissingImgGuideSheet` | `imgGuide` |
 | `MissingImgGuideSheet.swift .sheet RefreshCompletionSheet` | `refreshCompletion` |

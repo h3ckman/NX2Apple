@@ -391,6 +391,9 @@ import NXModel
                 os.makedirs(os.path.dirname(dest), exist_ok=True)   # a file destination makes the parents and names the file
                 shutil.copyfile(src, dest)
             print('60%', flush=True); print('Copied', flush=True)
+        elif a[:4] == ['devicectl', 'device', 'info', 'apps']:
+            apps = [{'bundleIdentifier': b, 'name': b} for b in (os.listdir(CONT) if os.path.isdir(CONT) else [])]
+            json.dump({'info': {'outcome': 'success'}, 'result': {'apps': apps}}, open(val('--json-output'), 'w'))
         elif a[:4] == ['devicectl', 'device', 'info', 'files']:
             base = CONT + '/' + val('--domain-identifier') + '/' + val('--subdirectory')
             out = val('--json-output')
@@ -507,7 +510,8 @@ import NXModel
     private func mirrored(_ root: String, _ id: String? = nil) -> String { ShellInstall.mirroredFramework(root: root, titleID: id ?? titleID) }
 
     private var calls: [String] { ((try? String(contentsOfFile: state + "/calls.txt", encoding: .utf8)) ?? "").split(separator: "\n").map(String.init) }
-    private func copies() -> [String] { calls.filter { $0.hasPrefix("devicectl device copy to") } }
+    /// The copies of game data: every install also sends the Mac's theme file.
+    private func copies() -> [String] { calls.filter { $0.hasPrefix("devicectl device copy to") && !$0.contains("Documents/.theme-from-mac.json") } }
 
     // ---- the mirror in the shell folder is the primary copy ----
 
@@ -732,7 +736,8 @@ import NXModel
         let r = run(f)
         XCTAssertEqual(r.status, 1)
         XCTAssertTrue(r.output.contains("FAIL: The shared app could not be prepared: games of different profiles in one shell: A (x), B (y)"), r.output)
-        XCTAssertFalse(calls.contains { $0.hasPrefix("xcodebuild") || $0.hasPrefix("devicectl device") })   // nothing was signed or installed
+        XCTAssertFalse(calls.contains { $0.hasPrefix("xcodebuild") || $0.hasPrefix("devicectl device install") || $0.hasPrefix("devicectl device copy to") },
+                       "nothing was signed, installed or sent")
     }
 
     func testARefusedProjectLeavesShellJsonAsItWas() throws {

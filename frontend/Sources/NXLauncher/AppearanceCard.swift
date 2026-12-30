@@ -1,15 +1,25 @@
 import ImageIO
+import AppKit
 import LauncherTheme
 import NXCore
 import NXModel
 import SwiftUI
 
-/// Settings > Appearance: the launcher's colors and background. A choice shows at once and is where the iPhone app starts.
+/// Settings > Appearance: the launcher's colors and background, and the iPhone app's name and icon. Colors show at once in the
+/// launcher and are where the iPhone app starts.
 package struct AppearanceCard: View {
     @ObservedObject var theme: ThemeStore
+    @ObservedObject var build: BuildStore
     @EnvironmentObject var loc: Localizer
+    @State private var name: String
+    @State private var pictureProblem: String?
+    @FocusState private var naming: Bool
 
-    package init(theme: ThemeStore) { self.theme = theme }
+    package init(theme: ThemeStore, build: BuildStore) {
+        self.theme = theme
+        self.build = build
+        _name = State(initialValue: theme.name == .standard ? "" : theme.name.text)
+    }
 
     package var body: some View {
         CardGroup(loc.t("appearance.colors")) {
@@ -29,7 +39,7 @@ package struct AppearanceCard: View {
                 .labelsHidden()
             }
             CardDivider()
-            CardRow(loc.t("appearance.background")) {
+            CardRow(loc.t("appearance.background"), message: ownColors) {
                 LauncherSegmented(options: ThemeBackground.allCases.map { ($0.rawValue, loc.t("appearance.background." + $0.rawValue)) },
                                   selection: theme.background.rawValue) { raw in
                     if let background = ThemeBackground(rawValue: raw) { theme.choose(background) }
@@ -39,13 +49,93 @@ package struct AppearanceCard: View {
                 .padTarget("appearance.background", scope: "main", activate: { moveBackground(1) }, adjust: { moveBackground($0) })
             }
         }
-        CardGroup(loc.t("appearance.icon")) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: DS.Space.xs)], spacing: DS.Space.m) {
-                ForEach(BuiltInIcon.all) { tile($0) }
+        CardGroup(loc.t("appearance.app")) {
+            CardRow(loc.t("appearance.name"), message: nameMessage) { nameField }
+            CardDivider()
+            VStack(alignment: .leading, spacing: DS.Space.s) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 74), spacing: DS.Space.xs)], spacing: DS.Space.m) {
+                    ForEach(BuiltInIcon.all) { icon in
+                        tile(icon.title(in: loc.lang.code), id: icon.name, selected: theme.icon == icon.icon) {
+                            if let preview = icon.preview { Image(decorative: preview, scale: 1).resizable() }
+                        } action: { theme.choose(icon.icon) }
+                    }
+                    if let file = theme.pictureFile, let data = FileManager.default.contents(atPath: file.path) {
+                        let icon = ThemePicture.icon(data)
+                        tile(loc.t("appearance.picture"), id: "picture", selected: theme.icon == icon) { ThemePictureThumbnail(file: file) }
+                            action: { theme.choose(icon) }
+                    }
+                    tile(loc.t("appearance.choosePicture"), id: "choose", selected: false) {
+                        RoundedRectangle(cornerRadius: 13).strokeBorder(DS.Color.separator, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                            .overlay { Image(systemName: "photo.badge.plus").font(.system(size: 20)).foregroundStyle(DS.Color.textSecondary) }
+                    } action: { pickPicture() }
+                }
+                if let iconMessage { DSRowMessageView(iconMessage) }
             }
             .padding(DS.Space.m)
+            CardDivider()
+            CardRow(loc.t("appearance.apply"), message: applyMessage) {
+                if theme.applying == .running { ProgressView().controlSize(.small) }
+                Button(loc.t("appearance.apply.action")) { build.applyLook() }.buttonStyle(LauncherSecondaryButtonStyle())
+                    .disabled(build.running)
+                    .padTarget("appearance.apply", scope: "main", enabled: !build.running) { build.applyLook() }
+            }
         }
     }
+
+    // MARK: The iPhone app
+
+    private var nameField: some View {
+        TextField(AppName.standard.text, text: $name)
+            .textFieldStyle(.plain).font(DS.Font.body).foregroundStyle(DS.Color.textPrimary)
+            .padding(.horizontal, DS.Space.s).frame(width: LauncherControl.width, height: DS.Control.height)
+            .background(DS.Color.surfaceRaised, in: RoundedRectangle(cornerRadius: DS.Radius.chip))
+            .overlay(RoundedRectangle(cornerRadius: DS.Radius.chip).strokeBorder(naming ? DS.Color.accent : DS.Color.separator))
+            .focused($naming)
+            .onChange(of: name) { typed in if let name = Self.name(typed) { theme.choose(name) } }
+            .accessibilityLabel(loc.t("appearance.name"))
+            .padTarget("appearance.name", scope: "main", radius: DS.Radius.chip) { naming = true }
+    }
+
+    /// An empty field is the standard name. nil: a name that cannot be used, which is not saved.
+    private static func name(_ typed: String) -> AppName? {
+        typed.allSatisfy(\.isWhitespace) ? .standard : AppName(typed)
+    }
+
+    private var nameMessage: DSRowMessage? {
+        if Self.name(name) == nil { return .warning(loc.t("appearance.nameInvalid")) }
+        return theme.onDevice.name.map { .info(String(format: loc.t("appearance.ownName"), $0.text)) }
+    }
+
+    private var iconMessage: DSRowMessage? {
+        if let pictureProblem { return .error(pictureProblem) }
+        return theme.onDevice.icon == nil ? nil : .info(loc.t("appearance.ownIcon"))
+    }
+
+    private var ownColors: DSRowMessage? {
+        theme.onDevice.accent == nil && theme.onDevice.background == nil ? nil : .info(loc.t("appearance.ownColors"))
+    }
+
+    private var applyMessage: DSRowMessage {
+        switch theme.applying {
+        case .idle: .info(loc.t("appearance.apply.note"))
+        case .running: .info(loc.t("appearance.apply.running"))
+        case .done(let text): .info(text)
+        case .failed(let text): .error(text)
+        }
+    }
+
+    private func pickPicture() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        pictureProblem = nil
+        guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { return pictureProblem = loc.t("artwork.error.unreadable") }
+        do { try theme.usePicture(data) }
+        catch is ThemePicture.Unreadable { pictureProblem = loc.t("artwork.error.notImage") }
+        catch { pictureProblem = error.localizedDescription }
+    }
+
+    // MARK: Colors
 
     private var resembles: DSRowMessage? {
         switch ThemeColors(accent: theme.accent, background: theme.background).resembles {
@@ -89,13 +179,10 @@ package struct AppearanceCard: View {
         .padTarget("appearance.palette." + palette.rawValue, scope: "main", radius: 12) { theme.choose(.palette(palette)) }
     }
 
-    private func tile(_ icon: BuiltInIcon) -> some View {
-        let selected = theme.icon == icon.icon, name = icon.title(in: loc.lang.code)
-        return Button { theme.choose(icon.icon) } label: {
+    private func tile(_ name: String, id: String, selected: Bool, @ViewBuilder picture: () -> some View, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             VStack(spacing: DS.Space.xs) {
-                Group {
-                    if let preview = icon.preview { Image(decorative: preview, scale: 1).resizable() }
-                }
+                picture()
                 .frame(width: 56, height: 56)
                 .overlay {
                     if selected { RoundedRectangle(cornerRadius: 17).inset(by: -4).strokeBorder(.white, lineWidth: 2) }
@@ -111,7 +198,20 @@ package struct AppearanceCard: View {
         .buttonStyle(.plain)
         .accessibilityLabel(name)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .padTarget("appearance.icon." + icon.name, scope: "main", radius: 12) { theme.choose(icon.icon) }
+        .padTarget("appearance.icon." + id, scope: "main", radius: 12, activate: action)
+    }
+}
+
+/// The player's picture in the shape iOS gives it. A view of its own, so it is read once and not with every color change.
+private struct ThemePictureThumbnail: View {
+    let file: URL
+
+    var body: some View {
+        if let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+           let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                       kCGImageSourceThumbnailMaxPixelSize: 112] as CFDictionary) {
+            Image(decorative: image, scale: 2).resizable().clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+        }
     }
 }
 

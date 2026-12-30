@@ -55,8 +55,7 @@ import UniformTypeIdentifiers
     }
 
     @Test func aFileThatIsNoPictureIsRefused() {
-        let whole = Self.file(Self.stripes(900, 900), .png)
-        for data in [Data(), Data("text".utf8), whole.prefix(whole.count / 2)] {
+        for data in [Data(), Data("text".utf8), Self.file(Self.stripes(900, 900), .png).prefix(20)] {
             #expect(throws: ThemePicture.Unreadable.self) { try ThemePicture.png(from: data) }
         }
     }

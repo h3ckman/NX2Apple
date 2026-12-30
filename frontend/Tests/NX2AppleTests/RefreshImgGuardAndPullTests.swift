@@ -151,6 +151,9 @@ import XCTest
             bundle = open(app + '/bundle.txt').read().strip()
             os.makedirs(CONT + '/' + bundle + '/Documents', exist_ok=True)
             print('100%', flush=True)
+        elif a[:4] == ['devicectl', 'device', 'info', 'apps']:
+            apps = [{'bundleIdentifier': b, 'name': b} for b in (os.listdir(CONT) if os.path.isdir(CONT) else [])]
+            json.dump({'info': {'outcome': 'success'}, 'result': {'apps': apps}}, open(val('--json-output'), 'w'))
         elif a[:4] == ['devicectl', 'device', 'info', 'files']:
             base = CONT + '/' + val('--domain-identifier') + '/' + val('--subdirectory')
             out = val('--json-output')
@@ -381,7 +384,8 @@ import XCTest
 
         let xcrunCalls = (try? String(contentsOfFile: stateDir + "/xcrun-calls.txt", encoding: .utf8)) ?? ""
         XCTAssertFalse(xcrunCalls.contains("devicectl device copy from"), "Same-chain fast refresh must not pull romfs.img from device")
-        XCTAssertFalse(xcrunCalls.contains("devicectl device copy to"), "Same-chain fast refresh must not push data when local .img is absent")
+        let sent = xcrunCalls.split(separator: "\n").filter { $0.contains("devicectl device copy to") && !$0.contains("Documents/.theme-from-mac.json") }
+        XCTAssertEqual(sent, [], "Same-chain fast refresh must not push data when local .img is absent")
     }
 
     // MARK: - Case 4: Rebuilt shaders without local .img auto-pulls from device, injects trailer, and pushes back

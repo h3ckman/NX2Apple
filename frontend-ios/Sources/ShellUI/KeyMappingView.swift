@@ -111,7 +111,7 @@ struct KeyMappingCard: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            Form {
+            ShellForm {
                 Section {
                     EmptyView()
                 } footer: {

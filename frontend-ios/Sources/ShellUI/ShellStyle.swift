@@ -9,6 +9,11 @@ public enum ShellPalette {
     // What the theme changes. Read them while drawing, never keep one in a `let`: a view that reads one follows the theme.
     public static var background: Color { LiveTheme.shared.colors.page.color }
     public static var surface: Color { LiveTheme.shared.colors.surface.color }
+    /// The cards of a settings page. nil keeps the system's own, which go with the standard dark gray.
+    static var card: Color? {
+        let colors = LiveTheme.shared.colors
+        return colors.page == ThemeColors.standard.page ? nil : colors.surfaceRaised.color
+    }
     /// The accent for text, symbols and outlines on the background. Cream unless the player picked another color.
     public static var cream: Color { LiveTheme.shared.colors.accentText.color }
     /// The accent as the fill of a button or a selection, with `onFill` for what is written on it.

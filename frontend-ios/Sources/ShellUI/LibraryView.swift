@@ -519,7 +519,7 @@ public struct LibraryView: View {
     func settingsPane(_ selected: GameDetail, width: CGFloat) -> some View {
         return ZStack(alignment: .top) {
             ScrollViewReader { proxy in
-                Form {
+                ShellForm {
                     if !horizontalDivision {
                         Section {
                             PaneBanner(game: selected.game, width: width)

@@ -255,7 +255,7 @@ struct PadMappingCard: View {
 
     private var nativeList: some View {
         ScrollViewReader { proxy in
-            Form {
+            ShellForm {
                 Section {
                     if let swapRow { nativeSwap(swapRow) }
                 } footer: {

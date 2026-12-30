@@ -92,7 +92,7 @@ struct ShellSettingsView: View {
     var body: some View {
         let _ = revision
         ScrollViewReader { proxy in
-            Form {
+            ShellForm {
                 if !nativeBars {
                     Section {
                         LabeledContent(ShellStrings.text("Settings")) {
@@ -443,7 +443,7 @@ struct ShellSettingsView: View {
 
     private var certificatePasswordSheet: some View {
         NavigationStack {
-            Form {
+            ShellForm {
                 Section {
                     HStack(spacing: 8) {
                         Group {

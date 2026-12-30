@@ -49,7 +49,7 @@ struct ShellPlayersView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            Form {
+            ShellForm {
                 Section {
                     ForEach(players) { profile in
                         playerRow(profile)

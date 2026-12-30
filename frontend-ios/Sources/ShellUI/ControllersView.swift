@@ -38,7 +38,7 @@ public struct ControllersView: View {
     public var body: some View {
         let _ = revision
         ScrollViewReader { proxy in
-            Form {
+            ShellForm {
                 if !nativeBars {
                     Section {
                         LabeledContent(ShellStrings.text("Controllers")) {

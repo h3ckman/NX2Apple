@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import LauncherTheme
 import NXCore
 import NXModel
 import NXLauncher
@@ -256,6 +257,10 @@ struct LauncherView: View {
     var completedBuildGame: LibraryGame? { library.games.first { $0.titleID == m.gameTitleID } }
     var buildEditorVisible: Bool { true }
 
+    /// macOS 14 and later redraw just the views that read a color. macOS 13 cannot tell them, so there a new look builds the content again.
+    @ObservedObject private var look = LiveTheme.shared
+    private var rebuildID: ThemeColors? { if #available(macOS 14, *) { nil } else { look.colors } }
+
     private var launcherBody: some View {
         VStack(spacing: 0) {
             if page != .library {
@@ -272,7 +277,7 @@ struct LauncherView: View {
                 let allowsArtworkFetch = performStartupChecks || artworkStore !== ArtworkStore.shared
                 VStack(spacing: 0) {
                 CardPages(artworkStore: artworkStore, fetchMetadata: allowsArtworkFetch, buildStep: $buildStep, confirmingBuildCancel: $confirmingBuildCancel, buildLogOpen: $buildLogOpen, allBuildStepsOpen: $allBuildStepsOpen, settings: page == .settings, build: m, updates: updates, repo: repo, engine: engine, dependencies: stores.dependencies, devices: devices, queue: stores.queue, transfers: stores.transfers, onSelectGames: { selectingGames = true },
-                          sticks: stores.sticks, saveSettings: stores.saveSettings, players: stores.players,
+                          sticks: stores.sticks, theme: stores.theme, saveSettings: stores.saveSettings, players: stores.players,
                           library: library, diagnostics: stores.diagnostics, onCancelBuild: { buildEditorOpen = false }, onViewGame: {
                               if let game = completedBuildGame { showInLibrary(game.id) } else { page = .library }
                               buildEditorOpen = false
@@ -298,6 +303,7 @@ struct LauncherView: View {
                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .modifier(active: BuildFooterExit(hidden: true), identity: BuildFooterExit(hidden: false))))
             }
         }
+        .id(rebuildID)
         .environment(\.selectionArtworkDirectory, library.artworkDirectory)
         .dsAnimation(.easeOut(duration: 0.24), value: completedActivityVisible)
         .task(id: completionKey) {

@@ -16,7 +16,7 @@ enum GalleryScene: Hashable, Identifiable, CaseIterable {
     case addGameFound, addGamePartial, buildOneStage, buildMultiStage, buildFinishedMac, buildFinishedIOS
     case buildFailure(BuildFailureKind)
     // Settings
-    case settings, settingsLibrary, settingsControls, settingsTools, settingsEngineError
+    case settings, settingsAppearance, settingsLibrary, settingsControls, settingsTools, settingsEngineError
     // Sheets
     case sheet(GallerySheet)
     // The first run
@@ -68,7 +68,7 @@ enum GalleryScene: Hashable, Identifiable, CaseIterable {
          .addGame, .addGameFound, .addGamePartial, .gamePage, .wizardPlatform, .wizardInstall, .buildsIdle, .buildsRunning,
          .buildOneStage, .buildMultiStage, .buildsQueued, .buildFinishedMac, .buildFinishedIOS, .buildsSetupHint, .buildFailed]
         + BuildFailureKind.allCases.filter { $0 != .diskFull }.map(GalleryScene.buildFailure)
-        + [.settings, .settingsLibrary, .settingsControls, .settingsTools, .settingsEngineError]
+        + [.settings, .settingsAppearance, .settingsLibrary, .settingsControls, .settingsTools, .settingsEngineError]
         + GallerySheet.allCases.map(GalleryScene.sheet)
         + onboardingScenes
         + consoleScenes.map(\.scene)
@@ -102,7 +102,7 @@ enum GalleryScene: Hashable, Identifiable, CaseIterable {
         case .addGame, .gamePage, .wizardPlatform, .wizardInstall, .buildsIdle, .buildsRunning, .buildsQueued, .buildsSetupHint,
              .addGameFound, .addGamePartial, .buildOneStage, .buildMultiStage, .buildFinishedMac, .buildFinishedIOS: return .builds
         case .buildFailed, .buildFailure: return .failures
-        case .settings, .settingsLibrary, .settingsControls, .settingsTools, .settingsEngineError: return .settings
+        case .settings, .settingsAppearance, .settingsLibrary, .settingsControls, .settingsTools, .settingsEngineError: return .settings
         case .sheet: return .sheets
         case .onboarding, .onboardingState: return .onboarding
         case .nxkitEngine, .nxkitUnavailable, .nxkitUnsigned, .nxkitRunning, .nxkitFinished, .nxkitFailed, .nxkitLibrary, .nxkitGeneric: return .nxkit
@@ -147,6 +147,7 @@ enum GalleryScene: Hashable, Identifiable, CaseIterable {
         case .buildFailed: return "diskFull"
         case .buildFailure(let kind): return kind.rawValue
         case .settings: return "General"
+        case .settingsAppearance: return "Appearance"
         case .settingsLibrary: return "Library"
         case .settingsControls: return "Controls"
         case .settingsTools: return "Tools"

@@ -3,7 +3,7 @@ import NXCore
 import NXLauncher
 import NXModel
 
-// The Settings page: a selector for General, Library, Controls and Tools, then the cards of the one chosen. The page owns what only the app can give the cards: the switches kept in the app's
+// The Settings page: a selector for General, Appearance, Library, Controls and Tools, then the cards of the one chosen. The page owns what only the app can give the cards: the switches kept in the app's
 // defaults (the console prompt, build notifications, return after play, the check of a new app's first start), the library and the Copy diagnostics report.
 
 struct SettingsPage: View {
@@ -15,6 +15,7 @@ struct SettingsPage: View {
     @ObservedObject var library: GameLibrary
     var players: PlayerProfileStore? = nil
     var sticks: StickDeadzoneStore? = nil   // Controls: StickDeadzoneCard
+    var theme: ThemeStore? = nil   // Appearance: AppearanceCard
     var saveSettings: SaveSettingsStore? = nil   // the cloud saves and save folder for every game (GlobalSavesCard)
     var diagnostics: (LibraryGame?, @escaping (String) -> Void) -> Void = { _, _ in }   // the report of Copy diagnostics (LauncherStores)
     var onChooseLibraryFolder: () -> Void = {}
@@ -53,6 +54,7 @@ struct SettingsPage: View {
             EngineSyncBanner(engine: engine, m: build, inContent: true)
             switch category {
             case .general: general
+            case .appearance: if let theme { AppearanceCard(theme: theme) }
             case .library: libraryCategory
             case .controls: controls
             case .tools: tools

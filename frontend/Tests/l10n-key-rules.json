@@ -4,6 +4,8 @@
     {"prefix": "op.", "suffix": "", "why": "the name of each operation of the activity line, ActiveOperation.Kind.key"},
     {"prefix": "queue.status.", "suffix": "", "why": "the status text of each build queue row, BuildQueueCard.swift"},
     {"prefix": "transfer.status.", "suffix": "", "why": "the status text of each game data transfer row, TransferCard.swift"},
+    {"prefix": "appearance.background.", "suffix": "", "why": "the backgrounds of the launcher, AppearanceCard.swift"},
+    {"prefix": "appearance.palette.", "suffix": "", "why": "the color palettes of the launcher, AppearanceCard.swift"},
     {"prefix": "artwork.dropHint.", "suffix": "", "why": "the drop hint of each artwork tab, ArtworkPanel.swift"},
     {"prefix": "artwork.grid.", "suffix": "", "why": "the VoiceOver label of each artwork tab's grid, ArtworkEditor.swift"},
     {"prefix": "artwork.reset.", "suffix": "", "why": "the Reset button of each artwork tab, ArtworkPanel.swift"},
@@ -50,7 +52,7 @@
     {"prefix": "onboarding.step.", "suffix": "", "why": "the name of each onboarding step in its top bar, OnboardingView.swift"},
     {"prefix": "stage.", "suffix": "", "why": "the name of each build stage, BuildProgress.swift"},
     {"prefix": "launch.cat.", "suffix": "", "why": "the four parts of the options sheet, LaunchCategory.labelKey in LaunchCategory.swift"},
-    {"prefix": "settings.cat.", "suffix": "", "why": "the four parts of Settings, SettingsCategory.labelKey in SettingsCategory.swift"},
+    {"prefix": "settings.cat.", "suffix": "", "why": "the five parts of Settings, SettingsCategory.labelKey in SettingsCategory.swift"},
     {"prefix": "settings.note.", "suffix": "", "why": "the subtitle of each part of Settings, SettingsPage.swift"},
     {"prefix": "sort.", "suffix": "", "why": "the library order choices, LibrarySort.labelKey in LauncherPage.swift"}
   ],

@@ -33,6 +33,7 @@ import NXLauncher
     init(stores: LauncherStores? = nil, library: GameLibrary? = nil) {
         self.stores = stores ?? LauncherStores()
         self.library = library ?? GameLibrary()
+        self.stores.theme.show()   // before the first window draws
         recorder = BuildRecorder(stores: self.stores, library: self.library)
         playedWatch = self.library.played.sink { [weak stores = self.stores] _ in
             stores?.librarySelection.clearPin()

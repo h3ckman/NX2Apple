@@ -1,6 +1,7 @@
 import XCTest
 import SwiftUI
 import AppKit
+import LauncherTheme
 @testable import NX2Apple
 @testable import NXCore
 @testable import NXLauncher
@@ -8,13 +9,21 @@ import NXModel
 
 /// Opt-in renders of every GalleryScene for the design review of LNPANDY/NX2Apple#1458, one PNG per scene, drawn by the same
 /// renderer as the state gallery's export (#1459). `NX_LAUNCHER_CAPTURE_DIR=<dir> swift test --filter LauncherDesignCaptureTests`,
-/// `NX_CAPTURE_LANG=de` for another language, `NX_CAPTURE_GROUP=Sheets` for one group of the gallery.
+/// `NX_CAPTURE_LANG=de` for another language, `NX_CAPTURE_GROUP=Sheets` for one group of the gallery,
+/// `NX_CAPTURE_THEME=ocean,tinted` (or `#402080,black`) for another look.
 @MainActor final class LauncherDesignCaptureTests: IsolatedDefaultsTestCase {
     func testRenderDesignScenes() throws {
         guard let directory = ProcessInfo.processInfo.environment["NX_LAUNCHER_CAPTURE_DIR"] else { throw XCTSkip("Set NX_LAUNCHER_CAPTURE_DIR to capture native views") }
         let output = URL(fileURLWithPath: directory)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         NSApplication.shared.setActivationPolicy(.accessory)
+        if let look = ProcessInfo.processInfo.environment["NX_CAPTURE_THEME"] {
+            let parts = look.split(separator: ",").map(String.init)
+            let accent = try XCTUnwrap(ThemePalette(rawValue: parts[0]).map(ThemeAccent.palette) ?? ThemeColor(hex: parts[0]).map(ThemeAccent.custom), "a palette's name or #RRGGBB")
+            let background = try XCTUnwrap(parts.count > 1 ? ThemeBackground(rawValue: parts[1]) : .standard, "gray, black or tinted")
+            LiveTheme.shared.colors = ThemeColors(accent: accent, background: background)
+        }
+        defer { LiveTheme.shared.colors = .standard }
         let lang = CaptureLanguage.current(.en)
         // Generated art by default, so CI and PR images never show a player's library. NX_CAPTURE_REAL_COVERS=1 uses copies of this
         // Mac's own covers, as the gallery does.

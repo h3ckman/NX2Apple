@@ -227,6 +227,8 @@ import NXLauncher
             root = AnyView(launcher(.builds, editor: true, step: 1))
         case .settings:
             root = AnyView(launcher(.settings))
+        case .settingsAppearance:
+            root = AnyView(launcher(.settings, category: .appearance))
         case .settingsLibrary:
             root = AnyView(launcher(.settings, category: .library))
         case .settingsControls:

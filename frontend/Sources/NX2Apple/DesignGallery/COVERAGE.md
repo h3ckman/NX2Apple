@@ -6,7 +6,7 @@ popover and alert, every notice and every case of the state enums the views swit
 `NX_WRITE_COVERAGE=1 swift test --package-path frontend --filter GalleryCoverageTests`. The gallery has
 351 scenes.
 
-## Views: 245 of 255 in a scene
+## Views: 246 of 256 in a scene
 
 | View | Scenes |
 |---|---|
@@ -14,6 +14,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `ActivityLogSheet` | `activityLog`, `activityLogEmpty` |
 | `AmiiboView` | `amiibo` |
 | `AppCard` | `settings`, `desktop-appAvailable` |
+| `AppearanceCard` | `settingsAppearance` |
 | `ArtworkFill` | `libraryGames`, `consoleHome` |
 | `ArtworkOutcomeBadge` | `desktop-queueEveryState` |
 | `ArtworkPanel` | `desktop-artworkHero`, `desktop-artworkThumbnail` |
@@ -338,6 +339,7 @@ popover and alert, every notice and every case of the state enums the views swit
 | `LauncherPage.builds` | `buildsIdle` |
 | `LauncherPage.settings` | `settings` |
 | `SettingsCategory.general` | `settings` |
+| `SettingsCategory.appearance` | `settingsAppearance` |
 | `SettingsCategory.library` | `settingsLibrary` |
 | `SettingsCategory.controls` | `settingsControls` |
 | `SettingsCategory.tools` | `settingsTools` |

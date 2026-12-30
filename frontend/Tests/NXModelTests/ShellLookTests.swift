@@ -1,6 +1,8 @@
 import Foundation
+import LauncherTheme
 import XCTest
 @testable import NXCore
+@testable import NXModel
 
 /// The iPhone app's name and picture through an install (ShellLook.swift), against a stand-in iPhone: folders for the devices' files,
 /// and a runner that answers for xcodebuild, devicectl and build_shell.sh.
@@ -45,7 +47,12 @@ final class ShellLookTests: XCTestCase {
             if !result.out.isEmpty { line(result.out) }
             return result
         }
-        func start(_ launch: ProcessLaunch, onOutput: @escaping (Data) -> Void, onExit: @escaping (Int32) -> Void) throws -> RunningProcess { throw Damaged() }
+        func start(_ launch: ProcessLaunch, onOutput: @escaping (Data) -> Void, onExit: @escaping (Int32) -> Void) throws -> RunningProcess {
+            let result = answer(launch)
+            onOutput(Data(result.out.utf8))
+            onExit(result.status)
+            return FakeRunningProcess()
+        }
 
         private func answer(_ launch: ProcessLaunch) -> ProcessResult {
             let a = launch.arguments, fm = FileManager.default, words = a.joined(separator: " ")
@@ -100,6 +107,7 @@ final class ShellLookTests: XCTestCase {
                 guard let own = try? JSONDecoder().decode(Choices.self, from: data) else { throw Damaged() }
                 return ShellLook(name: own.name ?? mac.name, picture: own.picture ?? mac.picture)
             },
+            deviceRead: { _ in },
             decide: { why in phone.asked.append(why); return phone.decisions.isEmpty ? .stop : phone.decisions.removeFirst() })
         return i
     }
@@ -140,9 +148,7 @@ final class ShellLookTests: XCTestCase {
             XCTAssertTrue(install(installer(phone, device: device, mac: ShellLook(name: "Family"))).ok)
             XCTAssertEqual(phone.project["DM_SHELL_NAME"], name)
         }
-        XCTAssertTrue(ShellHotInstall.projectStampMatches(root: path("shell"), expectedChain: nil, look: ShellLook(name: "Family")))
-        XCTAssertFalse(ShellHotInstall.projectStampMatches(root: path("shell"), expectedChain: nil, look: ShellLook(name: "Kids")),
-                       "renewing the other iPhone's signature makes the project again")
+        XCTAssertEqual(ShellHotInstall.projectLook(root: path("shell")), ShellLook(name: "Family"))
     }
 
     func testAQuickInstallNeverSkipsANewNameOrPicture() throws {
@@ -236,5 +242,113 @@ final class ShellLookTests: XCTestCase {
         XCTAssertTrue(install(i).ok)
         XCTAssertNil(phone.project["DM_SHELL_NAME"])
         XCTAssertEqual(phone.ran("device copy") + phone.ran("info files"), 0)
+    }
+
+    // MARK: Apply to iPhone, and renewing a signature
+
+    private final class Deps: DependencyInstalling {
+        var pythonPath = "/usr/bin/python3", dotnetPath = "/usr/bin/true", checked = true, allPresent = true, deps: [Dep] = []
+        func isInstalling(_ id: String) -> Bool { false }
+        func install(_ dep: Dep) -> Task<Void, Never> { Task {} }
+    }
+    private final class Engine: EngineSyncing { func syncEngine(then: ((Bool) -> Void)?) -> Task<Void, Never> { Task {} } }
+    private final class Repo: RepoLocation {
+        var path = "", isRepo = true, isGit = false
+        init(_ path: String) { self.path = path }
+    }
+    private final class Target: InstallTarget {
+        var installDevice = "PHONE-A", signingTeam = "TEAM123456", exportIPA = false, exportOneGame = false, driveFolder = ""
+        var devices: [AppleDevice] = [], xcrun = "/usr/bin/xcrun"
+        var readTeams: @Sendable () -> [SigningTeam] = { [] }
+        func deviceName(_ udid: String) -> String { udid }
+        nonisolated func askCopy(_ plan: ShellCopyPlan) -> ShellCopyDecision { .skip }
+        nonisolated func setWaiting(_ on: Bool) {}
+        nonisolated var waitCancelled: Bool { false }
+        func copyEnded() {}
+    }
+
+    @MainActor private struct Launcher { let build: BuildStore, theme: ThemeStore, target: Target, kept: [AnyObject] }
+
+    @MainActor private func launcher(_ phone: Phone) -> Launcher {
+        let defaults = TestDefaults.make("nxmodel-look-tests"), target = Target(), deps = Deps(), engine = Engine(), repo = Repo(path("repo"))
+        defaults.set(path("shell"), forKey: "shellRoot")
+        phone.root = temporary.path
+        let build = BuildStore(localizer: Localizer(.en), runner: phone, repo: repo, deps: deps, engine: engine, devices: target, defaults: defaults)
+        build.home = path("home")
+        let theme = ThemeStore(defaults: defaults, pictures: temporary.appendingPathComponent("pictures"))
+        build.theme = theme
+        return Launcher(build: build, theme: theme, target: target, kept: [deps, engine, repo])
+    }
+
+    @MainActor private func apply(_ l: Launcher) -> ThemeStore.Applying {
+        l.build.applyLook()
+        let end = Date().addingTimeInterval(20)
+        while l.build.running, Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+        XCTAssertFalse(l.build.running)
+        return l.theme.applying
+    }
+
+    @MainActor func testApplyNeedsAnIphoneAndAGameOnIt() {
+        let phone = Phone(), l = launcher(phone)
+        XCTAssertEqual(apply(l), .failed(l.build.t("appearance.apply.noGames")))
+        l.target.installDevice = ""
+        XCTAssertEqual(apply(l), .failed(l.build.t("appearance.apply.noDevice")))
+        XCTAssertEqual(phone.commands, [])
+    }
+
+    @MainActor func testApplySendsColorsAndInstallsOnlyForANewNameOrPicture() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        let l = launcher(phone)
+        l.theme.choose(.palette(.ocean))
+        phone.commands = []
+        XCTAssertEqual(apply(l), .done(String(format: l.build.t("appearance.apply.sent"), "PHONE-A")))
+        XCTAssertEqual(try ThemeFile.decode(Data(contentsOf: URL(fileURLWithPath: path(onDevice(ThemeFile.fromMac))))).options, l.theme.options)
+        XCTAssertEqual(phone.ran("xcodebuild"), 0)
+
+        l.theme.choose(AppName("Family")!)
+        XCTAssertEqual(apply(l), .done(String(format: l.build.t("appearance.apply.installed"), "PHONE-A")))
+        XCTAssertEqual(phone.ran("xcodebuild"), 1)
+        XCTAssertEqual(phone.ran("device install app"), 1)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Family")
+        XCTAssertEqual(try ThemeFile.decode(Data(contentsOf: URL(fileURLWithPath: path(onDevice(ThemeFile.fromMac))))).options.name, AppName("Family"))
+    }
+
+    @MainActor func testApplySaysWhatWentWrong() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        let l = launcher(phone)
+        l.theme.choose(.palette(.ocean))
+        phone.refuses = "device copy to"
+        XCTAssertEqual(apply(l), .failed(String(format: l.build.t("shell.look.notSent"), "PHONE-A")))
+        phone.refuses = "xcodebuild"
+        l.theme.choose(AppName("Family")!)
+        guard case .failed(let why) = apply(l) else { return XCTFail() }
+        XCTAssertTrue(why.contains("The device is locked."), why)
+    }
+
+    /// The project on this Mac was last made for another iPhone, or before the name changed.
+    @MainActor func testRenewingASignatureKeepsEachIphonesName() throws {
+        let phone = Phone()
+        try write(onDevice(ThemeFile.fromDevice, "PHONE-B"), ThemeFile.encode(ThemeOptions(name: AppName("Kids"))))
+        install(installer(phone, mac: ShellLook(name: "Family")))
+        let l = launcher(phone)
+        l.theme.choose(AppName("Family")!)
+        func renew(_ device: String) {
+            phone.environments = []
+            let ended = expectation(description: device)
+            l.build.resignOnDevice(app: ShellInstall.appPath(root: path("shell")), device: device) { ended.fulfill() }
+            wait(for: [ended], timeout: 20)
+            XCTAssertEqual(l.build.installedOn, device, l.build.doneNote)
+        }
+        renew("PHONE-A")
+        XCTAssertEqual(phone.environments.count, 0, "the same name reuses the project")
+        renew("PHONE-B")
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Kids")
+        renew("PHONE-A")
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Family")
+        XCTAssertFalse(l.build.shellUpdatedOnDevice, "a name is no new version of the app")
     }
 }

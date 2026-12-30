@@ -1,4 +1,5 @@
 import LauncherTheme
+import NXCore
 import XCTest
 @testable import NXModel
 
@@ -64,6 +65,83 @@ import XCTest
             XCTAssertEqual(defaults.data(forKey: ThemeStore.key), Data(entry.utf8), "a newer launcher can still read it")
             store.choose(.palette(.ice))
             XCTAssertEqual(ThemeStore(defaults: defaults).options, ThemeOptions(accent: .palette(.ice)))
+        }
+    }
+
+    // MARK: The iPhone app's name and picture
+
+    private func png() -> Data {
+        let context = CGContext(data: nil, width: 8, height: 8, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        return try! ThemePicture.png(context.makeImage()!)
+    }
+
+    func testTheNameIsKeptAndTheStandardOneLeavesNoEntry() {
+        let defaults = TestDefaults.make("ThemeStoreTests"), store = ThemeStore(defaults: defaults)
+        store.choose(AppName("Living room")!)
+        XCTAssertEqual(ThemeStore(defaults: defaults).name, AppName("Living room"))
+        store.choose(AppName.standard)
+        XCTAssertNil(defaults.object(forKey: ThemeStore.key))
+    }
+
+    func testAPictureIsCopiedAndTheOldOneGoes() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("theme-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let defaults = TestDefaults.make("ThemeStoreTests"), store = ThemeStore(defaults: defaults, pictures: folder)
+        try store.usePicture(png())
+        guard case .picture(let digest) = store.icon else { return XCTFail("\(store.icon)") }
+        XCTAssertEqual(digest, ShellLook.digest(try Data(contentsOf: XCTUnwrap(store.pictureFile))), "the installer names it the same way")
+        let other = folder.appendingPathComponent("0123456789abcdef.png")
+        try Data().write(to: other)
+        store.choose(ThemeIcon.builtIn("DPad"))
+        XCTAssertNotNil(store.pictureFile, "kept to go back to")
+        try store.usePicture(png())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: other.path))
+        XCTAssertThrowsError(try store.usePicture(Data("no picture".utf8)))
+        XCTAssertEqual(store.icon, .picture(digest), "a file that cannot be used changes nothing")
+        XCTAssertNotNil(ThemeStore(defaults: defaults, pictures: folder).pictureFile)
+    }
+
+    func testTheInstallerGetsTheRulesOfWhoWins() throws {
+        let store = ThemeStore(defaults: TestDefaults.make("ThemeStoreTests"))
+        XCTAssertFalse(store.source(deviceName: "iPhone").isCustomized)
+        store.choose(AppName("Mac's")!)
+        store.choose(.palette(.ocean))
+        let source = store.source(deviceName: "iPhone")
+        XCTAssertTrue(source.isCustomized)
+        XCTAssertEqual(try ThemeFile.decode(source.macFile).options, store.options)
+        XCTAssertEqual(try source.resolve(nil), ShellLook(name: "Mac's"))
+        let own = ThemeOptions(icon: .picture("0123456789abcdef"), name: AppName("Phone's"))
+        XCTAssertEqual(try source.resolve(ThemeFile.encode(own)), ShellLook(name: "Phone's", picture: "0123456789abcdef"))
+        XCTAssertThrowsError(try source.resolve(Data("{".utf8)))
+        XCTAssertThrowsError(try source.resolve(Data(#"{"version":1,"name":7}"#.utf8)), "a name this app cannot read is not the same as none")
+    }
+
+    func testTheIphonesOwnChoicesAreRemembered() throws {
+        let defaults = TestDefaults.make("ThemeStoreTests"), store = ThemeStore(defaults: defaults)
+        let own = ThemeOptions(accent: .palette(.ice), name: AppName("Phone's"))
+        store.source(deviceName: "iPhone").deviceRead(try ThemeFile.encode(own))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(store.onDevice, own)
+        XCTAssertEqual(ThemeStore(defaults: defaults).onDevice, own)
+        store.source(deviceName: "iPhone").deviceRead(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+        XCTAssertEqual(store.onDevice, ThemeOptions())
+    }
+
+    func testTheInstallWaitsForAnAnswer() {
+        let store = ThemeStore(defaults: TestDefaults.make("ThemeStoreTests")), source = store.source(deviceName: "Kids’ iPhone")
+        for answer in [ShellLookDecision.tryAgain, .useMac, .stop] {
+            let answered = expectation(description: "\(answer)")
+            DispatchQueue.global().async {
+                XCTAssertEqual(source.decide("locked"), answer)
+                answered.fulfill()
+            }
+            while store.question == nil { RunLoop.main.run(until: Date().addingTimeInterval(0.01)) }
+            XCTAssertEqual(store.question, .init(device: "Kids’ iPhone", why: "locked"))
+            store.answer(answer)
+            XCTAssertNil(store.question)
+            wait(for: [answered], timeout: 5)
         }
     }
 }

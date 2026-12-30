@@ -31,6 +31,20 @@ class DesignTokensTests(unittest.TestCase):
         self.assertIn('package enum Console {', swift)
         self.assertIn('package static let focus: CGFloat = 1.04', swift)
 
+    def test_a_theme_color_is_read_each_time(self):
+        """A color with a theme role comes from the theme on screen, and its $value is the standard look."""
+        swift = design_tokens.expected()
+        self.assertIn('package static var nsAccent: NSColor { theme(\\.accent) }', swift)
+        self.assertIn('package static var accent: SwiftUI.Color { SwiftUI.Color(nsColor: nsAccent) }', swift)
+        self.assertNotIn('static let nsAccent ', swift)
+        self.assertIn('package static let nsStatusReady = rgb(0x40D678, alpha: 1.0)', swift)
+
+    def test_an_unknown_theme_role_is_refused(self):
+        tokens = json.loads(design_tokens.TOKENS.read_text(encoding='utf-8'))
+        tokens['color']['accent']['$extensions'] = {design_tokens.THEME_KEY: 'glitter'}
+        with self.assertRaises(ValueError):
+            design_tokens.render(tokens)
+
     def test_a_bad_value_is_refused(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / 'tokens.json'

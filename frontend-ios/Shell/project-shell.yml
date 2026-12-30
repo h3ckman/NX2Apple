@@ -25,6 +25,9 @@ targets:
         type: folder
         buildPhase: resources
       - path: Gen/Assets.xcassets
+      - path: Gen/Look        # a small copy of the player's own picture (build_shell.sh), empty without one
+        type: folder
+        buildPhase: resources
       - path: ${DM_SHELL_PACKAGE}/AppIcon.icon   # the app icon, an Icon Composer document, shared with the demo app
       - path: ${DM_SHELL_PACKAGE}/Icons   # the icons a player can choose (tools/app_icons.py), every one in the folder
         includes: ["*.icon"]
@@ -39,7 +42,7 @@ targets:
     info:
       path: Gen/Info.plist
       properties:
-        CFBundleDisplayName: ${DM_SHELL_NAME}
+        CFBundleDisplayName: NX2Apple   # build_shell.sh writes the chosen name
         CFBundleLocalizations: [en, de, es, fr, it, ja, ko, pt-BR, sv, zh-Hans]   # one per file of frontend/l10n (tools/l10n_shell_catalogs.py), iOS offers only the declared ones to the package bundles
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -85,6 +88,7 @@ targets:
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: ${DM_BUNDLE_ID}
       PRODUCT_NAME: DmShell
+      DM_DOLLAR: "$"   # a $ in the app's name (build_shell.sh)
       PRODUCT_MODULE_NAME: DmShell   # ShellMain.m imports DmShell-Swift.h
       MARKETING_VERSION: ${DM_APP_VERSION}
       CURRENT_PROJECT_VERSION: ${DM_APP_VERSION}

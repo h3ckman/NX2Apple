@@ -32,7 +32,9 @@ def prepare_icons(spec, package):
     icons.mkdir(parents=True, exist_ok=True)
     # The other icons' previews, drawn by tools/app_icons.py as iOS shows them.
     previews = sorted((package / 'Sources/ShellUI/Resources/Icons').glob('Icon-*.png'))
-    others = {p.stem: p for p in previews if p.stem != 'Icon-AppIcon'}
+    # The player's own picture, when build_shell.sh was given one.
+    own = sorted((spec.parent / 'Gen/Look').glob('Picture-*.png'))
+    others = {p.stem: p for p in [*previews, *own] if p.stem != 'Icon-AppIcon'}
     for icon, picture in {'AppIcon': package / 'AppIcon.png', **others}.items():
         for name, size in (('60x60@2x', 120), ('60x60@3x', 180), ('76x76@2x', 152), ('83.5x83.5@2x', 167)):
             subprocess.run(

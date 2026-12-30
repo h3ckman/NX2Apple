@@ -13,6 +13,8 @@
 #                        over the existing app keeps its Documents (game data, saves) when it is signed again after 7 days
 #   DM_TEAM_ID           the signing team for the prepared project (default 0000000000, a placeholder)
 #   DM_SHELL_NAME        the name under the icon (default NX2Apple), DM_APP_VERSION the app version (default 1.0)
+#   DM_SHELL_PICTURE     the player's own picture, a 1024 x 1024 PNG (default: none). It becomes one more icon the app can switch to,
+#                        named Picture-<the first 16 digits of its SHA-256>
 #   DM_SHELL_PACKAGE     the frontend-ios Swift package (default: the parent folder of this script)
 #   DM_ENGINE_DIR        the synced engine root containing dm/ (default: <repo>/engine or <repo> beside frontend-ios)
 #   DM_XCODE_DERIVED_DATA  derived data (default SHELL_DIR/dd), FONT_PY / STD_FONT as for build_ipa.sh
@@ -81,6 +83,18 @@ rm -rf Gen && mkdir -p Gen/dm/font || die "mkdir Gen"
 "${FONT_PY:-python3}" "$DM/tools/make_shared_fonts.py" Gen/dm/font "${STD_FONT:-/System/Library/Fonts/Supplemental/Arial Unicode.ttf}" > /dev/null \
   || die "make_shared_fonts.py (pip install fonttools, or FONT_PY=python with fontTools; STD_FONT=a TTF)"
 mkdir -p Gen/Assets.xcassets && printf '{"info":{"author":"xcode","version":1}}\n' > Gen/Assets.xcassets/Contents.json || die "asset catalog"
+# The player's own picture: an icon beside the built-in ones, and a small copy the app shows in its settings. A new picture has a new
+# name, so iOS cannot show the old one
+mkdir -p Gen/Look || die "mkdir Gen/Look"
+if [ -n "${DM_SHELL_PICTURE:-}" ]; then
+  [ "$(sips -g format -g pixelWidth -g pixelHeight "$DM_SHELL_PICTURE" 2> /dev/null | awk '/^  /{print $2}' | paste -sd' ' -)" = "png 1024 1024" ] \
+    || die "DM_SHELL_PICTURE must be a 1024 x 1024 PNG: $DM_SHELL_PICTURE"
+  PICTURE=Picture-$(shasum -a 256 "$DM_SHELL_PICTURE" | cut -c1-16)
+  mkdir -p "Gen/Assets.xcassets/$PICTURE.appiconset" && cp "$DM_SHELL_PICTURE" "Gen/Assets.xcassets/$PICTURE.appiconset/picture.png" \
+    && printf '{"images":[{"filename":"picture.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}\n' \
+      > "Gen/Assets.xcassets/$PICTURE.appiconset/Contents.json" \
+    && sips -z 192 192 "$DM_SHELL_PICTURE" --out "Gen/Look/$PICTURE.png" > /dev/null || die "the picture"
+fi
 # The shell asks for the Increased Memory Limit capability, as the one-game app does; a framework cannot hold entitlements
 printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
   '<plist version="1.0"><dict><key>com.apple.developer.kernel.increased-memory-limit</key><true/></dict></plist>' > Gen/DmShell.entitlements || die "entitlements"
@@ -117,6 +131,8 @@ open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 PY
 python3 -I "$SHELL_ROOT/prepare_icons.py" project.yml "$DM_SHELL_PACKAGE" || die "app icon"
 xcodegen generate -q > /dev/null || die "xcodegen"
+# Written after XcodeGen, so no character of the name can break the recipe. Xcode expands $(NAME) in this file, so a $ goes in as a setting
+plutil -replace CFBundleDisplayName -string "${DM_SHELL_NAME//\$/\$(DM_DOLLAR)}" Gen/Info.plist || die "the app's name"
 COMMIT=$(git -C "$DM" rev-parse --short=12 HEAD 2> /dev/null) && { [ -z "$(git -C "$DM" status --porcelain --untracked-files=no 2> /dev/null)" ] || COMMIT=$COMMIT+dirty
   /usr/libexec/PlistBuddy -c "Add :DMCommit string $COMMIT" Gen/Info.plist > /dev/null || die "DMCommit"; t "source: $COMMIT"; }
 /usr/libexec/PlistBuddy -c "Add :DMChain string $V" Gen/Info.plist > /dev/null || die "DMChain"

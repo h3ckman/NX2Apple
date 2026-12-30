@@ -68,6 +68,7 @@ def build_template(out_app: Path, engine: Path | None = None) -> Path:
         (gen / 'dm' / 'font').mkdir(parents=True)
         (gen / 'dm.xcconfig').write_text('', encoding='utf-8')
         (gen / 'Assets.xcassets').mkdir(parents=True)
+        (gen / 'Look').mkdir()   # the player's own picture, which this template has none of
         (gen / 'Assets.xcassets' / 'Contents.json').write_text(
             '{"info":{"author":"xcode","version":1}}\n', encoding='utf-8'
         )

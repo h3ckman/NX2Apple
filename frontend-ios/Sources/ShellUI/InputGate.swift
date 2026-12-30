@@ -81,7 +81,7 @@ struct SystemEchoWindow: Equatable {
 /// What sits on top of the library and owns the D-pad, the topmost first. Each one's focus targets start with its
 /// prefix; the library's own targets start with `FocusLayer.libraryPrefix`.
 enum FocusLayer: CaseIterable {
-    case cloudConflict, coverCrop, buttonTest, padMapping, keyMapping, choice, touchLayout, cheatsPreview, cheats, players, controllers, shellSettings, activityLog, help, saveImport, restoreBackup, homeScreen, delete, settings
+    case cloudConflict, coverCrop, buttonTest, appearance, padMapping, keyMapping, choice, touchLayout, cheatsPreview, cheats, players, controllers, shellSettings, activityLog, help, saveImport, restoreBackup, homeScreen, delete, settings
 
     static let libraryPrefix = "lib."
 
@@ -90,6 +90,7 @@ enum FocusLayer: CaseIterable {
         case .cloudConflict: "cld."
         case .coverCrop: "crp."
         case .buttonTest: "test."
+        case .appearance: "apr."
         case .padMapping: "map."
         case .keyMapping: "kmap."
         case .choice: "pick."

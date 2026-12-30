@@ -38,6 +38,7 @@ enum ShellLayout: Equatable {
 public struct LibraryView: View {
     public let games: [GameDetail]
     public let activityLog: ActivityLogSnapshot
+    public let theme: ShellTheme
     public let controllers: [ControllerInfo]
     public let globalPadMap: PadMap
     public let globalKeyMap: KeyMap
@@ -103,6 +104,8 @@ public struct LibraryView: View {
     /// The keyboard-mapping card, while open.
     @State var keyMapping: KeyMappingState?
     @State var buttonTestOpen: Bool
+    /// Settings > Appearance, pushed over the shell settings.
+    @State var appearanceOpen: Bool
     /// The touch controls' layout editor, while open (over the shell settings).
     @State var touchLayout: TouchLayoutEditorModel?
     /// True while a child modal inside the menu sheet (such as the certificate password sheet) is presented.
@@ -147,10 +150,12 @@ public struct LibraryView: View {
                 onDismissNotice: @escaping () -> Void = {},
                 onModalPresentedChange: ((Bool) -> Void)? = nil,
                 activityLog: ActivityLogSnapshot = .empty, initialActivityLogOpen: Bool = false,
+                theme: ShellTheme = ShellTheme(), initialAppearanceOpen: Bool = false,
                 initialLandscapeMode: ShellSettingsStore.LandscapeLibraryMode? = nil) {
         ShellPalette.configureNativeAppearance()
         self.games = games
         self.activityLog = activityLog
+        self.theme = theme
         self.controllers = controllers
         self.globalPadMap = globalPadMap
         self.globalKeyMap = globalKeyMap
@@ -170,6 +175,7 @@ public struct LibraryView: View {
         self.onDismissSigningWarning = onDismissSigningWarning
         _padMapping = State(initialValue: initialPadMapping.map { PadMappingState(gameID: $0) })
         _buttonTestOpen = State(initialValue: initialButtonTestOpen)
+        _appearanceOpen = State(initialValue: initialAppearanceOpen)
         self.actions = actions
         self.input = input
         _inputSeen = State(initialValue: input.last)
@@ -452,6 +458,7 @@ public struct LibraryView: View {
     func dismissMenus() {
         closeTouchLayout()
         if buttonTestOpen { closeButtonTest() }
+        appearanceOpen = false
         choice = nil
         padMapping = nil
         keyMapping = nil
@@ -728,6 +735,7 @@ public struct LibraryView: View {
         let prefix: String
         if activeCoverCrop != nil { prefix = "crp." }
         else if buttonTestOpen { prefix = "test." }
+        else if appearanceOpen { prefix = "apr." }
         else if padMapping != nil { prefix = "map." }
         else if keyMapping != nil { prefix = "kmap." }
         else if choice != nil { prefix = "pick." }

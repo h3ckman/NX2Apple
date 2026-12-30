@@ -1,6 +1,7 @@
 import PadDiagram
 import Foundation
 import CoreGraphics
+import LauncherTheme
 
 /// The caller supplies display data. These types never load, validate, or store game data.
 public enum GameState: Equatable, Sendable {
@@ -561,6 +562,10 @@ public struct ShellActions {
     public var onCancelSaveImport: ((_ gameID: String, _ token: String) -> Void)?
     /// Packs the game's local save as a JKSV-compatible `.zip` and opens the system share/export sheet.
     public var onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)?
+    /// Shows and keeps the theme choices of this device. Nil hides Settings > Appearance.
+    public var onChangeTheme: ((ThemeOptions) -> Void)?
+
+    public var supportsTheme: Bool { onChangeTheme != nil }
 
     public var supportsHomeScreen: Bool {
         onAddToHomeScreenWithGuide != nil || onAddToHomeScreen != nil || onCopyShortcutURL != nil
@@ -635,7 +640,8 @@ public struct ShellActions {
                 onPickSaveImport: (@MainActor (_ gameID: String) async -> SaveImportPreviewOutcome)? = nil,
                 onConfirmSaveImport: (@MainActor (_ gameID: String, _ token: String, _ mode: SaveImportMode) async -> SaveImportCommitOutcome)? = nil,
                 onCancelSaveImport: ((_ gameID: String, _ token: String) -> Void)? = nil,
-                onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)? = nil) {
+                onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)? = nil,
+                onChangeTheme: ((ThemeOptions) -> Void)? = nil) {
         self.onSelect = onSelect
         self.onPlay = onPlay
         self.onChange = onChange
@@ -697,5 +703,6 @@ public struct ShellActions {
         self.onConfirmSaveImport = onConfirmSaveImport
         self.onCancelSaveImport = onCancelSaveImport
         self.onExportSave = onExportSave
+        self.onChangeTheme = onChangeTheme
     }
 }

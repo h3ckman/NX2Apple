@@ -6,6 +6,7 @@ extension LibraryView {
         case keyMapping(String)
         case players
         case buttonTest
+        case appearance
         case choice(String)
         case help(String)
         case saveImport(String)
@@ -28,6 +29,7 @@ extension LibraryView {
         if let mapping = padMapping { return .padMapping(mapping.gameID) }
         if let mapping = keyMapping { return .keyMapping(mapping.gameID) }
         if buttonTestOpen { return .buttonTest }
+        if appearanceOpen { return .appearance }
         guard hasRootMenu else { return nil }
         if playersPushedAsSecondary { return .players }
         if let choice { return .choice("\(choice.gameID):\(choice.row.id)") }
@@ -118,6 +120,16 @@ extension LibraryView {
         case .buttonTest:
             ButtonTestView(snapshot: padSnapshot, close: closeButtonTest)
                 .navigationTitle(ShellStrings.text("Button test"))
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .navigationBarBackButtonHidden()
+                .toolbar { secondaryLauncherToolbar(for: route) }
+                .modifier(SecondaryEdgeSwipeBackModifier { clearSecondaryMenuRouteFromNavigationPop() })
+                .onPreferenceChange(FocusTargets.self) { targets.values = visibleTargets($0) }
+        case .appearance:
+            AppearanceView(theme: theme, onChange: { menuActions.onChangeTheme?($0) })
+                .navigationTitle(ShellStrings.text("Appearance"))
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
                 #endif
@@ -319,10 +331,11 @@ extension LibraryView {
                                       bundleIDMismatch: bundleIDMismatch,
                                       onOpenActivityLog: { shellSettingsOpen = false; openActivityLog() },
                                       onOpenPlayers: { openPlayers() },
+                                      onOpenAppearance: menuActions.supportsTheme ? { openAppearance() } : nil,
                                       onClose: closeShellSettings,
                                       onModalPresentedChange: { childModalPresented = $0 })
                         .background(ShellPalette.background)
-                        .accessibilityHidden(activityLogOpen || playersOpen || choice != nil || retention.isLeaving(.shellSettings, open: shellSettingsOpen))
+                        .accessibilityHidden(activityLogOpen || playersOpen || appearanceOpen || choice != nil || retention.isLeaving(.shellSettings, open: shellSettingsOpen))
                         .allowsHitTesting(!retention.isLeaving(.shellSettings, open: shellSettingsOpen))
                 }
                 if retention.draws(.activityLog, open: activityLogOpen) {
@@ -392,7 +405,7 @@ extension LibraryView {
     }
 
     var menuTitle: String {
-        guard choice == nil, padMapping == nil, keyMapping == nil, !buttonTestOpen, helpGameID == nil, saveImportPrompt == nil, restoreBackupGameID == nil, homeScreenGameID == nil, deleteGameID == nil else { return "" }
+        guard choice == nil, padMapping == nil, keyMapping == nil, !buttonTestOpen, !appearanceOpen, helpGameID == nil, saveImportPrompt == nil, restoreBackupGameID == nil, homeScreenGameID == nil, deleteGameID == nil else { return "" }
         if !hasRootMenu, cheatsGameID != nil { return ShellStrings.text("Cheats") }
         if cheatsGameID != nil { return "" }
         if playersOpen && !playersPushedAsSecondary { return ShellStrings.text("Players") }
@@ -418,6 +431,8 @@ extension LibraryView {
         switch route {
         case .buttonTest:
             return [.init(title: "Controllers", symbol: "chevron.left", id: "buttonTest.close", target: "test.close", placement: .close, action: closeButtonTest)]
+        case .appearance:
+            return [.init(title: "Back", symbol: "chevron.left", id: "appearance.close", target: "apr.close", placement: .close, action: closeAppearance)]
         case .padMapping:
             return [.init(title: "Back", symbol: "chevron.left", id: "padMapping.close", target: "map.close", placement: .close, action: closePadMapping)]
         case .keyMapping:
@@ -439,6 +454,7 @@ extension LibraryView {
 
     var toolbarActions: [ToolbarAction] {
         if buttonTestOpen { return [.init(title: "Controllers", symbol: "chevron.left", id: "buttonTest.close", target: "test.close", placement: .close, action: closeButtonTest)] }
+        if appearanceOpen { return secondaryToolbarActions(for: .appearance) }
         if padMapping != nil {
             return [.init(title: "Back", symbol: "chevron.left", id: "padMapping.close", target: "map.close", placement: .close, action: closePadMapping)]
         }

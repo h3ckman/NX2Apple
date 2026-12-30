@@ -70,6 +70,7 @@ struct ShellSettingsView: View {
     var bundleIDMismatch: BundleIDMismatchWarning? = nil
     var onOpenActivityLog: (() -> Void)? = nil
     var onOpenPlayers: (() -> Void)? = nil
+    var onOpenAppearance: (() -> Void)? = nil
     var onClose: () -> Void
     var onModalPresentedChange: ((Bool) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -142,6 +143,25 @@ struct ShellSettingsView: View {
                         .shellTarget("shs.activityLog", action: onOpenActivityLog)
                     } footer: {
                         Text(ShellStrings.text("See play time, sessions and active days across your games."))
+                    }
+                }
+
+                if let onOpenAppearance {
+                    Section {
+                        Button(action: onOpenAppearance) {
+                            LabeledContent {
+                                Image(systemName: "chevron.right")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                            } label: {
+                                Label(ShellStrings.text("Appearance"), systemImage: "paintpalette")
+                                    .labelStyle(SettingsRowLabelStyle())
+                            }
+                        }
+                        .accessibilityIdentifier("shellSettings.appearance")
+                        .shellTarget("shs.appearance", action: onOpenAppearance)
+                    } footer: {
+                        Text(ShellStrings.text("The colors and background of this app."))
                     }
                 }
 

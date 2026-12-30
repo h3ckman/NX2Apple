@@ -13,4 +13,7 @@ public struct ShellTheme: Equatable, Sendable {
     }
 
     public var resolved: ResolvedTheme { ThemeOptions.resolve(mac: mac ?? ThemeOptions(), device: device) }
+
+    /// Recolors every open view.
+    @MainActor public func show() { LiveTheme.shared.colors = resolved.colors }
 }

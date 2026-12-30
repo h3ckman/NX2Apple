@@ -68,7 +68,8 @@ public struct ShellHostView: View {
                             onDismissNotice: { model.notice = nil },
                             onModalPresentedChange: { libraryModalPresented = $0 },
                             activityLog: model.activityLog,
-                            initialActivityLogOpen: initialActivityLogOpen)
+                            initialActivityLogOpen: initialActivityLogOpen,
+                            theme: model.theme)
                     .disabled(model.launchingGame)
                     .overlay {
                         if model.launchingGame {

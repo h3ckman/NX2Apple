@@ -8,7 +8,7 @@ import Testing
 
 /// Settings > Appearance, driven through its controller targets, the same actions a tap runs.
 @MainActor @Suite(.serialized) struct AppearanceViewTests {
-    private final class Page {
+    @MainActor private final class Page {
         var targets: [FocusTarget] = [], changes: [ThemeOptions] = []
         private let window: NSWindow
 
@@ -17,7 +17,7 @@ import Testing
             window.isReleasedWhenClosed = false
             let view = AppearanceView(theme: theme, onChange: { [weak self] in self?.changes.append($0) })
                 .coordinateSpace(name: "shell")
-                .onPreferenceChange(FocusTargets.self) { [weak self] found in MainActor.assumeIsolated { self?.targets = found.filter { $0.frame.width > 1 } } }
+                .onPreferenceChange(FocusTargets.self) { [weak self] in self?.targets = $0.filter { $0.frame.width > 1 } }
             window.contentView = NSHostingView(rootView: view)
             window.orderBack(nil)
             RunLoop.main.run(until: Date().addingTimeInterval(0.4))
@@ -55,7 +55,8 @@ import Testing
     @Test func anyColorOfTheSystemPickerIsTaken() throws {
         #expect(AppearanceView.color(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1))?.hex == "#336699")
         #expect(AppearanceView.color(CGColor(gray: 1, alpha: 1))?.hex == "#FFFFFF")
-        let wide = try #require(CGColor(colorSpace: #require(CGColorSpace(name: CGColorSpace.displayP3)), components: [1, 0, 0, 1]))
+        let p3 = try #require(CGColorSpace(name: CGColorSpace.displayP3))
+        let wide = try #require(CGColor(colorSpace: p3, components: [1, 0, 0, 1]))
         #expect(AppearanceView.color(wide)?.hex == "#FF0000")
     }
 

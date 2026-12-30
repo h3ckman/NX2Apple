@@ -26,6 +26,7 @@ struct DemoScreen: View {
     @State private var padMap = PadMap()
     @State private var padSnapshot: PadSnapshot?
     @State private var games = SampleData.games
+    @State private var theme = ShellTheme()
     @State private var notice: String?
     @State private var libraryModalPresented = false
     @State private var input = ShellInputLog()
@@ -102,7 +103,7 @@ struct DemoScreen: View {
                     actions: actions, input: input, initialSelection: initialSelection,
                     initialDetailOpen: scenario == "settings",
                     initialControllersOpen: scenario.hasPrefix("controllers"),
-                    initialShellSettingsOpen: scenario == "shell-settings",
+                    initialShellSettingsOpen: scenario == "shell-settings" || scenario == "appearance",
                     initialFocusVisible: scenario == "focus", globalPadMap: padMap,
                     // The test's screen shows a few buttons held until a real controller moves.
                     padSnapshot: padSnapshot ?? (scenario == "controllers-test"
@@ -111,7 +112,8 @@ struct DemoScreen: View {
                     initialButtonTestOpen: scenario == "controllers-test",
                     notice: notice, noticeTitle: "Demo action", noticeDismissTitle: "OK",
                     onDismissNotice: { notice = nil },
-                    onModalPresentedChange: { libraryModalPresented = $0 })
+                    onModalPresentedChange: { libraryModalPresented = $0 },
+                    theme: theme, initialAppearanceOpen: scenario == "appearance")
     }
 
     /// A stand-in for the foldable while no Simulator runtime for it is installed: the same running shell in a frame
@@ -240,6 +242,9 @@ struct DemoScreen: View {
             }
         }, onLoadCheats: { id in
             GameCheatsSnapshot(gameID: id, gameTitle: games.first(where: { $0.id == id })?.game.title ?? id)
+        }, onChangeTheme: { options in
+            theme.device = options
+            theme.show()
         })
     }
 }

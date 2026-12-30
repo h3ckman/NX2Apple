@@ -1254,7 +1254,8 @@ public struct ShellHostConfig: Sendable {
             onExportSave: { [weak self] id in
                 guard let self else { return .cancelled }
                 return await self.exportSaveNow(for: id)
-            })
+            },
+            onChangeTheme: { [weak self] options in self?.changeTheme(options) })
     }
 
     // MARK: Sideload .p12 certificate management

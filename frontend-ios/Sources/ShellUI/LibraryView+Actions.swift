@@ -77,7 +77,7 @@ extension LibraryView {
     }
     func openControllers() { guard !shellSettingsOpen else { return }; guard noteTouch() else { return }; retention.reset(); controllersOpen = true; focus.id = "ctl.close" }
     func openShellSettings() { guard noteTouch() else { return }; retention.reset(); shellSettingsOpen = true; focus.id = "shs.close" }
-    func closeShellSettings() { guard !fromSystemEcho else { return }; shellSettingsOpen = false; retention.closed(.shellSettings, sheetStaysOpen: menuPresented); focus.id = settingsOpen ? "set.back" : "lib.shellSettings" }
+    func closeShellSettings() { guard !fromSystemEcho else { return }; appearanceOpen = false; shellSettingsOpen = false; retention.closed(.shellSettings, sheetStaysOpen: menuPresented); focus.id = settingsOpen ? "set.back" : "lib.shellSettings" }
     func openActivityLog() { guard noteTouch() else { return }; retention.reset(); activityLogOpen = true; focus.id = "act.close" }
     func closeActivityLog() { guard !fromSystemEcho else { return }; activityLogOpen = false; retention.closed(.activityLog, sheetStaysOpen: menuPresented); focus.id = settingsOpen ? "set.back" : "lib.activityLog" }
     func openPlayers() {
@@ -428,6 +428,13 @@ extension LibraryView {
         focus.id = "ctl.test"
         focusRefresh &+= 1
     }
+    func openAppearance() { guard noteTouch() else { return }; appearanceOpen = true; focus.id = "apr.close" }
+    func closeAppearance() {
+        guard !fromSystemEcho, appearanceOpen else { return }
+        appearanceOpen = false
+        focus.id = "shs.appearance"
+        focusRefresh &+= 1
+    }
     /// Unconditionally reconciles secondary route state when NavigationStack pops via edge swipe or system back,
     /// avoiding `fromSystemEcho` drops that would leave state desynced from the stack.
     func clearSecondaryMenuRouteFromNavigationPop() {
@@ -443,6 +450,10 @@ extension LibraryView {
             buttonTestOpen = false
             actions.onButtonTest(false)
             focus.id = "ctl.test"
+            focusRefresh &+= 1
+        } else if appearanceOpen {
+            appearanceOpen = false
+            focus.id = "shs.appearance"
             focusRefresh &+= 1
         } else if playersPushedAsSecondary {
             playersOpen = false
@@ -485,6 +496,7 @@ extension LibraryView {
         guard !fromSystemEcho else { return }
         if activeCoverCrop != nil { closeCoverCrop() }
         else if buttonTestOpen { closeButtonTest() }
+        else if appearanceOpen { closeAppearance() }
         else if padMapping?.row != nil { closePadRow() }
         else if padMapping != nil { closePadMapping() }
         else if keyMapping?.row != nil { closeKeyRow() }
@@ -642,6 +654,7 @@ extension LibraryView {
     var topLayer: FocusLayer? {
         if activeCoverCrop != nil { return .coverCrop }
         if buttonTestOpen { return .buttonTest }
+        if appearanceOpen { return .appearance }
         if padMapping != nil { return .padMapping }
         if keyMapping != nil { return .keyMapping }
         if choice != nil { return .choice }
@@ -710,6 +723,7 @@ extension LibraryView {
     var defaultFocus: String? {
         if activeCoverCrop != nil { return "crp.done" }
         if buttonTestOpen { return "test.close" }
+        if appearanceOpen { return "apr.close" }
         if let padMapping { return padMapping.row == nil ? "map.close" : "map.back" }
         if let keyMapping { return keyMapping.row == nil ? "kmap.close" : "kmap.back" }
         if let choice { return "pick." + choice.row.value }

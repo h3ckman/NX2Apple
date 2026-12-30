@@ -12,7 +12,7 @@ package enum ShellHotInstall {
     /// Bumped when `DmShell.app` gains new host UI or launch capabilities (e.g. Cheats hub, localization catalogs, and
     /// expanded in-game menu) so an older installed shell upgrades via one full `xcodebuild` install before resuming
     /// hot framework pushes.
-    package static let glueVersion = 3
+    package static let glueVersion = 4
     /// Fall back to full `xcodebuild` when fewer than 24 hours remain on a 7-day profile so the app's signature is renewed too.
     package static let minRemainingLifetime: Int64 = 24 * 3600
 
@@ -26,10 +26,18 @@ package enum ShellHotInstall {
         package var expiresAtEpoch: Int64?
         package var allowsHotPush: Bool?
         package var certSHA1: String?
+        /// The name and picture built into the app (`ShellLook`).
+        package var name: String?
+        package var picture: String?
+        /// Whether a name or icon was chosen on the device, which is then in its own theme file.
+        package var ownLook: Bool?
+        /// The digest of the Mac's theme file on the device. nil: it has none.
+        package var macLook: String?
 
         package init(schema: Int = 1, glueVersion: Int = ShellHotInstall.glueVersion, bundleID: String, teamID: String,
                      chain: String, version: String, expiresAtEpoch: Int64? = nil, allowsHotPush: Bool? = nil,
-                     certSHA1: String? = nil) {
+                     certSHA1: String? = nil, name: String? = nil, picture: String? = nil, ownLook: Bool? = nil,
+                     macLook: String? = nil) {
             self.schema = schema
             self.glueVersion = glueVersion
             self.bundleID = bundleID
@@ -39,6 +47,10 @@ package enum ShellHotInstall {
             self.expiresAtEpoch = expiresAtEpoch
             self.allowsHotPush = allowsHotPush
             self.certSHA1 = certSHA1
+            self.name = name
+            self.picture = picture
+            self.ownLook = ownLook
+            self.macLook = macLook
         }
     }
 
@@ -189,10 +201,12 @@ package enum ShellHotInstall {
     package struct ProjectStamp: Codable, Equatable {
         package var glueVersion: Int
         package var chain: String
+        package var look: ShellLook?
 
-        package init(glueVersion: Int = ShellHotInstall.glueVersion, chain: String) {
+        package init(glueVersion: Int = ShellHotInstall.glueVersion, chain: String, look: ShellLook? = nil) {
             self.glueVersion = glueVersion
             self.chain = chain
+            self.look = look
         }
     }
 
@@ -208,18 +222,18 @@ package enum ShellHotInstall {
             .first
     }
 
-    package static func writeProjectStamp(root: String, resources: String?, repo: String, fm: FileManager = .default) {
-        let stamp = ProjectStamp(glueVersion: glueVersion, chain: expectedChain(resources: resources, repo: repo) ?? "")
+    package static func writeProjectStamp(root: String, resources: String?, repo: String, look: ShellLook? = nil, fm: FileManager = .default) {
+        let stamp = ProjectStamp(glueVersion: glueVersion, chain: expectedChain(resources: resources, repo: repo) ?? "", look: look)
         guard let data = try? JSONEncoder().encode(stamp) else { return }
         let folder = ShellInstall.projectFolder(root: root)
         try? fm.createDirectory(atPath: folder, withIntermediateDirectories: true)
         try? data.write(to: URL(fileURLWithPath: projectStampFile(root: root)), options: .atomic)
     }
 
-    package static func projectStampMatches(root: String, expectedChain: String?, fm: FileManager = .default) -> Bool {
+    package static func projectStampMatches(root: String, expectedChain: String?, look: ShellLook? = nil, fm: FileManager = .default) -> Bool {
         guard let data = fm.contents(atPath: projectStampFile(root: root)),
               let stamp = try? JSONDecoder().decode(ProjectStamp.self, from: data),
-              stamp.glueVersion == glueVersion else {
+              stamp.glueVersion == glueVersion, stamp.look == look else {
             return false
         }
         if let expectedChain, !expectedChain.isEmpty {
@@ -286,6 +300,7 @@ extension ShellInstaller {
             log("hot-install: device provisioning profile expires within 24 hours, using full app build to renew signature\n")
             return .fallback(shellOutdated: false)
         }
+        guard hasWantedLook(eligibleBeacon) else { return .fallback(shellOutdated: false) }
         let resolvedIdentity = hotSigningIdentity?(eligibleBeacon, team, runner)
             ?? ShellHotInstall.matchingSigningIdentity(for: eligibleBeacon, team: team, runner: runner)
         guard let identity = resolvedIdentity, !identity.isEmpty else {
@@ -401,6 +416,7 @@ extension ShellInstaller {
         for (_, previous) in replaced { ShellInstall.discard(previous) }
         ShellLibrary.recordInstalled(root: root, device: device)
         end(Self.installStageID, installName, ok: true)
+        notes += sendLook(bundleID: library.bundleID, beacon: eligibleBeacon)
         let outcome = Outcome(ok: true, message: fmt("dev.installed", deviceName),
                               appPath: ShellInstall.appPath(root: root), bundleID: library.bundleID)
         return .completed(outcome, notes: notes)

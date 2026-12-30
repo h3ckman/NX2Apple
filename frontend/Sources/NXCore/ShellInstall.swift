@@ -349,6 +349,8 @@ package struct ShellInstaller {
     package var ensureBanner: (String, URL) -> URL? = { BannerCache.ensureCachedBanner(titleID: $0, banners: $1) }
     /// A picture the player chose for the game in the library, which wins over the cached banner (nil: none).
     package var pickedArtwork: String? = nil
+    /// How the app looks on the device (`ShellLook.swift`). nil: this installer changes no look.
+    package var look: ShellLookSource? = nil
     /// The size of one part of a file sent in parts, and the largest file sent whole to an app that may not join parts
     /// (`ShellDataParts`). A test makes them small.
     package var partSize: Int64 = ShellDataParts.partSize
@@ -545,7 +547,7 @@ package struct ShellInstaller {
         var outcome = Outcome(ok: true, message: fmt("dev.installed", deviceName), appPath: app, bundleID: bundleID)
         outcome.noMemoryCapability = noMemoryCapability
         outcome.shellUpdated = shellOutdated
-        var notes = prepared.notes
+        var notes = prepared.notes + sendLook(bundleID: bundleID)
         if shellOutdated {
             notes.append(t("shell.updatedShell"))
         }

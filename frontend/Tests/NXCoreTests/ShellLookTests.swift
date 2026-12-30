@@ -222,9 +222,9 @@ final class ShellLookTests: XCTestCase {
     }
 
     func testAnExportTakesTheMacsLookAndAsksNoIphone() throws {
-        try write(onDevice(".from-device", ""), JSONEncoder().encode(Choices(name: "Phone's")))
+        try write(onDevice(".from-device"), JSONEncoder().encode(Choices(name: "Phone's")))
         let phone = Phone()
-        _ = installer(phone, device: "", mac: ShellLook(name: "Mac's")).export(framework: path("work/DmGame\(titleID).framework"), titleID: titleID, name: "Game")
+        _ = installer(phone, mac: ShellLook(name: "Mac's")).export(framework: path("work/DmGame\(titleID).framework"), titleID: titleID, name: "Game")
         XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Mac's")
         XCTAssertEqual(phone.ran("devicectl"), 0)
     }

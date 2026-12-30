@@ -129,6 +129,11 @@ extension ShellInstaller {
     func prepareShell(framework: String, titleID: String, name: String,
                       bundleIDOverride: String? = nil, recordExportBundleID: Bool = false)
         -> (library: ShellLibrary?, env: [String: String]?, failure: Outcome?, notes: [String]) {
+        // The name and picture first: a question about them comes before anything changes. The app on the device has the stored identifier
+        let wanted: WantedLook?
+        do { wanted = try wantedLook(bundleID: recordExportBundleID ? nil : ShellLibrary.load(root: root).bundleID) } catch {
+            return (nil, nil, Outcome(ok: false, message: error.localizedDescription), [])
+        }
         // 3: the library
         ShellInstall.sweepDiscarded(in: ShellInstall.frameworksMirror(root: root))
         // shell.json and the mirrors it points to as they were, put back when the project step refuses: a framework build_shell.sh
@@ -203,6 +208,7 @@ extension ShellInstaller {
                                                   team: team, python: python, path: toolPath, home: NSHomeDirectory(), user: NSUserName(),
                                                   tmp: NSTemporaryDirectory(), package: package, engine: engineRoot)
         env.merge(BundledTools.environment(for: python)) { $1 }
+        env.merge(wanted?.environment ?? [:]) { $1 }
         let projectName = t("shell.projectStage")
         begin(Self.projectStageID, projectName)
         let project = run(ShellInstall.projectCommand(package: package), env: env, label: projectName, step: { _ in nil })
@@ -216,7 +222,7 @@ extension ShellInstaller {
         ShellInstall.refreshProjectLinks(root: root, resources: resources, repo: repo)
         ShellInstall.writeProjectFrameworks(root: root, games: library.games)
         ShellInstall.pruneEmbeddedFrameworks(root: root, keeping: library.games)
-        ShellHotInstall.writeProjectStamp(root: root, resources: resources, repo: repo)
+        ShellHotInstall.writeProjectStamp(root: root, resources: resources, repo: repo, look: wanted?.look)
         end(Self.projectStageID, projectName, ok: true)
         return (library, env, nil, checked.notes)
     }

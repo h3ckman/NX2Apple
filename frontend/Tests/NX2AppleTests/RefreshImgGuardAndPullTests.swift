@@ -383,7 +383,8 @@ import XCTest
         XCTAssertFalse(fm.fileExists(atPath: env.outDir + "/\(stardewTID)_build/shader/ios/.titleid"))
 
         let xcrunCalls = (try? String(contentsOfFile: stateDir + "/xcrun-calls.txt", encoding: .utf8)) ?? ""
-        XCTAssertFalse(xcrunCalls.contains("devicectl device copy from"), "Same-chain fast refresh must not pull romfs.img from device")
+        let pulled = xcrunCalls.split(separator: "\n").filter { $0.contains("devicectl device copy from") && !$0.contains("Documents/.shell-host.json") }
+        XCTAssertEqual(pulled, [], "Same-chain fast refresh must not pull romfs.img from device")
         let sent = xcrunCalls.split(separator: "\n").filter { $0.contains("devicectl device copy to") && !$0.contains("Documents/.theme-from-mac.json") }
         XCTAssertEqual(sent, [], "Same-chain fast refresh must not push data when local .img is absent")
     }

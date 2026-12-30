@@ -125,8 +125,8 @@ Each side writes its own file into the app's `Documents`, so neither can overwri
 | --- | --- | --- |
 | `.theme-from-mac.json` | the Mac launcher | the Mac's choices |
 | `.theme-from-device.json` | this app | only what was chosen here |
-| `.theme-picture.png` | this app | the photo chosen here, 1024 x 1024 |
-| `.shell-host.json` | this app | among others the installed name and picture, and whether this device has its own name or icon (`ShellHostBeacon`) |
+| `.theme-picture.png` | this app | the picture chosen here, 1024 x 1024: a photo, or the Mac's picture, which the Mac may replace later |
+| `.shell-host.json` | this app | among others the installed name and picture, and whether this device has its own name or icon (`ShellHostBeacon`). It is written only while the app runs, so the launcher keeps what it gave the app since then (`ShellLook.swift`) |
 
 Each option goes by itself: a choice made here wins, else the Mac's, else the default. **Use the Mac's setting** removes the choice.
 

@@ -60,6 +60,24 @@ import Testing
         #expect(AppearanceView.color(wide)?.hex == "#FF0000")
     }
 
+    /// Closed quickly, the system picker sends the color it was opened with. That is no choice, so a palette stays a palette.
+    @Test func anUnchangedColorFromThePickerIsNoChoice() {
+        #expect(AppearanceView.choice(ThemePalette.ocean.accent.cgColor(), over: .palette(.ocean)) == nil)
+        #expect(AppearanceView.choice(ThemePalette.ice.accent.cgColor(), over: .palette(.ocean)) == .custom(ThemePalette.ice.accent))
+    }
+
+    /// The cards of a settings page go with the page behind them. The standard background keeps the system's own.
+    @Test func theCardsFollowTheBackground() {
+        defer { LiveTheme.shared.colors = .standard }
+        LiveTheme.shared.colors = ThemeColors(accent: .palette(.ocean), background: .gray)
+        #expect(ShellPalette.card == nil)
+        for background in [ThemeBackground.black, .tinted] {
+            let colors = ThemeColors(accent: .palette(.ocean), background: background)
+            LiveTheme.shared.colors = colors
+            #expect(ShellPalette.card == colors.surfaceRaised.color)
+        }
+    }
+
     @Test func theSettingsRowShowsOnlyWhereTheAppCanChangeItsTheme() {
         #expect(!ShellActions().supportsTheme)
         #expect(ShellActions(onChangeTheme: { _ in }).supportsTheme)

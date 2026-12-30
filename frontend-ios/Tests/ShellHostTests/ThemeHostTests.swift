@@ -8,12 +8,17 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
 
 /// The theme files in the app's Documents: the Mac writes one, this app the other (frontend-ios/LauncherTheme/Schemas).
 @MainActor @Suite struct ThemeHostTests {
-    private final class Seen: @unchecked Sendable { var colors: [ThemeColors] = []; var log: [String] = [] }
+    private final class Seen: @unchecked Sendable { var colors: [ThemeColors] = []; var log: [String] = []; var icon = ThemeIcon.standard; var refuses = false }
 
     private func model(_ box: Sandbox, _ seen: Seen) -> ShellHostModel {
         var config = box.config()
         config.applyTheme = { seen.colors.append($0) }
         config.logLine = { seen.log.append($0) }
+        config.shownIcon = { seen.icon }
+        config.showIcon = { icon in
+            if seen.refuses { throw CocoaError(.featureUnsupported) }
+            seen.icon = icon
+        }
         return ShellHostModel(config: config, launcher: NoLauncher())
     }
     private func file(_ box: Sandbox, _ name: String) -> URL { box.appData.deletingLastPathComponent().appendingPathComponent(name) }
@@ -44,6 +49,46 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
         #expect(again.theme.device == ThemeOptions(accent: .palette(.orchid)), "kept when the app starts again")
         again.changeTheme(ThemeOptions())
         #expect(seen.colors.last == ThemeColors(accent: .palette(.violet), background: .tinted), "given back to the Mac")
+    }
+
+    @Test func anIconChosenHereShowsAtOnce() async throws {
+        let box = try Sandbox(), seen = Seen(), model = model(box, seen)
+        #expect(model.theme.shownIcon == .standard && model.theme.newIcon == nil)
+        model.changeTheme(ThemeOptions(icon: .builtIn("DPad")))
+        await model.iconChange?.value
+        #expect(seen.icon == .builtIn("DPad") && model.theme.shownIcon == .builtIn("DPad"))
+        #expect(try ThemeFile.decode(Data(contentsOf: file(box, ThemeFile.fromDevice))).options.icon == .builtIn("DPad"))
+    }
+
+    /// iOS shows an alert with every switch, so a new choice on the Mac waits for a tap.
+    @Test func theMacsNewIconWaitsForATap() async throws {
+        let box = try Sandbox(), seen = Seen()
+        try macSends(ThemeOptions(icon: .builtIn("OldTV")), box)
+        let model = model(box, seen)
+        #expect(seen.icon == .standard && model.theme.newIcon?.name == "OldTV")
+        model.changeTheme(ThemeOptions(background: .black))
+        await model.iconChange?.value
+        #expect(seen.icon == .standard, "a new background is not a yes to the icon")
+        model.useNewIcon()
+        await model.iconChange?.value
+        #expect(seen.icon == .builtIn("OldTV") && model.theme.newIcon == nil)
+        #expect(model.theme.device.icon == nil, "it still follows the Mac")
+    }
+
+    @Test func anIconIosRefusesSaysSoAndIsOfferedAgain() async throws {
+        let box = try Sandbox(), seen = Seen(), model = model(box, seen)
+        seen.refuses = true
+        model.changeTheme(ThemeOptions(icon: .builtIn("DPad")))
+        await model.iconChange?.value
+        #expect(model.theme.shownIcon == .standard && model.theme.newIcon?.name == "DPad")
+        #expect(model.notice != nil && seen.log.last?.contains("DPad") == true)
+    }
+
+    @Test func anIconThisAppDoesNotHaveIsNotOffered() throws {
+        let box = try Sandbox(), seen = Seen()
+        try macSends(ThemeOptions(icon: .builtIn("FromALaterVersion")), box)
+        let model = model(box, seen)
+        #expect(model.theme.newIcon == nil && seen.log.last?.contains("FromALaterVersion") == true)
     }
 
     @Test func aDamagedFileChangesNothingAndIsLogged() throws {

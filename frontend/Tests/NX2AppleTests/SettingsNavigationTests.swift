@@ -49,7 +49,7 @@ import XCTest
     func testEverySettingsCategoryExposesItsControls() throws {
         let expected: [(SettingsCategory, Set<String>)] = [
             (.general, ["set.category", "set.language", "set.defaultDisplay", "set.returnAfterPlay"]),
-            (.appearance, Set(ThemePalette.allCases.map { "appearance.palette." + $0.rawValue }).union(["appearance.background"])),
+            (.appearance, Set(ThemePalette.allCases.map { "appearance.palette." + $0.rawValue }).union(["appearance.background"]).union(BuiltInIcon.all.map { "appearance.icon." + $0.name })),
             (.library, ["set.folder", "saves.global.cloud", "players.add"]),
             (.controls, ["set.controls", "set.controllers", "sticks.custom", "set.padMerge"]),
             (.tools, ["set.xcodeChoose", "set.deps.expand", "set.repoAuto", "set.setup"])]
@@ -78,6 +78,24 @@ import XCTest
                 XCTAssertEqual(LiveTheme.shared.colors, ThemeColors(accent: .palette(.ocean), background: expected))
                 XCTAssertEqual(focus.focused, "appearance.background", "a new look keeps the place on the page")
             }
+        }
+    }
+
+    func testTheIPhonesIconIsChosenByController() throws {
+        defer { LiveTheme.shared.colors = .standard }
+        try withSettings(.appearance) { stores, focus, pad, _ in
+            for icon in BuiltInIcon.all.reversed() {
+                aim("appearance.icon." + icon.name, focus); pad.perform(.a); settle()
+                XCTAssertEqual(stores.theme.icon, icon.icon)
+            }
+        }
+    }
+
+    /// The pictures are the iPhone app's own, which the launcher carries with that app's source.
+    func testEveryIconHasItsPreviewAndATitleInEveryLanguage() {
+        for icon in BuiltInIcon.all {
+            XCTAssertNotNil(icon.preview, icon.name)
+            for language in Lang.allCases { XCTAssertFalse(icon.title(in: language.rawValue).isEmpty, icon.name) }
         }
     }
 

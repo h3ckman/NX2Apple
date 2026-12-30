@@ -20,6 +20,16 @@ import XCTest
         XCTAssertEqual(ThemeStore(defaults: defaults).options, store.options, "kept for the next start of the launcher")
     }
 
+    func testTheIPhonesIconIsKept() {
+        let defaults = TestDefaults.make("ThemeStoreTests")
+        let store = ThemeStore(defaults: defaults)
+        XCTAssertEqual(store.icon, .standard)
+        store.choose(.builtIn("DPad"))
+        XCTAssertEqual(ThemeStore(defaults: defaults).options, ThemeOptions(icon: .builtIn("DPad")))
+        store.choose(ThemeIcon.standard)
+        XCTAssertNil(defaults.object(forKey: ThemeStore.key))
+    }
+
     /// The iPhone app follows what is set here, and "nothing set" is today's look, so the standard choices leave no entry.
     func testTheStandardLookLeavesNoEntry() {
         let defaults = TestDefaults.make("ThemeStoreTests")

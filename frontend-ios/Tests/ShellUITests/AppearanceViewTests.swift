@@ -9,13 +9,13 @@ import Testing
 /// Settings > Appearance, driven through its controller targets, the same actions a tap runs.
 @MainActor @Suite(.serialized) struct AppearanceViewTests {
     @MainActor private final class Page {
-        var targets: [FocusTarget] = [], changes: [ThemeOptions] = []
+        var targets: [FocusTarget] = [], changes: [ThemeOptions] = [], usedNewIcon = 0
         private let window: NSWindow
 
         init(_ theme: ShellTheme) {
-            window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 1600), styleMask: .borderless, backing: .buffered, defer: false)
+            window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 420, height: 2200), styleMask: .borderless, backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
-            let view = AppearanceView(theme: theme, onChange: { [weak self] in self?.changes.append($0) })
+            let view = AppearanceView(theme: theme, onChange: { [weak self] in self?.changes.append($0) }, onUseNewIcon: { [weak self] in self?.usedNewIcon += 1 })
                 .coordinateSpace(name: "shell")
                 .onPreferenceChange(FocusTargets.self) { [weak self] in self?.targets = $0.filter { $0.frame.width > 1 } }
             window.contentView = NSHostingView(rootView: view)
@@ -40,13 +40,36 @@ import Testing
         #expect(!page.ids.contains("apr.color.useMac") && !page.ids.contains("apr.background.useMac"), "nothing to give back yet")
     }
 
+    @Test func everyIconIsReachedWithAController() throws {
+        let page = Page(ShellTheme()); defer { page.close() }
+        for icon in BuiltInIcon.all {
+            try page.press("apr.icon.\(icon.name)")
+            #expect(page.changes.last == ThemeOptions(icon: icon.icon))
+        }
+        #expect(!page.ids.contains("apr.icon.new") && !page.ids.contains("apr.icon.useMac"))
+    }
+
+    @Test func theMacsNewIconIsOffered() throws {
+        let page = Page(ShellTheme(mac: ThemeOptions(icon: .builtIn("DPad")))); defer { page.close() }
+        try page.press("apr.icon.new")
+        #expect(page.usedNewIcon == 1 && page.changes.isEmpty)
+        let shown = Page(ShellTheme(mac: ThemeOptions(icon: .builtIn("DPad")), shownIcon: .builtIn("DPad"))); defer { shown.close() }
+        #expect(!shown.ids.contains("apr.icon.new"))
+    }
+
+    @Test func everyIconHasItsPreview() {
+        for icon in BuiltInIcon.all { #expect(icon.preview != nil, "\(icon.name)") }
+    }
+
     @Test func aChoiceLeavesTheOtherOptionsOfThisDeviceAlone() throws {
-        let own = ThemeOptions(accent: .palette(.orchid), background: .black, icon: .builtIn("Gamepad"), name: AppName("Games"))
+        let own = ThemeOptions(accent: .palette(.orchid), background: .black, icon: .builtIn("Controller"), name: AppName("Games"))
         let page = Page(ShellTheme(mac: ThemeOptions(accent: .palette(.ocean)), device: own)); defer { page.close() }
         try page.press("apr.color.ice")
         #expect(page.changes.last == ThemeOptions(accent: .palette(.ice), background: .black, icon: own.icon, name: own.name))
         try page.press("apr.color.useMac")
         #expect(page.changes.last == ThemeOptions(background: .black, icon: own.icon, name: own.name))
+        try page.press("apr.icon.useMac")
+        #expect(page.changes.last == ThemeOptions(accent: .palette(.orchid), background: .black, name: own.name))
         try page.press("apr.background.useMac")
         #expect(page.changes.last == ThemeOptions(accent: .palette(.orchid), icon: own.icon, name: own.name))
     }

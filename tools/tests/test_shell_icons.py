@@ -3,6 +3,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import plistlib
+import re
 import shutil
 import struct
 import subprocess
@@ -55,7 +57,7 @@ class ShellIconsTests(unittest.TestCase):
             with mock.patch.object(icons, 'has_ios_runtime', return_value=False), mock.patch.object(icons.subprocess, 'run') as run:
                 self.assertTrue(icons.prepare_icons(spec, ROOT / 'frontend-ios'))
                 sizes = [int(call.args[0][2]) for call in run.call_args_list]
-            self.assertEqual(sizes, [120, 180, 152, 167])
+            self.assertEqual(sizes[:4], [120, 180, 152, 167])
             text = spec.read_text()
             self.assertNotIn('path: Gen/Assets.xcassets', text)
             self.assertNotIn('path: ${DM_SHELL_PACKAGE}/AppIcon.icon', text)
@@ -64,6 +66,29 @@ class ShellIconsTests(unittest.TestCase):
             self.assertIn('CFBundleIconFiles: [AppIcon60x60]', text)
             self.assertIn('CFBundleIconFiles: [AppIcon60x60, AppIcon76x76, AppIcon83.5x83.5]', text)
             self.assertIn('UIApplicationSceneManifest:', text)
+            self.assertNotIn('path: ${DM_SHELL_PACKAGE}/Icons', text)
+            self.assertNotIn('ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS', text)
+
+    def test_every_icon_can_be_chosen_with_and_without_a_runtime(self):
+        names = [i['name'] for i in json.loads((ROOT / 'frontend-ios/Icons/icons.json').read_text(encoding='utf-8'))]
+        # With one, Xcode compiles every icon it finds in the folder, so a new icon needs no change to a recipe.
+        for recipe, package in (('frontend-ios/Shell/project-shell.yml', '${DM_SHELL_PACKAGE}'), ('frontend-ios/Demo/project.yml', '..')):
+            text = (ROOT / recipe).read_text(encoding='utf-8')
+            self.assertRegex(text, r'- path: ' + re.escape(package) + r'/Icons .*\n +includes: \["\*\.icon"\]', recipe)
+            self.assertRegex(text, r'ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES', recipe)
+        with tempfile.TemporaryDirectory() as temp:
+            spec = Path(temp) / 'project.yml'
+            spec.write_text((ROOT / 'frontend-ios/Shell/project-shell.yml').read_text())
+            with mock.patch.object(icons, 'has_ios_runtime', return_value=False), mock.patch.object(icons.subprocess, 'run') as run:
+                icons.prepare_icons(spec, ROOT / 'frontend-ios')
+                written = {Path(call.args[0][-1]).name for call in run.call_args_list}
+            text = spec.read_text()
+            self.assertEqual(text.count('CFBundleAlternateIcons:'), 2, 'iPhone and iPad')
+            for name in names[1:]:
+                self.assertIn(f'{name}: {{CFBundleIconFiles: [Icon-{name}60x60]}}', text)
+                self.assertIn(f'{name}: {{CFBundleIconFiles: [Icon-{name}60x60, Icon-{name}76x76, Icon-{name}83.5x83.5]}}', text)
+                self.assertLessEqual({f'Icon-{name}60x60@3x.png', f'Icon-{name}76x76@2x.png'}, written)
+            self.assertNotIn('Icon-AppIcon', text, 'the default one is the primary icon')
 
     @unittest.skipUnless(sys.platform == 'darwin', 'PNG resizing uses macOS sips')
     def test_static_icons_are_real_pngs_at_device_icon_sizes(self):
@@ -107,6 +132,8 @@ class ShellIconsTests(unittest.TestCase):
                 shutil.copy2(ROOT / 'frontend-ios/Shell' / name, shell / name)
             shutil.copytree(ROOT / 'frontend-ios/AppIcon.icon', package / 'AppIcon.icon')
             shutil.copy2(ROOT / 'frontend-ios/AppIcon.png', package / 'AppIcon.png')
+            shutil.copytree(ROOT / 'frontend-ios/Icons', package / 'Icons')
+            shutil.copytree(ROOT / 'frontend-ios/Sources/ShellUI/Resources/Icons', package / 'Sources/ShellUI/Resources/Icons')
             # Compile the unchanged build pipeline without unrelated SDK requirements in the real UI package.
             names = ('ShellUI', 'ShellControllers', 'ShellHost')
             products = ','.join(f'.library(name:"{n}",targets:["{n}"])' for n in names)
@@ -117,7 +144,7 @@ class ShellIconsTests(unittest.TestCase):
             )
             for name in names:
                 source = package / 'Sources' / name
-                source.mkdir(parents=True)
+                source.mkdir(parents=True, exist_ok=True)
                 (source / 'Fixture.swift').write_text('public struct Fixture {}\n')
             (app / 'Shell-Bridging-Header.h').write_text('')
             (app / 'main.m').write_text(
@@ -147,6 +174,9 @@ class ShellIconsTests(unittest.TestCase):
             self.assertTrue((built / 'DmShell').is_file())
             self.assertTrue((built / f'Frameworks/{fw.name}/{fw.stem}').is_file())
             self.assertTrue((built / 'AppIcon60x60@3x.png').is_file())
+            info = plistlib.loads((built / 'Info.plist').read_bytes())
+            self.assertIn('DPad', info['CFBundleIcons']['CFBundleAlternateIcons'])
+            self.assertTrue((built / 'Icon-DPad60x60@3x.png').is_file())
             self.assertNotIn('CompileAssetCatalog', log)
             self.assertNotIn('generic/platform=iOS', log)
 

@@ -7,6 +7,7 @@ synthetic framework (a one-symbol dylib, no game code): the app embeds the frame
 LC_RPATH @executable_path/Frameworks, the frontend-ios package's resource bundles, its name and the chain in Info.plist, and a prepared
 project asks for the Increased Memory Limit (DM_ENTITLEMENTS= leaves it out). No game files, shaders or signing are involved.
 """
+import hashlib
 import json
 import os
 import plistlib
@@ -333,13 +334,18 @@ class ShellBuild(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout[-3000:])
         self.assertNotIn('CODE_SIGN_ENTITLEMENTS', (shell / 'Gen/dm.xcconfig').read_text())
 
+        # A name the project recipe could not hold as text, and the player's own picture
+        name = 'It\'s "Mine": $(HOME) ${USER} 1$ \\ 我的 🎮'
+        picture = root / 'picture.png'
+        subprocess.run(['sips', '-z', '1024', '1024', str(ROOT / 'frontend-ios/AppIcon.png'), '--out', str(picture)], check=True, capture_output=True)
+        picture_name = 'Picture-' + hashlib.sha256(picture.read_bytes()).hexdigest()[:16]
         r = run_script('--build', [fw], shell, FONT_PY=font_python(), DM_ENGINE_DIR=str(ENGINE),
-                       DM_SHELL_NAME='Shell Fixture', DM_BUNDLE_ID='org.nxnative.ci.shell')
+                       DM_SHELL_NAME=name, DM_SHELL_PICTURE=str(picture), DM_BUNDLE_ID='org.nxnative.ci.shell')
         log = (shell / 'build.log').read_text() if (shell / 'build.log').exists() else ''
         self.assertEqual(r.returncode, 0, r.stdout[-3000:] + log[-4000:])
         app = shell / 'dd/Build/Products/Release-iphoneos/DmShell.app'
         info = plistlib.loads((app / 'Info.plist').read_bytes())
-        self.assertEqual(info['CFBundleDisplayName'], 'Shell Fixture')
+        self.assertEqual(info['CFBundleDisplayName'], name)
         self.assertEqual(info['CFBundleIdentifier'], 'org.nxnative.ci.shell')
         self.assertIn('audio', info.get('UIBackgroundModes', []))
         self.assertNotIn('UIRequiresFullScreen', info)
@@ -356,7 +362,8 @@ class ShellBuild(unittest.TestCase):
             self.assertEqual(info['CFBundleIcons']['CFBundlePrimaryIcon']['CFBundleIconName'], 'AppIcon')
             self.assertTrue((app / 'Assets.car').is_file())
         names = [i['name'] for i in json.loads((ROOT / 'frontend-ios/Icons/icons.json').read_text(encoding='utf-8'))]
-        self.assertEqual(sorted(info['CFBundleIcons']['CFBundleAlternateIcons']), sorted(names[1:]))
+        self.assertEqual(sorted(info['CFBundleIcons']['CFBundleAlternateIcons']), sorted([*names[1:], picture_name]))
+        self.assertTrue((app / f'Look/{picture_name}.png').is_file(), 'the picture the app shows in its settings')
         self.assertEqual(info['UIApplicationSceneManifest']['UISceneConfigurations']['UIWindowSceneSessionRoleApplication'][0]['UISceneDelegateClassName'], 'SceneDelegate')
         self.assertTrue((app / f'Frameworks/{fw.name}/{fw.stem}').is_file())
         self.assertTrue((app / f'Frameworks/{fw.name}/game.manifest.json').is_file())
@@ -370,6 +377,17 @@ class ShellBuild(unittest.TestCase):
                          'the shell dlopens the game framework, it must not link it')
         exported = subprocess.run(['nm', '-gU', str(app / 'DmShell')], capture_output=True, text=True, check=False).stdout
         self.assertIn('_dm_shell_return_to_library', exported, 'the shell executable must export _dm_shell_return_to_library for front_ios.m dlsym')
+
+    def test_a_picture_that_cannot_be_an_icon_is_refused(self):
+        root = Path(tempfile.mkdtemp()).resolve()
+        self.addCleanup(shutil.rmtree, root)
+        small = root / 'small.png'
+        subprocess.run(['sips', '-z', '512', '512', str(ROOT / 'frontend-ios/AppIcon.png'), '--out', str(small)], check=True, capture_output=True)
+        for picture in (small, root / 'missing.png'):
+            r = run_script('--prepare-xcode', [framework(root / picture.stem)], root / 'shell', FONT_PY=font_python(), DM_ENGINE_DIR=str(ENGINE),
+                           DM_SHELL_PICTURE=str(picture))
+            self.assertNotEqual(r.returncode, 0, r.stdout)
+            self.assertIn(f'DM_SHELL_PICTURE must be a 1024 x 1024 PNG: {picture}', r.stdout)
 
 
 class ShellCpuTarget(unittest.TestCase):

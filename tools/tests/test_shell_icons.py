@@ -79,11 +79,16 @@ class ShellIconsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             spec = Path(temp) / 'project.yml'
             spec.write_text((ROOT / 'frontend-ios/Shell/project-shell.yml').read_text())
+            own = 'Picture-0123456789abcdef'   # the player's own picture, where build_shell.sh puts it
+            (spec.parent / 'Gen/Look').mkdir(parents=True)
+            (spec.parent / f'Gen/Look/{own}.png').write_bytes(b'')
             with mock.patch.object(icons, 'has_ios_runtime', return_value=False), mock.patch.object(icons.subprocess, 'run') as run:
                 icons.prepare_icons(spec, ROOT / 'frontend-ios')
                 written = {Path(call.args[0][-1]).name for call in run.call_args_list}
             text = spec.read_text()
             self.assertEqual(text.count('CFBundleAlternateIcons:'), 2, 'iPhone and iPad')
+            self.assertIn(f'{own}: {{CFBundleIconFiles: [{own}60x60]}}', text)
+            self.assertLessEqual({f'{own}60x60@3x.png', f'{own}83.5x83.5@2x.png'}, written)
             for name in names[1:]:
                 self.assertIn(f'{name}: {{CFBundleIconFiles: [Icon-{name}60x60]}}', text)
                 self.assertIn(f'{name}: {{CFBundleIconFiles: [Icon-{name}60x60, Icon-{name}76x76, Icon-{name}83.5x83.5]}}', text)

@@ -363,7 +363,7 @@ class ShellBuild(unittest.TestCase):
             self.assertTrue((app / 'Assets.car').is_file())
         names = [i['name'] for i in json.loads((ROOT / 'frontend-ios/Icons/icons.json').read_text(encoding='utf-8'))]
         self.assertEqual(sorted(info['CFBundleIcons']['CFBundleAlternateIcons']), sorted([*names[1:], picture_name]))
-        self.assertTrue((app / f'Look/{picture_name}.png').is_file(), 'the picture the app shows in its settings')
+        self.assertEqual((app / f'Look/{picture_name}.png').read_bytes(), picture.read_bytes(), 'the picture itself, which the app hands back to a Mac')
         self.assertEqual(info['UIApplicationSceneManifest']['UISceneConfigurations']['UIWindowSceneSessionRoleApplication'][0]['UISceneDelegateClassName'], 'SceneDelegate')
         self.assertTrue((app / f'Frameworks/{fw.name}/{fw.stem}').is_file())
         self.assertTrue((app / f'Frameworks/{fw.name}/game.manifest.json').is_file())

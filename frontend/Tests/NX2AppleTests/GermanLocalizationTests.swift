@@ -24,7 +24,7 @@ final class GermanLocalizationTests: IsolatedDefaultsTestCase {
         "launch.opt.DM_NVN_ANISO.2", "launch.opt.DM_NVN_ANISO.4", "launch.opt.DM_NVN_ANISO.8", "launch.opt.DM_NVN_ANISO.16",
         "switch2.badge",   // the console's name
         "nxkit.name", "nxkit.version",   // the engine's name and its version number
-        "ios.ui.switch2Badge", "appearance.system", "settings.language.system", "sort.name",   // the console's name, System, Name
+        "ios.ui.switch2Badge", "appearance.system", "settings.language.system", "sort.name", "appearance.name",   // the console's name, System, Name
         // Steam Controller names and button labels, and Touchscreen, read the same in German.
         "controls.steam.title", "controls.steam.Guide", "controls.steam.mode.4", "controls.steam.L4", "controls.steam.L5", "controls.steam.R4", "controls.steam.R5",
         "console.mapping.place.Plus", "console.mapping.place.Minus",   // the Switch's Plus and Minus buttons, as German writes them

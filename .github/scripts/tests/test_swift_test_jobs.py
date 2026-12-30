@@ -111,6 +111,9 @@ class SwiftTestJobs(unittest.TestCase):
                 ('.github/scripts/run_swift_tests_sharded.py', 'false', 'true'),
                 ('.github/scripts/build_gfx_tests_ci.py', 'true', 'false'),
                 ('.github/scripts/run_host_tests_ci.py', 'true', 'false'),
+                ('frontend-ios/LauncherTheme/Sources/LauncherTheme/ThemeFile.swift', 'true', 'true'),
+                ('frontend-ios/ColorTokensKit/Package.swift', 'true', 'true'),
+                ('frontend-ios/Icons/icons.json', 'true', 'false'),
                 ('patches/0001-x.patch', 'true', 'true'),
                 ('README.md', 'false', 'false'),
             ):

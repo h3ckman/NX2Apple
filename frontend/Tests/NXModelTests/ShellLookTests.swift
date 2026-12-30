@@ -37,6 +37,9 @@ final class ShellLookTests: XCTestCase {
         var root = "", commands: [String] = [], environments: [[String: String]] = [], decisions: [ShellLookDecision] = [], asked: [String] = []
         /// Words of a devicectl command that fails, as with a locked iPhone.
         var refuses: String?
+        /// An app ID that another team has registered.
+        var taken: String?
+        private var signed = ShellLibrary.defaultBundleID
         /// Called with the words of every command.
         var hears: (String) -> Void = { _ in }
         var project: [String: String] { environments.last ?? [:] }
@@ -71,6 +74,8 @@ final class ShellLookTests: XCTestCase {
                 try? Data("CODE_SIGN_ENTITLEMENTS = x".utf8).write(to: URL(fileURLWithPath: project + "/Gen/dm.xcconfig"))
                 try? Data("com.apple.developer.kernel.increased-memory-limit".utf8).write(to: URL(fileURLWithPath: project + "/Gen/DmShell.entitlements"))
             } else if a.first == "xcodebuild" {
+                signed = a.first { $0.hasPrefix("PRODUCT_BUNDLE_IDENTIFIER=") }.map { String($0.dropFirst(26)) } ?? signed
+                if signed == taken { return ProcessResult(status: 65, out: "error: No profiles for '\(signed)' were found") }
                 try? fm.createDirectory(atPath: value("-derivedDataPath") + "/Build/Products/Release-iphoneos/DmShell.app", withIntermediateDirectories: true)
             } else if words.contains("list devices") {
                 json(["devices": ["PHONE-A", "PHONE-B"].map { ["hardwareProperties": ["udid": $0, "reality": "physical", "platform": "iOS"],
@@ -83,12 +88,13 @@ final class ShellLookTests: XCTestCase {
             } else if words.contains("device copy from") {
                 do { try fm.copyItem(atPath: documents + "/" + value("--source"), toPath: value("--destination")) } catch { return ProcessResult(status: 1, out: "ERROR: no such file") }
             } else if words.contains("device copy to") {
+                guard fm.fileExists(atPath: documents) else { return ProcessResult(status: 1, out: "ERROR: the app is not installed") }
                 let to = documents + "/" + value("--destination")
                 try? fm.createDirectory(atPath: (to as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
                 try? fm.removeItem(atPath: to)
                 try? fm.copyItem(atPath: value("--source"), toPath: to)
             } else if words.contains("device install app") {
-                try? fm.createDirectory(atPath: device + "/" + ShellLibrary.defaultBundleID + "/Documents", withIntermediateDirectories: true)
+                try? fm.createDirectory(atPath: device + "/" + signed + "/Documents", withIntermediateDirectories: true)
             }
             return ProcessResult()
         }
@@ -194,6 +200,45 @@ final class ShellLookTests: XCTestCase {
         XCTAssertEqual(try String(contentsOfFile: path(onDevice(".from-mac")), encoding: .utf8), "standard", "back to the standard look")
     }
 
+    /// The app writes its status when it opens, so after an install or a new look it says what was true before.
+    func testAQuickInstallKnowsWhatTheAppWasGivenSinceItLastOpened() throws {
+        let phone = Phone(), named = ShellLook(name: "New")
+        install(installer(phone))
+        func builds(_ i: ShellInstaller) -> Int { phone.commands = []; XCTAssertTrue(install(i).ok); return phone.ran("xcodebuild") }
+        func colors() throws -> String { try String(contentsOfFile: path(onDevice(".from-mac")), encoding: .utf8) }
+
+        try phoneSays()
+        XCTAssertEqual(builds(installer(phone, mac: named)), 1)
+        XCTAssertEqual(builds(installer(phone, mac: named)), 0, "not opened yet, but the name is there")
+        XCTAssertEqual(builds(installer(phone)), 1, "the old name again, which only the status still has")
+
+        install(installer(phone, macFile: "violet"))
+        install(installer(phone))
+        XCTAssertEqual(try colors(), "standard", "the status names no look, although one was sent")
+        try phoneSays(macLook: ShellLook.digest(Data("ocean".utf8)))
+        install(installer(phone, macFile: "violet"))
+        XCTAssertEqual(builds(installer(phone, macFile: "ocean")), 0)
+        XCTAssertEqual(try colors(), "ocean")
+    }
+
+    /// The default app ID belongs to another team, and this Mac does not know yet that the iPhone's app has the team's own.
+    func testTheChoicesOfAnAppUnderTheTeamsOwnIDWin() throws {
+        let phone = Phone(), own = ShellLibrary.teamVariant(team: team)
+        phone.taken = bundle
+        try write("devices/PHONE-A/\(own)/Documents/.from-device", JSONEncoder().encode(Choices(name: "Phone's")))
+        XCTAssertTrue(install(installer(phone, mac: ShellLook(name: "Mac's"))).ok)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Phone's")
+        XCTAssertEqual(ShellHotInstall.projectLook(root: path("shell")), ShellLook(name: "Phone's"))
+        XCTAssertEqual(phone.asked, [])
+
+        try write("devices/PHONE-B/\(own)/Documents/.from-device", Data("{".utf8))
+        try fm.removeItem(atPath: path("shell"))
+        phone.commands = []
+        XCTAssertFalse(install(installer(phone, device: "PHONE-B")).ok, "stopped at the question")
+        XCTAssertEqual(phone.asked.count, 1)
+        XCTAssertEqual(phone.ran("device install app"), 0)
+    }
+
     func testAnIphoneThatCannotBeReadIsAskedAboutAndNeverOverruledSilently() throws {
         try write(onDevice(".from-device"), JSONEncoder().encode(Choices(name: "Phone's")))
         let phone = Phone(), i = installer(phone, mac: ShellLook(name: "Mac's"))
@@ -222,6 +267,8 @@ final class ShellLookTests: XCTestCase {
         XCTAssertEqual(phone.asked.count, 1)
         let missing = install(installer(phone, device: "PHONE-B", mac: ShellLook(name: "x", picture: "fedcba9876543210")))
         XCTAssertFalse(missing.ok, "the Mac's own picture is gone")
+        XCTAssertEqual(missing.message, L10n.string("shell.look.pictureMissing", .en))
+        XCTAssertEqual(phone.asked.count, 1, "which is no question about the iPhone")
         XCTAssertEqual(phone.ran("build_shell.sh"), 0)
     }
 
@@ -319,6 +366,64 @@ final class ShellLookTests: XCTestCase {
         XCTAssertEqual(phone.ran("device install app"), 1)
         XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Family")
         XCTAssertEqual(try ThemeFile.decode(Data(contentsOf: URL(fileURLWithPath: path(onDevice(ThemeFile.fromMac))))).options.name, AppName("Family"))
+    }
+
+    @MainActor func testApplyInstallsWhenOnlyAnOldStatusHasTheName() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        let l = launcher(phone), installed = ThemeStore.Applying.done(String(format: l.build.t("appearance.apply.installed"), "PHONE-A"))
+        l.theme.choose(AppName("Family")!)
+        XCTAssertEqual(apply(l), installed)
+        l.theme.choose(.standard as AppName)
+        XCTAssertEqual(apply(l), installed, "the app was not opened, so its status still has this name")
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "NX2Apple")
+        XCTAssertEqual(apply(l), .done(String(format: l.build.t("appearance.apply.sent"), "PHONE-A")))
+        try phoneSays(name: "Another Mac's")
+        XCTAssertEqual(apply(l), installed)
+    }
+
+    @MainActor func testAChoiceMadeDuringApplyIsNotCalledDone() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        let l = launcher(phone)
+        l.theme.choose(.palette(.ocean))
+        phone.hears = { words in
+            guard words.contains("device copy to"), l.theme.accent != .palette(.violet) else { return }
+            DispatchQueue.main.sync { MainActor.assumeIsolated {
+                l.theme.choose(.palette(.violet))
+                XCTAssertEqual(l.theme.applying, .running)
+            } }
+        }
+        XCTAssertEqual(apply(l), .idle)
+    }
+
+    @MainActor func testApplyAsksOnce() throws {
+        let phone = Phone()
+        install(installer(phone))
+        try phoneSays()
+        try write(onDevice(ThemeFile.fromDevice), Data("{".utf8))
+        let l = launcher(phone)
+        l.theme.choose(AppName("Family")!)
+        var asked = 0
+        let answers = l.theme.$question.sink { question in
+            guard question != nil else { return }
+            asked += 1
+            DispatchQueue.main.async { l.theme.answer(.useMac) }
+        }
+        XCTAssertEqual(apply(l), .done(String(format: l.build.t("appearance.apply.installed"), "PHONE-A")))
+        XCTAssertEqual(asked, 1)
+        XCTAssertEqual(phone.project["DM_SHELL_NAME"], "Family")
+        answers.cancel()
+    }
+
+    @MainActor func testApplyToAnIphoneWithoutTheAppSaysWhatToDo() {
+        let phone = Phone()
+        install(installer(phone))
+        let l = launcher(phone)
+        l.target.installDevice = "PHONE-B"
+        XCTAssertEqual(apply(l), .failed(l.build.t("appearance.apply.noGames")))
     }
 
     @MainActor func testApplySaysWhatWentWrong() throws {

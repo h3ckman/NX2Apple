@@ -156,6 +156,20 @@ private struct NoLauncher: GameLauncher { func launch(_ game: LaunchableGame) as
         #expect(seen.icon == icon && next.theme.newIcon == nil)
     }
 
+    /// The Mac keeps only its latest picture, so this one must not depend on it any more.
+    @Test func theMacsPictureChosenHereIsKeptHere() throws {
+        let box = try Sandbox(), seen = Seen(), png = Data("the Mac's".utf8), icon = ThemePicture.icon(png), built = file(box, "built.png")
+        guard case .picture(let digest) = icon else { return }
+        try png.write(to: built)
+        try macSends(ThemeOptions(icon: icon), box)
+        seen.installed = InstalledLook(name: "NX2Apple", picture: digest, pictureFile: built)
+        let model = model(box, seen)
+        #expect(!FileManager.default.fileExists(atPath: file(box, ThemeFile.devicePicture).path), "it is still the Mac's")
+        model.changeTheme(ThemeOptions(icon: icon))
+        #expect(try Data(contentsOf: file(box, ThemeFile.devicePicture)) == png)
+        #expect(model.theme.device.icon == icon)
+    }
+
     @Test func aPictureThatCannotBeSavedIsNotChosen() throws {
         let box = try Sandbox(), seen = Seen(), model = model(box, seen)
         try FileManager.default.createDirectory(at: file(box, ThemeFile.devicePicture), withIntermediateDirectories: true)

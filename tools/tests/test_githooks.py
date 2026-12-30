@@ -56,6 +56,11 @@ class ChecksFor(unittest.TestCase):
         self.assertEqual(names(['.github/workflows/tests.yml']), [])
         self.assertEqual(names(['frontend-ios/Package.swift']), ['iOS shell (slow)'])
 
+    def test_the_packages_both_apps_use_run_both_checks(self):
+        for path in ('frontend-ios/LauncherTheme/Package.swift', 'frontend-ios/ColorTokensKit/Package.swift'):
+            with self.subTest(path=path):
+                self.assertEqual(names([path]), ['Mac launcher (slow)', 'iOS shell (slow)'])
+
     def test_qt_does_not_match_the_mac_launcher(self):
         self.assertNotIn('Mac launcher (slow)', names(['frontend-qt/x.py']))
 

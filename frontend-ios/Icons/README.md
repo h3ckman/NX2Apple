@@ -10,6 +10,8 @@ The player picks one of these in Settings > Appearance, on the iPhone or on the 
 
 To change an icon, edit its drawing and run the same command. To remove one, delete its drawing and its entry and run it again. A player who had chosen it gets the default icon.
 
+After adding or removing one, run `xcodegen generate --spec frontend-ios/Demo/project.yml` too. The demo app's Xcode project names each icon.
+
 Do not edit what the command writes: the `.icon` folders and `previews.json` here, the previews in [`Sources/ShellUI/Resources/Icons`](../Sources/ShellUI/Resources/Icons) and the list in [`BuiltInIcons.swift`](../LauncherTheme/Sources/LauncherTheme/BuiltInIcons.swift). `python3 tools/app_icons.py --check` fails when they are out of date, and [`tools/tests/test_app_icons.py`](../../tools/tests/test_app_icons.py) runs it.
 
 ## The drawing

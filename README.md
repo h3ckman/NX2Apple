@@ -139,6 +139,9 @@ at the top. On its side you can switch with one tap between Cover Flow and a Swi
   keep playing smoothly alongside your games.
 - **Change Cover.** Use **Change Cover…** to pick custom artwork and adjust it with the interactive
   `16:9` pinch-and-pan cropper.
+- **Make it yours.** **Settings > Appearance** on the Mac and in the iPhone app picks a color palette or any color, the
+  background, one of nine app icons or your own picture, and the app's name on the Home Screen. The iPhone follows the Mac until
+  you choose something on the iPhone.
 - **Controller or keyboard.** The whole app works from a controller: the D-pad and stick move, A
   picks, B goes back, X opens the settings and Y lists the controllers. A hardware keyboard works the
   same way.

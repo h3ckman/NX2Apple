@@ -92,6 +92,11 @@ of a large game takes a few minutes. The same steps run without the window:
     NSPortBuilder --install-shell --framework <path> --archive <games/TITLEID folder> --title-id <id> \
         --name <name> --device <udid> --team <team> --repo <repo> [--shell-root <dir>] [--python <path>]
 
+**Settings > Appearance** chooses the look of both apps, and the iPhone app's name, icon and picture. Every install brings the
+choice along. **Apply to iPhone** sends it at once, and signs and installs the app again when its name or picture changed, because
+iOS lets no app change those itself. What the player chose on the iPhone wins there. When the launcher cannot read that choice, it
+asks before it installs its own. The files and the rules are in [frontend-ios/README.md](../frontend-ios/README.md#theme).
+
 The first time, turn on Developer Mode on the device and trust the developer
 under Settings → General → VPN & Device Management. With a free Apple ID the
 profile expires after seven days, and **Re-sign** on the game renews it. The devices and teams are
@@ -290,6 +295,9 @@ sizes and the animation durations. `python3 tools/design_tokens.py` writes
 `Sources/NXLauncher/Generated/DesignTokens.swift` from it (the enums `DS.Color`, `DS.Font`, `DS.Space`,
 `DS.Radius`, `DS.Control` and `DS.Motion`). Commit both. `tools/tests/test_design_tokens.py` fails when the Swift
 file is stale. Do not edit the generated file by hand.
+
+The accent and the backgrounds follow the player's theme. `DS.Color` reads them from the `LauncherTheme` package, which both apps
+share, see [Theme](../frontend-ios/README.md#theme).
 
 Screens compose the components in `Sources/NXLauncher/DesignComponents.swift` instead of styling text themselves:
 

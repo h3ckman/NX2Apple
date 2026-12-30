@@ -112,6 +112,30 @@ Play on a playable game builds a `LaunchableGame` (title ID, name, manifest, bun
 
 `--host` runs `ShellHostView` on the fixture bundles in `Tests/ShellHostTests/Fixtures/Games` (the Xcode app carries them as its `Games` folder, the package executable takes `--games-dir <folder>`): playable, needs game data, app update (another chain and a newer OS) and broken (no framework, damaged manifest, manifest without keys, damaged settings list). They hold no game data and no pictures (`.gitignore` keeps images out, the tests draw their own). Marker files in a temporary app-data folder make most of them playable, and launching is the stub. `--select <title ID>` picks the first game. A build with `SWIFT_ACTIVE_COMPILATION_CONDITIONS='$(inherited) HOST_DEFAULT'` starts in host mode without arguments (for installing on a device), and `--samples` brings the sample games back.
 
+## Theme
+
+**Settings > Appearance** in both apps chooses an accent, a background, the app's icon and its name. The options, the palettes, the
+readable shades of any color and the file format are in the `LauncherTheme` package, which the Mac launcher uses too. Its color
+math is ColorTokensKit, a copy in `ColorTokensKit/`.
+
+Each side writes its own file into the app's `Documents`, so neither can overwrite the other. The format is
+[theme.schema.json](LauncherTheme/Schemas/theme.schema.json).
+
+| File | Written by | Holds |
+| --- | --- | --- |
+| `.theme-from-mac.json` | the Mac launcher | the Mac's choices |
+| `.theme-from-device.json` | this app | only what was chosen here |
+| `.theme-picture.png` | this app | the photo chosen here, 1024 x 1024 |
+| `.shell-host.json` | this app | among others the installed name and picture, and whether this device has its own name or icon (`ShellHostBeacon`) |
+
+Each option goes by itself: a choice made here wins, else the Mac's, else the default. **Use the Mac's setting** removes the choice.
+
+- **Colors and background** show at once. Every color is read from `LiveTheme` when a view draws. Do not keep one in a `let`.
+- **Icon.** A built-in icon chosen here switches at once. One the Mac chose waits for a tap on **Use the new icon**, because iOS
+  shows an alert with every switch. How to add an icon: [Icons/README.md](Icons/README.md).
+- **Name and own picture.** iOS lets no app change its name or add an icon, so they wait for the next install from the Mac.
+  `build_shell.sh` takes them as `DM_SHELL_NAME` and `DM_SHELL_PICTURE`. An app that no Mac launcher installed does not offer them.
+
 ## Layouts
 
 Only the available size decides, never the device model, idiom or orientation (`ShellLayout` in `LibraryView.swift`):

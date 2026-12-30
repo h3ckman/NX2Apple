@@ -78,6 +78,15 @@ import Testing
         }
     }
 
+    /// The portrait library fades its artwork into black, today's look, and into the page when the page has a color of its own.
+    @Test func theLibraryFadesIntoTheBackground() {
+        defer { LiveTheme.shared.colors = .standard }
+        for (background, expected) in [(ThemeBackground.gray, "#000000"), (.black, "#000000"), (.tinted, ThemeColors(accent: .palette(.ocean), background: .tinted).page.hex)] {
+            LiveTheme.shared.colors = ThemeColors(accent: .palette(.ocean), background: background)
+            #expect(ShellPalette.backdrop == ThemeColor(hex: expected)!.color, "\(background)")
+        }
+    }
+
     @Test func theSettingsRowShowsOnlyWhereTheAppCanChangeItsTheme() {
         #expect(!ShellActions().supportsTheme)
         #expect(ShellActions(onChangeTheme: { _ in }).supportsTheme)

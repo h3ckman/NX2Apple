@@ -49,6 +49,14 @@ public enum ShellStrings {
     public static var bundle: Bundle { captureBundle ?? .module }
     static func text(_ key: String.LocalizationValue) -> String { String(localized: key, bundle: bundle) }
 
+    /// iOS lists this app by the name it was installed with, so the steps say that one.
+    static let appName = InstalledLook(info: Bundle.main.infoDictionary ?? [:]).name
+    static func shortcutsStep(appName: String = appName) -> String { text("In Shortcuts, search for \(appName) and select the Launch Game action.") }
+    static func homeButtonNote(appName: String = appName) -> String { text("Add \(appName) under Home Button Override.") }
+    static func homeButtonStep(appName: String = appName) -> String {
+        text("By default on iOS, holding the controller Home button opens the Apple Games app. To let this app use it, go to Settings > General > Game Controller > Home Button Override, then add \(appName).")
+    }
+
     /// A text of a game's `launcher.json` (section, label, note, option label) in the player's language. The file is English and
     /// not ours to change, so the catalog is keyed by that English text. The key is used as it is (a `%` in a note is not a format).
     /// A text with no entry, and an empty one, stays as it is: the player reads English, never a key. `bundle` is a language's

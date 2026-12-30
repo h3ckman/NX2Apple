@@ -128,13 +128,6 @@ import Testing
         #expect(page.changes.last == ThemeOptions(accent: .palette(.ice)))
     }
 
-    /// An empty field follows the Mac, and a name that cannot be used is not saved.
-    @Test func whatIsTypedBecomesAName() {
-        #expect(AppearanceView.nameChange("  ") == .some(nil))
-        #expect(AppearanceView.nameChange(" Kids ") == .some(AppName("Kids")))
-        #expect(AppearanceView.nameChange(String(repeating: "x", count: 31)) == nil)
-    }
-
     @Test func aCropForAnIconIsASquarePng() throws {
         let context = try #require(CGContext(data: nil, width: 400, height: 200, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
                                              bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))

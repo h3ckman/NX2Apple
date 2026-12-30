@@ -3649,66 +3649,66 @@
         }
       }
     },
-    "Add NX2Apple under Home Button Override.": {
+    "Add %@ under Home Button Override.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "NX2Apple unter „Home-Taste überschreiben“ hinzufügen."
+            "value": "%@ unter „Home-Taste überschreiben“ hinzufügen."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Add NX2Apple under Home Button Override."
+            "value": "Add %@ under Home Button Override."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Añade NX2Apple en Anulación del botón de inicio."
+            "value": "Añade %@ en Anulación del botón de inicio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajoutez NX2Apple dans Remplacement du bouton d’accueil."
+            "value": "Ajoutez %@ dans Remplacement du bouton d’accueil."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi NX2Apple in Sostituzione tasto Home."
+            "value": "Aggiungi %@ in Sostituzione tasto Home."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「ホームボタンの優先設定」に NX2Apple を追加します。"
+            "value": "「ホームボタンの優先設定」に %@ を追加します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "‘홈 버튼 재정의’에 NX2Apple을 추가합니다."
+            "value": "‘홈 버튼 재정의’에 %@을 추가합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adicione o NX2Apple em Substituição do Botão de Início."
+            "value": "Adicione o %@ em Substituição do Botão de Início."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lägg till NX2Apple under Åsidosätt hemknapp."
+            "value": "Lägg till %@ under Åsidosätt hemknapp."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在“主屏幕按钮覆盖”中添加 NX2Apple。"
+            "value": "在“主屏幕按钮覆盖”中添加 %@。"
           }
         }
       }
@@ -3965,6 +3965,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "调整封面"
+          }
+        }
+      }
+    },
+    "Adjust icon": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol anpassen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjust icon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar icono"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuster l’icône"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regola icona"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイコンを調整"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아이콘 조절"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajustar ícone"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Justera symbolen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调整图标"
           }
         }
       }
@@ -4669,6 +4733,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "App 图标"
+          }
+        }
+      }
+    },
+    "App name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Name"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App name"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom de l’app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome dell’app"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ名"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 이름"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome do app"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appens namn"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 名称"
           }
         }
       }
@@ -7233,66 +7361,66 @@
         }
       }
     },
-    "By default on iOS, holding the controller Home button opens the Apple Games app. To let NX2Apple use it, go to Settings > General > Game Controller > Home Button Override, then add NX2Apple.": {
+    "By default on iOS, holding the controller Home button opens the Apple Games app. To let this app use it, go to Settings > General > Game Controller > Home Button Override, then add %@.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Standardmäßig öffnet langes Drücken der Home-Taste am Controller unter iOS die Apple-Spiele-App. Um sie in NX2Apple zu nutzen, wähle „Einstellungen > Allgemein > Gamecontroller > Home-Taste überschreiben“ und füge NX2Apple hinzu."
+            "value": "Standardmäßig öffnet langes Drücken der Home-Taste am Controller unter iOS die Apple-Spiele-App. Um sie in dieser App zu nutzen, wähle „Einstellungen > Allgemein > Gamecontroller > Home-Taste überschreiben“ und füge %@ hinzu."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "By default on iOS, holding the controller Home button opens the Apple Games app. To let NX2Apple use it, go to Settings > General > Game Controller > Home Button Override, then add NX2Apple."
+            "value": "By default on iOS, holding the controller Home button opens the Apple Games app. To let this app use it, go to Settings > General > Game Controller > Home Button Override, then add %@."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "De forma predeterminada en iOS, mantener pulsado el botón de inicio del mando abre la app Juegos de Apple. Para usarlo en NX2Apple, ve a Ajustes > General > Mando de videojuegos > Anulación del botón de inicio y añade NX2Apple."
+            "value": "De forma predeterminada en iOS, mantener pulsado el botón de inicio del mando abre la app Juegos de Apple. Para usarlo en esta app, ve a Ajustes > General > Mando de videojuegos > Anulación del botón de inicio y añade %@."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Par défaut sur iOS, maintenir le bouton d’accueil de la manette ouvre l’app Jeux d’Apple. Pour l’utiliser dans NX2Apple, accédez à Réglages > Général > Manette de jeu > Remplacement du bouton d’accueil, puis ajoutez NX2Apple."
+            "value": "Par défaut sur iOS, maintenir le bouton d’accueil de la manette ouvre l’app Jeux d’Apple. Pour l’utiliser dans cette app, accédez à Réglages > Général > Manette de jeu > Remplacement du bouton d’accueil, puis ajoutez %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Per impostazione predefinita su iOS, tenere premuto il tasto Home del controller apre l’app Giochi di Apple. Per usarlo in NX2Apple, vai in Impostazioni > Generali > Controller di gioco > Sostituzione tasto Home e aggiungi NX2Apple."
+            "value": "Per impostazione predefinita su iOS, tenere premuto il tasto Home del controller apre l’app Giochi di Apple. Per usarlo in questa app, vai in Impostazioni > Generali > Controller di gioco > Sostituzione tasto Home e aggiungi %@."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS の標準設定では、コントローラーのホームボタン長押しで純正「ゲーム」アプリが開きます。NX2Apple で使うには、「設定 > 一般 > ゲームコントローラ > ホームボタンの優先設定」でアプリを追加し NX2Apple を選択してください。"
+            "value": "iOS の標準設定では、コントローラーのホームボタン長押しで純正「ゲーム」アプリが開きます。このアプリで使うには、「設定 > 一般 > ゲームコントローラ > ホームボタンの優先設定」でアプリを追加し %@ を選択してください。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 기본 설정에서는 컨트롤러 홈 버튼을 길게 누르면 기본 ‘게임’ 앱이 열립니다. NX2Apple에서 사용하려면 ‘설정 > 일반 > 게임 컨트롤러 > 홈 버튼 재정의’에서 앱을 추가하고 NX2Apple을 선택하세요."
+            "value": "iOS 기본 설정에서는 컨트롤러 홈 버튼을 길게 누르면 기본 ‘게임’ 앱이 열립니다. 이 앱에서 사용하려면 ‘설정 > 일반 > 게임 컨트롤러 > 홈 버튼 재정의’에서 앱을 추가하고 %@을 선택하세요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Por padrão no iOS, segurar o botão de Início do controle abre o app Jogos da Apple. Para usá-lo no NX2Apple, acesse Ajustes > Geral > Controle de Videogame > Substituição do Botão de Início e adicione o NX2Apple."
+            "value": "Por padrão no iOS, segurar o botão de Início do controle abre o app Jogos da Apple. Para usá-lo neste app, acesse Ajustes > Geral > Controle de Videogame > Substituição do Botão de Início e adicione o %@."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Som standard i iOS öppnas Apples Spel-app när du håller in handkontrollens hemknapp. För att låta NX2Apple använda den går du till Inställningar > Allmänt > Spelkontroll > Åsidosätt hemknapp och lägger till NX2Apple."
+            "value": "Som standard i iOS öppnas Apples Spel-app när du håller in handkontrollens hemknapp. För att låta den här appen använda den går du till Inställningar > Allmänt > Spelkontroll > Åsidosätt hemknapp och lägger till %@."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS 默认会将长按手柄主屏幕按钮用于打开系统自带的“游戏”App。若要用于返回启动器，请前往“设置 > 通用 > 手柄控制器”，在“主屏幕按钮”下方的“主屏幕按钮覆盖”中添加并选择 NX2Apple。"
+            "value": "iOS 默认会将长按手柄主屏幕按钮用于打开系统自带的“游戏”App。若要用于返回启动器，请前往“设置 > 通用 > 手柄控制器”，在“主屏幕按钮”下方的“主屏幕按钮覆盖”中添加并选择 %@。"
           }
         }
       }
@@ -12605,6 +12733,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "拖动与双指缩放适配 16:9，双击重置。"
+          }
+        }
+      }
+    },
+    "Drag and pinch to fit the square. Double-tap to reset.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehen und zoomen, bis es in das Quadrat passt. Zum Zurücksetzen doppeltippen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag and pinch to fit the square. Double-tap to reset."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra y pellizca para ajustar al cuadrado. Toca dos veces para restablecer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser et pincez pour cadrer dans le carré. Touchez deux fois pour réinitialiser."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascina e pizzica per adattare al quadrato. Tocca due volte per ripristinare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグとピンチで正方形に合わせます。ダブルタップでリセット。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "드래그하고 확대·축소하여 정사각형에 맞추세요. 두 번 탭하면 초기화됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arraste e faça o gesto de pinça para ajustar ao quadrado. Toque duas vezes para redefinir."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dra och nyp för att passa kvadraten. Dubbeltryck för att återställa."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动与双指缩放以适配正方形，双击重置。"
           }
         }
       }
@@ -19521,66 +19713,66 @@
         }
       }
     },
-    "In Shortcuts, search for NX2Apple and select the Launch Game action.": {
+    "In Shortcuts, search for %@ and select the Launch Game action.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suche in Kurzbefehle nach NX2Apple und wähle die Aktion „Launch Game“."
+            "value": "Suche in Kurzbefehle nach %@ und wähle die Aktion „Launch Game“."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Shortcuts, search for NX2Apple and select the Launch Game action."
+            "value": "In Shortcuts, search for %@ and select the Launch Game action."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En Atajos, busca NX2Apple y selecciona la acción Launch Game."
+            "value": "En Atajos, busca %@ y selecciona la acción Launch Game."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dans Raccourcis, recherchez NX2Apple et choisissez l’action Launch Game."
+            "value": "Dans Raccourcis, recherchez %@ et choisissez l’action Launch Game."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In Comandi Rapidi, cerca NX2Apple e seleziona l’azione Launch Game."
+            "value": "In Comandi Rapidi, cerca %@ e seleziona l’azione Launch Game."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「ショートカット」で NX2Apple を検索し、「Launch Game」アクションを選びます。"
+            "value": "「ショートカット」で %@ を検索し、「Launch Game」アクションを選びます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "단축어 앱에서 NX2Apple을 검색하고 Launch Game 동작을 선택합니다."
+            "value": "단축어 앱에서 %@을 검색하고 Launch Game 동작을 선택합니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "No app Atalhos, busque por NX2Apple e selecione a ação Launch Game."
+            "value": "No app Atalhos, busque por %@ e selecione a ação Launch Game."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sök efter NX2Apple i Genvägar och välj åtgärden Launch Game."
+            "value": "Sök efter %@ i Genvägar och välj åtgärden Launch Game."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "跳转到「快捷指令」后搜索 NX2Apple，选择「Launch Game」操作。"
+            "value": "跳转到「快捷指令」后搜索 %@，选择「Launch Game」操作。"
           }
         }
       }
@@ -28861,6 +29053,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "手机夹式手柄"
+          }
+        }
+      }
+    },
+    "Photo…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写真…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사진…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foto …"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "照片…"
           }
         }
       }
@@ -39809,6 +40065,70 @@
         }
       }
     },
+    "The app’s name and a picture of your own need an app that NX2Apple on a Mac installed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Namen der App und ein eigenes Bild muss die App von NX2Apple auf einem Mac installiert worden sein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app’s name and a picture of your own need an app that NX2Apple on a Mac installed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para cambiar el nombre de la app o usar una imagen propia, la app debe haberse instalado con NX2Apple en un Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour changer le nom de l’app ou utiliser votre propre image, l’app doit avoir été installée par NX2Apple sur un Mac."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per cambiare il nome dell’app o usare una tua immagine, l’app deve essere stata installata da NX2Apple su un Mac."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリの名前や自分の画像を使うには、MacのNX2Appleからインストールしたアプリが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "앱 이름과 내 사진을 사용하려면 Mac의 NX2Apple에서 설치한 앱이어야 합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para mudar o nome do app ou usar uma imagem sua, o app precisa ter sido instalado pelo NX2Apple em um Mac."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "För appens namn och en egen bild måste appen ha installerats av NX2Apple på en Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要更改 App 名称或使用自己的图片，App 必须由 Mac 上的 NX2Apple 安装。"
+          }
+        }
+      }
+    },
     "The cloud save for %@ could not be read right now. You can play with this device's save without overwriting the cloud file.": {
       "localizations": {
         "de": {
@@ -39873,66 +40193,66 @@
         }
       }
     },
-    "The colors and background of this app.": {
+    "The colors, background, icon and name of this app.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Farben und Hintergrund dieser App."
+            "value": "Farben, Hintergrund, Symbol und Name dieser App."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The colors and background of this app."
+            "value": "The colors, background, icon and name of this app."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los colores y el fondo de esta app."
+            "value": "Los colores, el fondo, el icono y el nombre de esta app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les couleurs et l’arrière-plan de cette app."
+            "value": "Les couleurs, l’arrière-plan, l’icône et le nom de cette app."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I colori e lo sfondo di questa app."
+            "value": "I colori, lo sfondo, l’icona e il nome di questa app."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このアプリの色と背景です。"
+            "value": "このアプリの色、背景、アイコン、名前です。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "이 앱의 색상과 배경입니다."
+            "value": "이 앱의 색상, 배경, 아이콘, 이름입니다."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As cores e o fundo deste app."
+            "value": "As cores, o fundo, o ícone e o nome deste app."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appens färger och bakgrund."
+            "value": "Appens färger, bakgrund, symbol och namn."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "此 App 的颜色和背景。"
+            "value": "此 App 的颜色、背景、图标和名称。"
           }
         }
       }
@@ -43137,6 +43457,70 @@
         }
       }
     },
+    "Use 1 to 30 characters.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwende 1 bis 30 Zeichen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use 1 to 30 characters."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa de 1 a 30 caracteres."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez de 1 à 30 caractères."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa da 1 a 30 caratteri."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1〜30文字で入力してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1~30자로 입력하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use de 1 a 30 caracteres."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Använd 1 till 30 tecken."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请使用 1 至 30 个字符。"
+          }
+        }
+      }
+    },
     "Use Settings folder": {
       "localizations": {
         "de": {
@@ -43969,6 +44353,70 @@
         }
       }
     },
+    "Waiting for your Mac. Open NX2Apple there and choose Apply to iPhone, or install any game.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf deinen Mac. Öffne dort NX2Apple und wähle „Auf iPhone anwenden“ oder installiere ein beliebiges Spiel."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for your Mac. Open NX2Apple there and choose Apply to iPhone, or install any game."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a tu Mac. Abre NX2Apple allí y elige «Aplicar al iPhone», o instala cualquier juego."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de votre Mac. Ouvrez-y NX2Apple et choisissez « Appliquer à l’iPhone », ou installez n’importe quel jeu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa del Mac. Apri NX2Apple sul Mac e scegli “Applica all’iPhone”, oppure installa un gioco qualsiasi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macを待っています。MacでNX2Appleを開いて「iPhoneに適用」を選ぶか、いずれかのゲームをインストールしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac을 기다리는 중입니다. Mac에서 NX2Apple을 열고 ‘iPhone에 적용’을 선택하거나 아무 게임이나 설치하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aguardando seu Mac. Abra o NX2Apple nele e escolha “Aplicar ao iPhone” ou instale qualquer jogo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Väntar på din Mac. Öppna NX2Apple där och välj ”Använd på iPhone”, eller installera valfritt spel."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在等待你的 Mac。请在 Mac 上打开 NX2Apple 并选择“应用到 iPhone”，或安装任意游戏。"
+          }
+        }
+      }
+    },
     "What each button sends in games.": {
       "localizations": {
         "de": {
@@ -44797,6 +45245,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "检测到本地已有自备金手指文件，已保留原文件未被覆盖。"
+          }
+        }
+      }
+    },
+    "Your picture": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Bild"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your picture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu imagen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre image"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La tua immagine"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の画像"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 사진"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua imagem"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Din bild"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的图片"
           }
         }
       }

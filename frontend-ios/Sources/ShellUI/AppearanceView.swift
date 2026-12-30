@@ -2,11 +2,15 @@ import ImageIO
 import LauncherTheme
 import SwiftUI
 
-/// Settings > Appearance: this app's colors, background and icon. An option follows the Mac until it is chosen here, each on its own.
+/// Settings > Appearance: this app's colors, background, icon and name. An option follows the Mac until it is chosen here, each on its own.
 struct AppearanceView: View {
     let theme: ShellTheme
     let onChange: (ThemeOptions) -> Void
     var onUseNewIcon: () -> Void = {}
+    var onChoosePicture: () -> Void = {}
+    var onModalPresentedChange: (Bool) -> Void = { _ in }
+    @State private var naming = false
+    @State private var draftName = ""
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.shellFocus) private var focus
     @ScaledMetric(relativeTo: .caption) private var swatchWidth = 84
@@ -20,6 +24,7 @@ struct AppearanceView: View {
                 colors
                 backgrounds
                 icons
+                name
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
@@ -32,6 +37,18 @@ struct AppearanceView: View {
         .tint(ShellPalette.cream)
         .preferredColorScheme(.dark)
         .accessibilityIdentifier("appearance.view")
+        .onChange(of: naming) { _, presented in onModalPresentedChange(presented) }
+        .onDisappear { onModalPresentedChange(false) }
+        .alert(ShellStrings.text("App name"), isPresented: $naming) {
+            TextField(ShellStrings.text("Name"), text: $draftName)
+            Button(ShellStrings.text("Save")) {
+                if let name = AppName(draftName) { choose { $0.name = name } }
+            }
+            .disabled(AppName(draftName) == nil)
+            Button(ShellStrings.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(ShellStrings.text("Use 1 to 30 characters."))
+        }
     }
 
     private var colors: some View {
@@ -91,7 +108,9 @@ struct AppearanceView: View {
     private var icons: some View {
         Section {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: swatchWidth), spacing: 14)], spacing: 16) {
-                ForEach(BuiltInIcon.all) { icon in tile(icon) }
+                ForEach(BuiltInIcon.all) { icon in tile(icon.icon, id: icon.name) }
+                ForEach(ownPictures, id: \.self) { digest in tile(.picture(digest), id: digest) }
+                if theme.macCanInstall { choosePicture }
             }
             .padding(.vertical, 8)
             if let new = theme.newIcon {
@@ -100,7 +119,7 @@ struct AppearanceView: View {
                         picture(new, size: 32)
                         Text(ShellStrings.text("Use the new icon"))
                         Spacer()
-                        Text(Self.name(new)).foregroundStyle(.secondary)
+                        Text(Self.title(new)).foregroundStyle(.secondary)
                     }
                     .contentShape(Rectangle())
                 }
@@ -111,14 +130,74 @@ struct AppearanceView: View {
         } header: {
             Text(ShellStrings.text("App icon"))
         } footer: {
-            source(ownChoice: theme.device.icon != nil)
+            VStack(alignment: .leading, spacing: 6) {
+                if theme.waitsForPicture { waiting("icon") }
+                source(ownChoice: theme.device.icon != nil)
+                if !theme.macCanInstall { Text(ShellStrings.text("The app’s name and a picture of your own need an app that NX2Apple on a Mac installed.")) }
+            }
         }
     }
 
+    @ViewBuilder private var name: some View {
+        if theme.macCanInstall {
+            let edit = { draftName = theme.resolved.name.text; naming = true }
+            Section {
+                Button(action: edit) {
+                    HStack {
+                        Label(ShellStrings.text("Name"), systemImage: "character.cursor.ibeam").labelStyle(SettingsRowLabelStyle())
+                        Spacer()
+                        Text(verbatim: theme.resolved.name.text).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("appearance.name")
+                .shellTarget("apr.name", action: edit)
+                if theme.device.name != nil { useMac("name") { $0.name = nil } }
+            } header: {
+                Text(ShellStrings.text("App name"))
+            } footer: {
+                VStack(alignment: .leading, spacing: 6) {
+                    if theme.waitsForName { waiting("name") }
+                    source(ownChoice: theme.device.name != nil)
+                }
+            }
+        }
+    }
+
+    /// An app cannot change its own name or add an icon to itself.
+    private func waiting(_ option: String) -> some View {
+        Label(ShellStrings.text("Waiting for your Mac. Open NX2Apple there and choose Apply to iPhone, or install any game."), systemImage: "clock")
+            .labelStyle(.titleAndIcon)
+            .accessibilityIdentifier("appearance.\(option).waiting")
+    }
+
+    /// The picture in this app, then the one chosen here that still waits for the Mac.
+    private var ownPictures: [String] {
+        var all = [theme.installed.picture].compactMap(\.self)
+        if case .picture(let digest) = theme.device.icon, !all.contains(digest) { all.append(digest) }
+        return all
+    }
+
+    private var choosePicture: some View {
+        Button(action: onChoosePicture) {
+            VStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 15).strokeBorder(.white.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .overlay { Image(systemName: "photo.badge.plus").font(.title3).foregroundStyle(ShellPalette.cream) }
+                    .frame(width: 64, height: 64)
+                Text(ShellStrings.text("Photo…")).shellText(13, .regular, relativeTo: .footnote)
+                    .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("appearance.icon.choose")
+        .shellTarget("apr.icon.choose", action: onChoosePicture)
+    }
+
     /// The check is on the icon that is on the Home Screen now.
-    private func tile(_ icon: BuiltInIcon) -> some View {
-        let selected = theme.shownIcon == icon.icon
-        let pick = { choose { $0.icon = icon.icon } }
+    private func tile(_ icon: ThemeIcon, id: String) -> some View {
+        let selected = theme.shownIcon == icon
+        let pick = { choose { $0.icon = icon } }
         return Button(action: pick) {
             VStack(spacing: 8) {
                 picture(icon, size: 64)
@@ -130,22 +209,25 @@ struct AppearanceView: View {
                             Image(systemName: "checkmark.circle.fill").font(.body.weight(.bold)).foregroundStyle(.black, .white).offset(x: 6, y: 6)
                         }
                     }
-                Text(Self.name(icon)).shellText(13, selected ? .semibold : .regular, relativeTo: .footnote)
+                Text(Self.title(icon)).shellText(13, selected ? .semibold : .regular, relativeTo: .footnote)
                     .foregroundStyle(selected ? .primary : .secondary)
                     .lineLimit(1).minimumScaleFactor(0.7)
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Self.name(icon))
+        .accessibilityLabel(Self.title(icon))
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("appearance.icon.\(icon.name)")
-        .shellTarget("apr.icon.\(icon.name)", action: pick)
+        .accessibilityIdentifier("appearance.icon.\(id)")
+        .shellTarget("apr.icon.\(id)", action: pick)
     }
 
-    @ViewBuilder private func picture(_ icon: BuiltInIcon, size: CGFloat) -> some View {
-        if let preview = icon.preview {
-            Image(decorative: preview, scale: 1).resizable().frame(width: size, height: size)
+    @ViewBuilder private func picture(_ icon: ThemeIcon, size: CGFloat) -> some View {
+        switch icon {
+        case .builtIn:
+            if let preview = BuiltInIcon(icon)?.preview { Image(decorative: preview, scale: 1).resizable().frame(width: size, height: size) }
+        case .picture(let digest):
+            OwnPicture(file: theme.pictures[digest]).frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size * 0.23))
         }
     }
 
@@ -207,7 +289,9 @@ struct AppearanceView: View {
         onChange(options)
     }
 
-    static func name(_ icon: BuiltInIcon) -> String { icon.title(in: ShellStrings.bundle.preferredLocalizations.first ?? "en") }
+    static func title(_ icon: ThemeIcon) -> String {
+        BuiltInIcon(icon)?.title(in: ShellStrings.bundle.preferredLocalizations.first ?? "en") ?? ShellStrings.text("Your picture")
+    }
 
     static func name(_ palette: ThemePalette) -> String {
         switch palette {
@@ -236,6 +320,27 @@ struct AppearanceView: View {
         case .ready: ShellStrings.text("This color looks like the one for ready games.")
         case .warning: ShellStrings.text("This color looks like the one for warnings.")
         case .error: ShellStrings.text("This color looks like the one for errors.")
+        }
+    }
+}
+
+/// The player's own picture, read once per file and small, since the chosen one is 1024 pixels wide.
+private struct OwnPicture: View {
+    let file: URL?
+    @State private var image: CGImage?
+
+    var body: some View {
+        ZStack {
+            Color.white.opacity(0.1)
+            if let image { Image(decorative: image, scale: 1).resizable() } else { Image(systemName: "photo").foregroundStyle(.secondary) }
+        }
+        .task(id: file) {
+            guard let file else { image = nil; return }
+            image = await Task.detached {
+                CGImageSourceCreateWithURL(file as CFURL, nil).flatMap {
+                    CGImageSourceCreateThumbnailAtIndex($0, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 192] as CFDictionary)
+                }
+            }.value
         }
     }
 }

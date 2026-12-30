@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import LauncherTheme
 import ShellUI
 
 /// Reads `ExpirationDate` from the app's `embedded.mobileprovision` so players using a 7-day free Apple ID signature
@@ -229,7 +230,7 @@ public enum ProvisioningProfile {
 public struct ShellHostBeacon: Codable, Equatable, Sendable {
     public static let fileName = ".shell-host.json"
     public static let currentSchema = 1
-    public static let currentGlueVersion = 3
+    public static let currentGlueVersion = 4
 
     public var schema: Int
     public var glueVersion: Int
@@ -240,10 +241,17 @@ public struct ShellHostBeacon: Codable, Equatable, Sendable {
     public var expiresAtEpoch: Int64?
     public var allowsHotPush: Bool?
     public var certSHA1: String?
+    /// The app's name on the Home Screen, and the digest of the player's own picture in it.
+    public var name: String?
+    public var picture: String?
+    /// The player chose a name or an icon on this device, so the Mac fetches that choice before it installs the app again.
+    public var ownLook: Bool?
+    /// The first 16 hexadecimal digits of the SHA-256 of the Mac's theme file here. nil: there is none.
+    public var macLook: String?
 
     public init(schema: Int = Self.currentSchema, glueVersion: Int = Self.currentGlueVersion, bundleID: String, teamID: String,
                 chain: String, version: String, expiresAtEpoch: Int64? = nil, allowsHotPush: Bool? = nil,
-                certSHA1: String? = nil) {
+                certSHA1: String? = nil, name: String? = nil, picture: String? = nil, ownLook: Bool? = nil, macLook: String? = nil) {
         self.schema = schema
         self.glueVersion = glueVersion
         self.bundleID = bundleID
@@ -253,7 +261,16 @@ public struct ShellHostBeacon: Codable, Equatable, Sendable {
         self.expiresAtEpoch = expiresAtEpoch
         self.allowsHotPush = allowsHotPush
         self.certSHA1 = certSHA1
+        self.name = name
+        self.picture = picture
+        self.ownLook = ownLook
+        self.macLook = macLook
     }
+
+    private static let updates = DispatchQueue(label: "shell-host-beacon", qos: .utility)
+
+    /// Writes the file in the background, one write after the other, so the last one has the latest state.
+    public static func update(in documents: URL) { updates.async { write(to: documents) } }
 
     public static func write(to documents: URL, bundle: Bundle = .main, glueVersion: Int = Self.currentGlueVersion,
                              environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -267,13 +284,26 @@ public struct ShellHostBeacon: Codable, Equatable, Sendable {
         let expires = ProvisioningProfile.bundledExpiration(bundle: bundle, fileManager: fm).map { Int64($0.timeIntervalSince1970.rounded()) }
         let allowsHot = ProvisioningProfile.bundledAllowsHotFrameworkLoading(bundle: bundle, environment: environment, fileManager: fm)
         let certSHA1 = ProvisioningProfile.bundledSigningCertificateSHA1(bundle: bundle, fileManager: fm)
+        let look = InstalledLook(info: info)
+        let macLook = (try? Data(contentsOf: documents.appendingPathComponent(ThemeFile.fromMac))).map { digest($0) }
         let beacon = ShellHostBeacon(glueVersion: glueVersion, bundleID: bundleID, teamID: teamID,
                                      chain: chain, version: version, expiresAtEpoch: expires,
-                                     allowsHotPush: allowsHot, certSHA1: certSHA1)
+                                     allowsHotPush: allowsHot, certSHA1: certSHA1,
+                                     name: look.name, picture: look.picture, ownLook: ownLook(in: documents, fileManager: fm), macLook: macLook)
         guard let data = try? JSONEncoder().encode(beacon) else { return }
         try? fm.createDirectory(at: documents, withIntermediateDirectories: true)
         try? data.write(to: documents.appendingPathComponent(fileName), options: .atomic)
     }
+
+    /// A file that cannot be read counts as a choice: the Mac then reads it itself and asks the player before it overrules it.
+    private static func ownLook(in documents: URL, fileManager fm: FileManager) -> Bool {
+        let file = documents.appendingPathComponent(ThemeFile.fromDevice)
+        guard fm.fileExists(atPath: file.path) else { return false }
+        guard let reading = try? ThemeFile.decode(Data(contentsOf: file)) else { return true }
+        return reading.options.name != nil || reading.options.icon != nil || !Set(reading.unreadable).isDisjoint(with: ["name", "icon"])
+    }
+
+    private static func digest(_ data: Data) -> String { SHA256.hash(data: data).prefix(8).map { String(format: "%02x", $0) }.joined() }
 }
 
 /// Pure user-space Mach-O `LC_CODE_SIGNATURE` reader so `Documents/Frameworks/DmGame<ID>.framework` is checked before `dlopen`

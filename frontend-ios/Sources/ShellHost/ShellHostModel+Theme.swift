@@ -11,9 +11,12 @@ extension ShellHostModel {
 
     /// Reads both files and shows their colors. A file that cannot be read leaves that side's choices as they were.
     func loadTheme() {
+        let before = theme.mac
         theme = ShellTheme(mac: readTheme(ThemeFile.fromMac, keeping: theme.mac),
                            device: readTheme(ThemeFile.fromDevice, keeping: theme.device) ?? ThemeOptions(),
-                           shownIcon: config.shownIcon())
+                           shownIcon: config.shownIcon(), installed: config.installedLook())
+        findPictures()
+        if let before, theme.mac != before { config.lookSaved() }
         config.applyTheme(theme.resolved.colors)
         if case .builtIn = theme.resolved.icon, BuiltInIcon(theme.resolved.icon) == nil {
             config.logLine("theme: this app has no icon \(theme.resolved.icon), so it keeps \(theme.shownIcon)")
@@ -24,19 +27,45 @@ extension ShellHostModel {
     public func changeTheme(_ device: ThemeOptions) {
         let choseIcon = device.icon != theme.device.icon
         theme.device = device
+        findPictures()
         config.applyTheme(theme.resolved.colors)
         if choseIcon { useNewIcon() }
         do {
             try ThemeFile.encode(device).write(to: documents.appendingPathComponent(ThemeFile.fromDevice), options: .atomic)
+            config.lookSaved()
         } catch {
             config.logLine("theme: \(ThemeFile.fromDevice) could not be written: \(error.localizedDescription)")
             notice = hostText("Your choice could not be saved. It lasts until the app closes.")
         }
     }
 
+    /// Chooses the player's own picture (`ThemePicture.png`). The Mac fetches the file and builds it into the app at its next install.
+    public func usePicture(_ png: Data) {
+        do {
+            try png.write(to: documents.appendingPathComponent(ThemeFile.devicePicture), options: .atomic)
+        } catch {
+            config.logLine("theme: \(ThemeFile.devicePicture) could not be written: \(error.localizedDescription)")
+            notice = hostText("The picture could not be saved. Free up some space and try again.")
+            return
+        }
+        var device = theme.device
+        device.icon = ThemePicture.icon(png)
+        changeTheme(device)
+    }
+
+    /// The picture in this app, and the one chosen here that still waits for the Mac.
+    private func findPictures() {
+        theme.pictures = [:]
+        if case .picture(let digest) = theme.device.icon {
+            let file = documents.appendingPathComponent(ThemeFile.devicePicture)
+            if FileManager.default.fileExists(atPath: file.path) { theme.pictures[digest] = file }
+        }
+        if let digest = theme.installed.picture, let file = theme.installed.pictureFile { theme.pictures[digest] = file }
+    }
+
     /// Puts the chosen icon on the Home Screen.
     public func useNewIcon() {
-        guard let icon = theme.newIcon?.icon else { return }
+        guard let icon = theme.newIcon else { return }
         theme.shownIcon = icon
         iconChange = Task { [weak self, config] in
             var failure: (any Error)?
@@ -72,7 +101,7 @@ extension ShellHostModel {
 extension ShellHostConfig {
     @MainActor public static func systemShownIcon() -> ThemeIcon {
         #if canImport(UIKit)
-        return UIApplication.shared.alternateIconName.map(ThemeIcon.builtIn) ?? .standard
+        return UIApplication.shared.alternateIconName.map(ThemeIcon.init(systemName:)) ?? .standard
         #else
         return .standard
         #endif
@@ -80,8 +109,7 @@ extension ShellHostConfig {
 
     @MainActor public static func systemShowIcon(_ icon: ThemeIcon) async throws {
         #if canImport(UIKit)
-        guard case .builtIn(let name) = icon else { throw CocoaError(.featureUnsupported) }
-        try await UIApplication.shared.setAlternateIconName(icon == .standard ? nil : name)
+        try await UIApplication.shared.setAlternateIconName(icon == .standard ? nil : icon.systemName)
         #else
         throw CocoaError(.featureUnsupported)
         #endif

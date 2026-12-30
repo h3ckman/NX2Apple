@@ -118,16 +118,14 @@ private func withCStrings<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeP
         // The shader chain the host was compiled with (build_shell.sh writes DMChain): a framework built for another one needs an app update
         let chain = (info["DMChain"] as? String).map { "b-" + $0 }
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
-        Task.detached(priority: .utility) {
-            ShellHostBeacon.write(to: documents)
-        }
+        ShellHostBeacon.update(in: documents)
         let frameworks = Bundle.main.privateFrameworksURL ?? Bundle.main.bundleURL.appendingPathComponent("Frameworks", isDirectory: true)
         #if os(iOS) && !targetEnvironment(simulator)
         let supportsHotLoading: @Sendable () -> Bool = { ProvisioningProfile.bundledAllowsHotFrameworkLoading() }
         #else
         let supportsHotLoading: @Sendable () -> Bool = { true }
         #endif
-        let config = ShellHostConfig(
+        var config = ShellHostConfig(
             gamesRoot: frameworks,
             appDataRoot: ShellHostConfig.defaultAppDataRoot(),
             hotFrameworksRoot: ShellHostConfig.defaultHotFrameworksRoot(),
@@ -141,6 +139,7 @@ private func withCStrings<R>(_ strings: [String], _ body: (UnsafePointer<UnsafeP
             },
             supportsHotFrameworkLoading: supportsHotLoading
         )
+        config.lookSaved = { ShellHostBeacon.update(in: documents) }
         let model = ShellHostModel(config: config, launcher: EngineGameLauncher(), picker: DocumentFolderPicker(),
                                    certificatePicker: DocumentCertificatePicker(),
                                    cheatPicker: DocumentCheatFilePicker(),

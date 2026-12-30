@@ -566,6 +566,8 @@ public struct ShellActions {
     public var onChangeTheme: ((ThemeOptions) -> Void)?
     /// Puts the chosen icon on the Home Screen, when the Mac chose it and this app still shows another one.
     public var onUseNewIcon: (() -> Void)?
+    /// Chooses the player's own picture as the icon, a file from `ThemePicture.png`.
+    public var onUsePicture: ((Data) -> Void)?
 
     public var supportsTheme: Bool { onChangeTheme != nil }
 
@@ -644,7 +646,8 @@ public struct ShellActions {
                 onCancelSaveImport: ((_ gameID: String, _ token: String) -> Void)? = nil,
                 onExportSave: (@MainActor (_ gameID: String) async -> SaveExportOutcome)? = nil,
                 onChangeTheme: ((ThemeOptions) -> Void)? = nil,
-                onUseNewIcon: (() -> Void)? = nil) {
+                onUseNewIcon: (() -> Void)? = nil,
+                onUsePicture: ((Data) -> Void)? = nil) {
         self.onSelect = onSelect
         self.onPlay = onPlay
         self.onChange = onChange
@@ -708,5 +711,6 @@ public struct ShellActions {
         self.onExportSave = onExportSave
         self.onChangeTheme = onChangeTheme
         self.onUseNewIcon = onUseNewIcon
+        self.onUsePicture = onUsePicture
     }
 }

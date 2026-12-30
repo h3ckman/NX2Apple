@@ -1,26 +1,60 @@
 import CoreGraphics
+import LauncherTheme
 import SwiftUI
 #if canImport(PhotosUI)
 import PhotosUI
 #endif
 
-/// Active state for an interactive 16:9 cover crop session.
-public struct CoverCropSession: Identifiable {
-    public let id: UUID
-    public let gameID: String
-    public let gameTitle: String
-    public let image: CGImage
+/// What the cropped photo is for.
+enum CoverCropTarget: Equatable {
+    case cover(gameID: String)
+    case appIcon
 
-    public init(id: UUID = UUID(), gameID: String, gameTitle: String, image: CGImage) {
-        self.id = id
-        self.gameID = gameID
-        self.gameTitle = gameTitle
-        self.image = image
+    var shape: CoverCropShape {
+        switch self {
+        case .cover: .cover
+        case .appIcon: .icon
+        }
     }
 }
 
-/// Interactive full-screen 16:9 cover cropper supporting drag, pinch zoom, double-tap reset and re-picking.
+/// The frame a photo is cropped to, and the file that comes out.
+public enum CoverCropShape: Sendable {
+    /// 16:9, a JPEG.
+    case cover
+    /// Square, the PNG an app icon needs.
+    case icon
+
+    var aspectRatio: CGFloat { self == .cover ? CoverCropViewport.aspectRatio : 1 }
+    /// Before the first layout.
+    var standardSize: CGSize { self == .cover ? CGSize(width: 320, height: 180) : CGSize(width: 320, height: 320) }
+    var title: String { self == .cover ? ShellStrings.text("Adjust Cover") : ShellStrings.text("Adjust icon") }
+    var hint: String {
+        self == .cover ? ShellStrings.text("Drag and pinch to fit 16:9. Double-tap to reset.")
+                       : ShellStrings.text("Drag and pinch to fit the square. Double-tap to reset.")
+    }
+
+    func render(_ image: CGImage, viewport: CoverCropViewport, viewportSize: CGSize) -> Data? {
+        switch self {
+        case .cover: return CoverImageProcessor.renderCroppedJPEG(from: image, viewport: viewport, viewportSize: viewportSize)
+        case .icon:
+            let frame = viewport.cropRect(imageSize: CGSize(width: image.width, height: image.height), viewportSize: viewportSize)
+            return image.cropping(to: frame.integral).flatMap { try? ThemePicture.png($0) }
+        }
+    }
+}
+
+/// Active state for an interactive crop session.
+struct CoverCropSession: Identifiable {
+    let id = UUID()
+    let target: CoverCropTarget
+    let gameTitle: String
+    let image: CGImage
+}
+
+/// Interactive full-screen photo cropper supporting drag, pinch zoom, double-tap reset and re-picking.
 public struct CoverCropView: View {
+    public let shape: CoverCropShape
     public let gameTitle: String
     public let initialImage: CGImage
     public let allowsPhotoRepick: Bool
@@ -49,12 +83,14 @@ public struct CoverCropView: View {
     private let frameCornerRadius: CGFloat = 14
 
     public init(
+        shape: CoverCropShape = .cover,
         gameTitle: String,
         image: CGImage,
         allowsPhotoRepick: Bool = true,
         onConfirm: @escaping (Data) -> Void,
         onCancel: @escaping () -> Void
     ) {
+        self.shape = shape
         self.gameTitle = gameTitle
         self.initialImage = image
         self.allowsPhotoRepick = allowsPhotoRepick
@@ -99,7 +135,7 @@ public struct CoverCropView: View {
 
     private var topBar: some View {
         VStack(spacing: compactHeight ? 2 : 4) {
-            Text(ShellStrings.text("Adjust Cover"))
+            Text(shape.title)
                 .shellText(compactHeight ? 15.5 : 17, .semibold, relativeTo: .headline)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -114,7 +150,7 @@ public struct CoverCropView: View {
             }
             Text(loadError
                  ? ShellStrings.text("This image could not be opened. Choose a different photo.")
-                 : ShellStrings.text("Drag and pinch to fit 16:9. Double-tap to reset."))
+                 : shape.hint)
                 .shellText(compactHeight ? 12 : 12.5, .regular, relativeTo: .footnote)
                 .foregroundStyle(loadError ? ShellPalette.attention : .white.opacity(0.65))
                 .lineLimit(compactHeight ? 1 : 2)
@@ -130,7 +166,7 @@ public struct CoverCropView: View {
     private var cropCanvas: some View {
         GeometryReader { geometry in
             let canvasSize = geometry.size
-            let cropSize = Self.cropFrameSize(in: canvasSize)
+            let cropSize = Self.cropFrameSize(in: canvasSize, shape: shape)
             let active = liveViewport(for: cropSize)
             let displayW = imageSize.width * active.scale
             let displayH = imageSize.height * active.scale
@@ -304,11 +340,11 @@ public struct CoverCropView: View {
         )
     }
 
-    static func cropFrameSize(in canvasSize: CGSize) -> CGSize {
+    static func cropFrameSize(in canvasSize: CGSize, shape: CoverCropShape = .cover) -> CGSize {
         let maxW = max(120, canvasSize.width - 40)
         let maxH = max(68, canvasSize.height - 32)
-        let width = min(maxW, maxH * CoverCropViewport.aspectRatio)
-        return CGSize(width: width, height: width / CoverCropViewport.aspectRatio)
+        let width = min(maxW, maxH * shape.aspectRatio)
+        return CGSize(width: width, height: width / shape.aspectRatio)
     }
 
     private func liveViewport(for cropSize: CGSize) -> CoverCropViewport {
@@ -327,21 +363,17 @@ public struct CoverCropView: View {
 
     private func confirmCrop() {
         guard !exporting else { return }
-        let cropSize = lastCropSize.width > 0 ? lastCropSize : CGSize(width: 320, height: 180)
+        let cropSize = lastCropSize.width > 0 ? lastCropSize : shape.standardSize
         let finalViewport = liveViewport(for: cropSize)
-        let sourceImage = image
+        let sourceImage = image, shape = shape
         exporting = true
         Task {
-            let jpeg = await Task.detached(priority: .userInitiated) {
-                CoverImageProcessor.renderCroppedJPEG(
-                    from: sourceImage,
-                    viewport: finalViewport,
-                    viewportSize: cropSize
-                )
+            let file = await Task.detached(priority: .userInitiated) {
+                shape.render(sourceImage, viewport: finalViewport, viewportSize: cropSize)
             }.value
             exporting = false
-            if let jpeg {
-                onConfirm(jpeg)
+            if let file {
+                onConfirm(file)
             } else {
                 loadError = true
             }
@@ -369,7 +401,7 @@ public struct CoverCropView: View {
                 return
             }
             image = decoded
-            let size = lastCropSize.width > 0 ? lastCropSize : CGSize(width: 320, height: 180)
+            let size = lastCropSize.width > 0 ? lastCropSize : shape.standardSize
             gesture.reset(to: CoverCropViewport.initial(
                 imageSize: CGSize(width: decoded.width, height: decoded.height),
                 viewportSize: size
@@ -379,7 +411,7 @@ public struct CoverCropView: View {
     #endif
 }
 
-/// Even-odd dimmed mask with a crisp 16:9 rounded cutout, white border, and subtle rule-of-thirds grid.
+/// Even-odd dimmed mask with a crisp rounded cutout, white border, and subtle rule-of-thirds grid.
 private struct CropMaskOverlay: View {
     let cropSize: CGSize
     let cornerRadius: CGFloat
@@ -403,7 +435,7 @@ private struct CropMaskOverlay: View {
                 }
                 .fill(Color.black.opacity(0.64), style: FillStyle(eoFill: true))
 
-                // Rule-of-thirds guide lines inside the 16:9 frame.
+                // Rule-of-thirds guide lines inside the frame.
                 Path { path in
                     for fraction in [CGFloat(1.0 / 3.0), CGFloat(2.0 / 3.0)] {
                         let x = frame.width * fraction

@@ -161,7 +161,7 @@ struct ShellSettingsView: View {
                         .accessibilityIdentifier("shellSettings.appearance")
                         .shellTarget("shs.appearance", action: onOpenAppearance)
                     } footer: {
-                        Text(ShellStrings.text("The colors and background of this app."))
+                        Text(ShellStrings.text("The colors, background, icon and name of this app."))
                     }
                 }
 

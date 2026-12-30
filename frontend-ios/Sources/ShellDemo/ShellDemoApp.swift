@@ -1,4 +1,5 @@
 import SwiftUI
+import LauncherTheme
 import ShellUI
 import ShellControllers
 import ShellHost
@@ -27,7 +28,7 @@ struct DemoScreen: View {
     @State private var padMap = PadMap()
     @State private var padSnapshot: PadSnapshot?
     @State private var games = SampleData.games
-    @State private var theme = ShellTheme(shownIcon: ShellHostConfig.systemShownIcon())
+    @State private var theme = ShellTheme(mac: ThemeOptions(), shownIcon: ShellHostConfig.systemShownIcon(), installed: InstalledLook(bundle: .main))
     @State private var notice: String?
     @State private var libraryModalPresented = false
     @State private var input = ShellInputLog()
@@ -248,11 +249,16 @@ struct DemoScreen: View {
             theme.device = options
             theme.show()
             if choseIcon { useNewIcon() }
-        }, onUseNewIcon: { useNewIcon() })
+        }, onUseNewIcon: { useNewIcon() }, onUsePicture: { png in
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("picture.png")
+            guard case .picture(let digest) = ThemePicture.icon(png), (try? png.write(to: file, options: .atomic)) != nil else { return }
+            theme.pictures[digest] = file
+            theme.device.icon = .picture(digest)
+        })
     }
 
     private func useNewIcon() {
-        guard let icon = theme.newIcon?.icon else { return }
+        guard let icon = theme.newIcon else { return }
         theme.shownIcon = icon
         Task {
             do { try await ShellHostConfig.systemShowIcon(icon) } catch { notice = error.localizedDescription }

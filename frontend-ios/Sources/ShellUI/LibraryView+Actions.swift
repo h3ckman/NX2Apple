@@ -225,7 +225,14 @@ extension LibraryView {
     }
     func openCoverPicker(_ id: String) {
         guard noteTouch(), actions.supportsCustomCover else { return }
-        coverPickerGameID = id
+        openPhotoPicker(for: .cover(gameID: id))
+    }
+    func openIconPicker() {
+        guard noteTouch(), actions.onUsePicture != nil else { return }
+        openPhotoPicker(for: .appIcon)
+    }
+    private func openPhotoPicker(for target: CoverCropTarget) {
+        coverPickerTarget = target
         coverPickerGeneration &+= 1
         if menuPresented {
             coverPickerInSheetPresented = true
@@ -237,13 +244,16 @@ extension LibraryView {
         guard noteTouch() else { return }
         actions.onResetCustomCover?(id)
     }
-    func confirmCoverCrop(_ jpegData: Data, for gameID: String) {
+    func confirmCoverCrop(_ data: Data, for target: CoverCropTarget) {
         guard !fromSystemEcho else { return }
         coverCropSession = nil
         coverCropInSheetSession = nil
         focus.id = returnFocus
         focusRefresh &+= 1
-        actions.onSaveCustomCover?(gameID, jpegData)
+        switch target {
+        case .cover(let gameID): actions.onSaveCustomCover?(gameID, data)
+        case .appIcon: actions.onUsePicture?(data)
+        }
     }
     func closeCoverCrop() {
         guard !fromSystemEcho else { return }
@@ -254,7 +264,7 @@ extension LibraryView {
     }
     #if canImport(PhotosUI)
     func handlePickedCoverPhoto(_ item: PhotosPickerItem) {
-        guard let gameID = coverPickerGameID else { return }
+        guard let target = coverPickerTarget else { return }
         let generation = coverPickerGeneration
         let inSheet = menuPresented
         Task {
@@ -268,8 +278,9 @@ extension LibraryView {
                 decoded = nil
             }
             guard coverPickerGeneration == generation, let decoded else { return }
-            let title = games.first(where: { $0.id == gameID })?.game.title ?? ""
-            let session = CoverCropSession(gameID: gameID, gameTitle: title, image: decoded)
+            var title = ""
+            if case .cover(let gameID) = target { title = games.first(where: { $0.id == gameID })?.game.title ?? "" }
+            let session = CoverCropSession(target: target, gameTitle: title, image: decoded)
             returnFocus = focus.id
             focus.id = "crp.done"
             if inSheet && menuPresented {
@@ -282,10 +293,11 @@ extension LibraryView {
     #endif
     func coverCropModal(_ session: CoverCropSession) -> some View {
         CoverCropView(
+            shape: session.target.shape,
             gameTitle: session.gameTitle,
             image: session.image,
             allowsPhotoRepick: true,
-            onConfirm: { jpeg in confirmCoverCrop(jpeg, for: session.gameID) },
+            onConfirm: { confirmCoverCrop($0, for: session.target) },
             onCancel: { closeCoverCrop() }
         )
         .coordinateSpace(name: "shell")

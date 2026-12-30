@@ -17,7 +17,7 @@ let package = Package(
         .target(name: "ShellUI", dependencies: ["PadDiagram", "LauncherTheme"], resources: [.process("Resources")]),
         .target(name: "ShellControllers", dependencies: ["ShellUI", .product(name: "PadHardware", package: "PadDiagram")]),
         .target(name: "ShellHost", dependencies: ["ShellUI", "ShellControllers", "LauncherTheme"], resources: [.process("Resources")]),
-        .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost"], resources: [.process("Resources")]),
+        .executableTarget(name: "ShellDemo", dependencies: ["ShellUI", "ShellControllers", "ShellHost", "LauncherTheme"], resources: [.process("Resources")]),
         .testTarget(name: "ShellUITests", dependencies: ["ShellUI", "PadDiagram", "LauncherTheme"]),
         .testTarget(name: "ShellHostTests", dependencies: ["ShellHost", "ShellUI", "ShellControllers", "LauncherTheme"], resources: [.copy("Fixtures")]),
         .testTarget(name: "LauncherThemeTests", dependencies: ["LauncherTheme"]),

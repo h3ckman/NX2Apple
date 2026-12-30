@@ -85,7 +85,7 @@ public struct LibraryView: View {
     /// The game whose Cheats center sheet is open.
     @State var cheatsGameID: String?
     /// The game currently picking or cropping a custom 16:9 cover.
-    @State var coverPickerGameID: String?
+    @State var coverPickerTarget: CoverCropTarget?
     @State var coverPickerPresented = false
     @State var coverPickerInSheetPresented = false
     @State var coverPickerGeneration: UInt64 = 0

@@ -60,6 +60,10 @@ public struct ShellHostConfig: Sendable {
     /// The icon on the Home Screen, and the switch to another one. iOS shows its own alert when it is done.
     public var shownIcon: @MainActor @Sendable () -> ThemeIcon = ShellHostConfig.systemShownIcon
     public var showIcon: @MainActor @Sendable (ThemeIcon) async throws -> Void = ShellHostConfig.systemShowIcon
+    /// The name and picture this app was installed with.
+    public var installedLook: @Sendable () -> InstalledLook = { InstalledLook(bundle: .main) }
+    /// A theme file changed, so the status file the Mac reads (`ShellHostBeacon`) is out of date.
+    public var lookSaved: @Sendable () -> Void = {}
     /// Writes one line to the app's log.
     public var logLine: @Sendable (String) -> Void = { fputs("shell: \($0)\n", stderr) }
     var onJoinProgress: (@Sendable (DataParts.Progress) -> Void)?
@@ -1261,7 +1265,8 @@ public struct ShellHostConfig: Sendable {
                 return await self.exportSaveNow(for: id)
             },
             onChangeTheme: { [weak self] options in self?.changeTheme(options) },
-            onUseNewIcon: { [weak self] in self?.useNewIcon() })
+            onUseNewIcon: { [weak self] in self?.useNewIcon() },
+            onUsePicture: { [weak self] png in self?.usePicture(png) })
     }
 
     // MARK: Sideload .p12 certificate management

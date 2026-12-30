@@ -51,21 +51,6 @@ import Testing
         #expect(page.changes.last == ThemeOptions(accent: .palette(.orchid), icon: own.icon, name: own.name))
     }
 
-    /// iOS's color picker also gives colors outside sRGB, and grays with one component.
-    @Test func anyColorOfTheSystemPickerIsTaken() throws {
-        #expect(AppearanceView.color(CGColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1))?.hex == "#336699")
-        #expect(AppearanceView.color(CGColor(gray: 1, alpha: 1))?.hex == "#FFFFFF")
-        let p3 = try #require(CGColorSpace(name: CGColorSpace.displayP3))
-        let wide = try #require(CGColor(colorSpace: p3, components: [1, 0, 0, 1]))
-        #expect(AppearanceView.color(wide)?.hex == "#FF0000")
-    }
-
-    /// Closed quickly, the system picker sends the color it was opened with. That is no choice, so a palette stays a palette.
-    @Test func anUnchangedColorFromThePickerIsNoChoice() {
-        #expect(AppearanceView.choice(ThemePalette.ocean.accent.cgColor(), over: .palette(.ocean)) == nil)
-        #expect(AppearanceView.choice(ThemePalette.ice.accent.cgColor(), over: .palette(.ocean)) == .custom(ThemePalette.ice.accent))
-    }
-
     /// The cards of a settings page go with the page behind them. The standard background keeps the system's own.
     @Test func theCardsFollowTheBackground() {
         defer { LiveTheme.shared.colors = .standard }

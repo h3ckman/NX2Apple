@@ -26,6 +26,13 @@ public struct ThemeColor: Hashable, Sendable {
         self.init(red: byte(red), green: byte(green), blue: byte(blue))
     }
 
+    /// The nearest sRGB color to what a system color picker gives. nil for a color with no RGB form, such as a pattern.
+    public init?(nearest picked: CGColor) {
+        guard let space = CGColorSpace(name: CGColorSpace.extendedSRGB),
+              let parts = picked.converted(to: space, intent: .defaultIntent, options: nil)?.components, parts.count >= 3 else { return nil }
+        self.init(clampingRed: Double(parts[0]), green: Double(parts[1]), blue: Double(parts[2]))
+    }
+
     public var hex: String { String(format: "#%02X%02X%02X", red, green, blue) }
 
     public var color: Color { Color(.sRGB, red: Double(red) / 255, green: Double(green) / 255, blue: Double(blue) / 255) }

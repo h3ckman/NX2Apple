@@ -1,4 +1,3 @@
-import CoreGraphics
 import LauncherTheme
 import SwiftUI
 
@@ -39,7 +38,7 @@ struct AppearanceView: View {
             }
             .padding(.vertical, 8)
             ColorPicker(selection: Binding(get: { accent.color.cgColor() }, set: { picked in
-                if let choice = Self.choice(picked, over: accent) { choose { $0.accent = choice } }
+                if let choice = ThemeAccent.choice(picked, over: accent) { choose { $0.accent = choice } }
             }), supportsOpacity: false) {
                 HStack {
                     Label(ShellStrings.text("Custom color"), systemImage: "eyedropper").labelStyle(SettingsRowLabelStyle())
@@ -142,19 +141,6 @@ struct AppearanceView: View {
         var options = theme.device
         change(&options)
         onChange(options)
-    }
-
-    /// What the system's color picker sent as a choice. nil when it is the color already there, which the picker sends when it is closed quickly.
-    static func choice(_ picked: CGColor, over current: ThemeAccent) -> ThemeAccent? {
-        guard let color = color(picked), color != current.color else { return nil }
-        return .custom(color)
-    }
-
-    /// The nearest sRGB color to what the system's color picker gives. nil for a color with no RGB form, such as a pattern.
-    static func color(_ picked: CGColor) -> ThemeColor? {
-        guard let space = CGColorSpace(name: CGColorSpace.extendedSRGB),
-              let parts = picked.converted(to: space, intent: .defaultIntent, options: nil)?.components, parts.count >= 3 else { return nil }
-        return ThemeColor(clampingRed: Double(parts[0]), green: Double(parts[1]), blue: Double(parts[2]))
     }
 
     static func name(_ palette: ThemePalette) -> String {

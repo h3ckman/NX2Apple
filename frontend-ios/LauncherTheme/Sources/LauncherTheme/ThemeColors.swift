@@ -1,4 +1,5 @@
 import ColorTokensKit
+import CoreGraphics
 import Foundation
 
 /// The colors that mean something in the launcher. They are the same in every theme (color.status in frontend/design-tokens/tokens.json).
@@ -53,6 +54,12 @@ public enum ThemeAccent: Hashable, Sendable {
         case .palette(let palette): palette.accent
         case .custom(let color): color
         }
+    }
+
+    /// What a system color picker sent, as a choice. nil when it is the color already there, which the picker sends when it is closed quickly.
+    public static func choice(_ picked: CGColor, over current: ThemeAccent) -> ThemeAccent? {
+        guard let color = ThemeColor(nearest: picked), color != current.color else { return nil }
+        return .custom(color)
     }
 }
 

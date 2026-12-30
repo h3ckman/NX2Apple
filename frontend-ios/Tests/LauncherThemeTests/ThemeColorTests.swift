@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import LauncherTheme
 import Testing
@@ -120,5 +121,20 @@ import Testing
     @Test(arguments: ThemePalette.allCases)
     func theTintShows(palette: ThemePalette) {
         #expect(ThemeColors(accent: .palette(palette), background: .tinted).surface != ThemeColors(accent: .palette(palette), background: .gray).surface)
+    }
+
+    /// The system's color picker also gives colors outside sRGB, and grays with one component.
+    @Test func anyColorOfTheSystemPickerIsTaken() throws {
+        #expect(ThemeColor(nearest: CGColor(srgbRed: 0.2, green: 0.4, blue: 0.6, alpha: 1))?.hex == "#336699")
+        #expect(ThemeColor(nearest: CGColor(gray: 1, alpha: 1))?.hex == "#FFFFFF")
+        let p3 = try #require(CGColorSpace(name: CGColorSpace.displayP3))
+        let wide = try #require(CGColor(colorSpace: p3, components: [1, 0, 0, 1]))
+        #expect(ThemeColor(nearest: wide)?.hex == "#FF0000")
+    }
+
+    /// Closed quickly, the system picker sends the color it was opened with. That is no choice, so a palette stays a palette.
+    @Test func anUnchangedColorFromThePickerIsNoChoice() {
+        #expect(ThemeAccent.choice(ThemePalette.ocean.accent.cgColor(), over: .palette(.ocean)) == nil)
+        #expect(ThemeAccent.choice(ThemePalette.ice.accent.cgColor(), over: .palette(.ocean)) == .custom(ThemePalette.ice.accent))
     }
 }
